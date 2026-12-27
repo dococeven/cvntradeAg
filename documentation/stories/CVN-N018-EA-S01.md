@@ -1,6 +1,6 @@
 # Story `CVN-N018-EA-S01` — Governance layer of the repository: process, ADRs, guardrails, CI green on an empty project, anchors file
 
-**Epic**: `CVN-N018-EA` — Initialisation and governance · **wp**: `wp#307` · **Issue**: #9 · **State**: New
+**Epic**: `CVN-N018-EA` — Initialisation and governance · **wp**: `wp#307` · **Issue**: #9 · **State**: In testing
 
 > Identifiers only (A0011): no tracker address or link. States and their criteria: `documentation/process/STORY_WORKFLOW.md`.
 
