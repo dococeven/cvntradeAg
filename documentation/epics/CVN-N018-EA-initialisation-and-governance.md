@@ -1,6 +1,6 @@
 # Epic `CVN-N018-EA` — Initialisation and governance
 
-**Letter**: A · **Milestones**: M0, M1 · **wp**: pending tracker import · **Issue**: #2 · **Status**: open
+**Letter**: A · **Milestones**: M0, M1 · **wp**: `wp#300` · **Issue**: #2 · **Status**: open
 
 > Identifiers only (A0011): no tracker address or link.
 

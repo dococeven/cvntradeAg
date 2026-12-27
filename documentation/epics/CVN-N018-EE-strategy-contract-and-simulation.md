@@ -1,6 +1,6 @@
 # Epic `CVN-N018-EE` — Strategy contract and simulation
 
-**Letter**: E · **Milestones**: M2, M4 · **wp**: pending tracker import · **Issue**: #6 · **Status**: open
+**Letter**: E · **Milestones**: M2, M4 · **wp**: `wp#304` · **Issue**: #6 · **Status**: open
 
 > Identifiers only (A0011): no tracker address or link.
 

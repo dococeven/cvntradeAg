@@ -1,6 +1,6 @@
 # Epic `CVN-N018-EF` — Research agents
 
-**Letter**: F · **Milestones**: M0, M2 to M4 · **wp**: pending tracker import · **Issue**: #7 · **Status**: open
+**Letter**: F · **Milestones**: M0, M2 to M4 · **wp**: `wp#305` · **Issue**: #7 · **Status**: open
 
 > Identifiers only (A0011): no tracker address or link.
 

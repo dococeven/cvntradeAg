@@ -1,6 +1,6 @@
 # Epic `CVN-N018-EG` — First economic research
 
-**Letter**: G · **Milestones**: M0, M3, M4 · **wp**: pending tracker import · **Issue**: #8 · **Status**: open
+**Letter**: G · **Milestones**: M0, M3, M4 · **wp**: `wp#306` · **Issue**: #8 · **Status**: open
 
 > Identifiers only (A0011): no tracker address or link.
 

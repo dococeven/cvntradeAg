@@ -1,6 +1,6 @@
 # Epic `CVN-N018-EC` — Statistical feasibility
 
-**Letter**: C · **Milestones**: M1, M2 · **wp**: pending tracker import · **Issue**: #4 · **Status**: open
+**Letter**: C · **Milestones**: M1, M2 · **wp**: `wp#302` · **Issue**: #4 · **Status**: open
 
 > Identifiers only (A0011): no tracker address or link.
 

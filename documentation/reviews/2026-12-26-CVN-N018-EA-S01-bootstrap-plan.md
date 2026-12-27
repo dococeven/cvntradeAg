@@ -1,6 +1,6 @@
 # Plan — `CVN-N018-EA-S01` — Governance layer of the cvntradeAg repository
 
-**Story**: `CVN-N018-EA-S01` (Epic A — Initialisation and governance, Story A1) · **wp**: pending tracker import · **Issue**: #9 · **Date**: 2026-12-26 · **Revision**: 1
+**Story**: `CVN-N018-EA-S01` (Epic A — Initialisation and governance, Story A1) · **wp**: `wp#307` · **Issue**: #9 · **Date**: 2026-12-26 · **Revision**: 1
 
 > Self-contained and public: nothing that may not be sent to an external model provider (A0012 invariant 4). No host, cluster, key, market data, candidate result other than an approved aggregate, personal data or content of a private repository. Examples use `example.invalid`. Every departure is marked **[DEPARTURE Dn]** and listed in §10.
 >

@@ -1,6 +1,6 @@
 # Epic `CVN-N018-ED` — Judge and registry
 
-**Letter**: D · **Milestones**: M1 to M4 · **wp**: pending tracker import · **Issue**: #5 · **Status**: open
+**Letter**: D · **Milestones**: M1 to M4 · **wp**: `wp#303` · **Issue**: #5 · **Status**: open
 
 > Identifiers only (A0011): no tracker address or link.
 

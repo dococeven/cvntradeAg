@@ -1,6 +1,6 @@
 # CVN-N018 — Agentic quantitative research laboratory
 
-**need_id**: `CVN-N018` · **wp**: pending tracker import · **Issue**: #1
+**need_id**: `CVN-N018` · **wp**: `wp#299` · **Issue**: #1
 **Status**: `draft`
 **Created**: 2026-12-26
 **Owner**: the repository owner
