@@ -121,11 +121,13 @@ It is the only exception to A0010 invariant 3 and A0012 invariants 2–3.
 
 In this order:
 
-1. **Settings** (owner): **disable** the `main` ruleset (do not delete it); restore the captured values of merge methods, Actions permissions and Dependabot. Never remove a security control that existed before; secret scanning and push protection stay on.
-2. **CodeRabbit** (owner): remove this repository from the app's access. Uninstall the app only when no other selected repository should keep CodeRabbit: uninstalling removes it from every repository of the installation.
-3. **Repository**: a revert PR of the squash commit concerned, after step 1, so that a broken gate cannot block its own revert.
-4. **Governance wiring** (owner): delete `.governance.mk`; the targets refuse again with `event=gov_refused reason=no_governance_mk`.
+1. **Repository content**: a corrective PR that restores or removes only the faulty files and keeps the governance mechanisms: `.github/workflows/`, `.github/guardrails/` and `scripts/`. The ruleset stays active; the PR passes the applicable and the candidate evaluation, the three required checks and, on a sensitive path, the committee `pr_review`. The bootstrap squash commit is **never reverted as a whole**: that would delete the workflows, the evaluator and the policy that must approve the PR, and the bootstrap exception covers the first PR only. If a broken required check blocks the correction, the break-glass procedure above applies, and nothing else.
+2. **Settings** (owner), only if a setting itself is at fault: restore its captured value. Only if the ruleset itself is at fault, **disable** the `main` ruleset (do not delete it); it is active again before any other PR merges. Never remove a security control that existed before; secret scanning and push protection stay on.
+3. **CodeRabbit** (owner), if it is at fault: remove this repository from the app's access. Uninstall the app only when no other selected repository should keep CodeRabbit: uninstalling removes it from every repository of the installation.
+4. **Governance wiring** (owner), if it is at fault: delete `.governance.mk`; the targets refuse again with `event=gov_refused reason=no_governance_mk`.
 5. **Tracker**: the Story back to In progress, with the reason.
+
+To abandon the project, the owner archives the repository, which makes it read-only with its history and its controls. No commit is reverted.
 
 ## Verify the applied settings (owner, read-only)
 

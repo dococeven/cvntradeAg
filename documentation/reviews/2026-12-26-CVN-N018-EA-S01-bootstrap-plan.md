@@ -1,10 +1,10 @@
 # Plan — `CVN-N018-EA-S01` — Governance layer of the cvntradeAg repository
 
-**Story**: `CVN-N018-EA-S01` (Epic A — Initialisation and governance, Story A1) · **wp**: `wp#307` · **Issue**: #9 · **Date**: 2026-12-27 · **Revision**: 2.1
+**Story**: `CVN-N018-EA-S01` (Epic A — Initialisation and governance, Story A1) · **wp**: `wp#307` · **Issue**: #9 · **Date**: 2026-12-27 · **Revision**: 2.2
 
 > Self-contained and public: nothing that may not be sent to an external model provider (A0012 invariant 4). No host, cluster, key, market data, candidate result other than an approved aggregate, personal data or content of a private repository. Examples use `example.invalid`. Every departure is marked **[DEPARTURE Dn]** and listed in §10.
 >
-> **History.** Revision 1: first submission, together with the tree it describes (D1). Revision 2 (2026-12-27): corrections after an external review requested by the owner, before any committee session; findings and treatment in §12. Revision 2.1 (same day): second external review, still before any committee session; it changes `policy.toml` and two test tables.
+> **History.** Revision 1: first submission, together with the tree it describes (D1). Revision 2 (2026-12-27): corrections after an external review requested by the owner, before any committee session; findings and treatment in §12. Revision 2.1 (same day): second external review, still before any committee session; it changes `policy.toml` and two test tables. Revision 2.2 (same day): the first committee session, manual, session `6f3ac4d4` (`meeting#283`), returned `REJECTED` (B1, B2, B3) on revision 2.1 (reviewed head `11aba1b`, dossier digest `6a177902c201b7664e988d72912f23c6cd59336a5bdcc3f1e90c0eceadf19022`); limited to these three blockers and to the dates of the checks. The treatment is in §12.
 
 ## 1. Goal and scope
 
@@ -31,9 +31,9 @@
 
 **Confirmed (checked on 2026-12-26):**
 1. The source layer is the `main` branch of Areopagus at `e3a1aa2`, whose governance Stories are closed; its working tree equals that commit.
-2. On the adapted tree, `python3 -m unittest discover -s scripts/tests -t .` runs 111 tests, all passing (Python 3.13, git 2.43), and the seven hygiene checks pass: `actions-unpinned`, `publish-permission`, `adr-index`, `policy-render`, `secrets-scan` (detect-secrets 1.5.0), `private-files`, `code-without-pyproject`. The pin check is skipped: no `pyproject.toml`.
+2. On revision 1, `python3 -m unittest discover -s scripts/tests -t .` runs 111 tests, all passing (Python 3.13, git 2.43), and the seven hygiene checks pass: `actions-unpinned`, `publish-permission`, `adr-index`, `policy-render`, `secrets-scan` (detect-secrets 1.5.0), `private-files`, `code-without-pyproject`. The pin check is skipped: no `pyproject.toml`.
 3. A search of the tree for the source project's name, Story labels, paths and dependencies returns nothing outside this dossier, which names its sources.
-4. Revision 2.1 re-ran the tests and the hygiene checks after its changes; the result is in §12. `.secrets.baseline` was regenerated with detect-secrets 1.5.0; its three entries are commit SHAs in `.pre-commit-config.yaml` and `scripts/tests/test_hygiene.py`.
+4. Later revisions re-ran these checks; each result is in §12, with its revision. `.secrets.baseline` was regenerated with detect-secrets 1.5.0; its three entries are commit SHAs in `.pre-commit-config.yaml` and `scripts/tests/test_hygiene.py`.
 5. The Need, the seven Epics, this Story and the four Stories of M0 have GitHub issues, created before this PR; the documents carry their numbers.
 
 **Assumed (not re-verified):**
@@ -54,25 +54,41 @@
 3. PR; committee `plan_review` of this dossier, then `pr_review`; owner merge.
 4. After merge, the owner applies `GITHUB_SETUP.md` and the carried obligations.
 
-### 3.2 File list
+### 3.2 Change inventory
 
-| Files | Content |
-|---|---|
-| `scripts/check_pins.py`, `scripts/hygiene.py`, `scripts/guardrails.py`, `scripts/guardrails_gate.py`, `scripts/gov_probe.py`, `scripts/check_forbidden_strings.sh` | Cloned; code unchanged, docstrings point to this plan |
-| `scripts/gov.sh` | Cloned from mcp-factory: capabilities `obs-check`, `committee`, `story-create`, `story-import`, `story-sync`, `story-state`, `meeting`; output masking; default project `cvntradeag`; exports `CVNTRADEAG_ROOT` |
-| `scripts/tests/` (8 files, 27 pin fixtures) | Cloned; path table, example paths and fixture dependencies adapted (§3.3); the compatibility test with the source repository's first commit removed (D4) |
-| `.github/workflows/ci.yml`, `pr-workflow-guardrails.yml`, `uv-requirements.txt`, `hygiene-requirements.txt` | Cloned; comments only |
-| `.github/guardrails/policy.toml` | Cloned and adapted (§3.3) |
-| `.coderabbit.yaml` | Generated block re-rendered from the policy; hand-written instructions rewritten for A0002–A0004 |
-| `.pre-commit-config.yaml`, `.claude/settings.json`, `.claude/hooks/save-plan.sh`, `.devcontainer/`, `.editorconfig`, `.python-version`, `.vscode/` | Cloned; names and comments only |
-| `.claude/skills/` (4 skills) | Cloned; project name, Epic range, `[Story]` issue titles, `story-import` when the issue exists |
-| `Makefile` | Cloned; seven governance targets; the service-only target removed |
-| `documentation/process/` (6 files) | `STORY_WORKFLOW`, `GITHUB_SETUP`, `SKILL_AUTHORING_STANDARD` adapted; `GOVERNANCE_TOOLING`, `CLAUDE_CODE_SESSIONS`, `COMMITTEE_CONTEXT` rewritten |
-| `documentation/templates/` (5 files) | Cloned; test rule and references adapted |
-| `documentation/adr/` | A0001, A0006–A0013 adapted; A0002–A0004 new; index |
-| `documentation/needs/`, `documentation/epics/`, `documentation/stories/CVN-N018-EA-S01.md` | New |
-| `anchors/README.md`, `anchors/anchors.txt` | New; the file holds no anchor |
-| `CLAUDE.md`, `README.md`, `SECURITY.md`, `CHANGELOG.md`, `observability/README.md`, `env.example`, `.gitignore`, `.secrets.baseline`, `LICENSE` | Rewritten for this project |
+Every path changed from the base commit `9ef4362`: 110 files, +6876/−1 lines without this dossier. 109 files are added, `README.md` is modified, none is deleted. Generated from `git diff --numstat` and from the `sensitive` category of `policy.toml`; `+n` is the number of added lines.
+
+| Files | Sensitive (G5) | Content and reason |
+|---|---|---|
+| `scripts/check_forbidden_strings.sh` +42, `scripts/check_pins.py` +152, `scripts/gov_probe.py` +74, `scripts/guardrails.py` +531, `scripts/guardrails_gate.py` +223, `scripts/hygiene.py` +218 | yes | Cloned; code unchanged, docstrings point to this plan |
+| `scripts/gov.sh` +59 | yes | Cloned from mcp-factory: seven capabilities, output masking; default project `cvntradeag`; exports `CVNTRADEAG_ROOT` |
+| `scripts/__init__.py` +0, `scripts/tests/__init__.py` +0 | yes | Empty package files |
+| `scripts/tests/fixtures/pins/`: `lock_stale/` (`pyproject.toml` +5, `uv.lock` +12), `no_lock/` (`pyproject.toml` +5), `non_registry_editable/` (`pyproject.toml` +5, `uv.lock` +12), `non_registry_git/` (`pyproject.toml` +8, `uv.lock` +12), `non_registry_index/` (`pyproject.toml` +9, `uv.lock` +12), `non_registry_local_path/` (`pyproject.toml` +5, `uv.lock` +12), `not_allowed/` (`pyproject.toml` +5, `uv.lock` +12), `root_editable/` (`pyproject.toml` +9, `uv.lock` +7), `root_virtual/` (`pyproject.toml` +5, `uv.lock` +7), `unpinned_build/` (`pyproject.toml` +9, `uv.lock` +12), `unpinned_groups/` (`pyproject.toml` +8, `uv.lock` +17), `unpinned_optional/` (`pyproject.toml` +8, `uv.lock` +17), `unpinned_project/` (`pyproject.toml` +5, `uv.lock` +12), `valid/` (`pyproject.toml` +8, `uv.lock` +17) | yes | Cloned; 14 cases of the pin check, one folder each; dependency names adapted |
+| `scripts/tests/`: `test_gate.py` +287, `test_hygiene.py` +157, `test_obs_check.py` +124, `test_patterns.py` +84, `test_pins.py` +90, `test_rules.py` +510, `test_selfjudge.py` +214, `test_settings.py` +102 | yes | Cloned; path table, example paths and private-file cases adapted; compatibility test removed from the gate tests (D4) |
+| `.github/workflows/`: `ci.yml` +102, `pr-workflow-guardrails.yml` +40 | yes | Cloned; comments only |
+| `.github/hygiene-requirements.txt` +274, `.github/uv-requirements.txt` +5 | yes | Cloned; hash-locked tools of CI, comments only |
+| `.github/guardrails/policy.toml` +210 | yes | Cloned and adapted (§3.3) |
+| `.github/PULL_REQUEST_TEMPLATE.md` +55 | yes | Cloned; test rule adapted, bootstrap conditions in the owner checklist |
+| `.coderabbit.yaml` +110 | yes | Generated block rendered from the policy; hand-written instructions rewritten for A0002–A0004 |
+| `.claude/hooks/save-plan.sh` +45, `.claude/settings.json` +44, `.devcontainer/devcontainer.json` +15, `.pre-commit-config.yaml` +50, `.python-version` +1 | yes | Cloned; names and comments only |
+| `.editorconfig` +19, `.vscode/extensions.json` +8 | no | Cloned; editor settings, no control |
+| `.claude/skills/`: `committee-review/SKILL.md` +72, `cr-round/SKILL.md` +22, `create-story/SKILL.md` +18, `story-advance/SKILL.md` +28 | yes | Cloned; project name, Epic range, `[Story]` issue titles, `story-import` when the issue exists |
+| `Makefile` +73 | yes | Cloned; seven governance targets; the service-only target removed |
+| `.gitignore` +42, `.secrets.baseline` +165, `CLAUDE.md` +113 | yes | Rewritten for this project; ignore rules for data files; baseline regenerated (§2) |
+| `CHANGELOG.md` +21, `README.md` +13/−1, `SECURITY.md` +56, `env.example` +11, `observability/README.md` +40 | no | Rewritten for this project; `README.md` is the only file modified from the base |
+| `documentation/runbooks/.gitkeep` +0, `observability/dashboards/.gitkeep` +0, `observability/dev/.gitkeep` +0 | no | Empty folder markers |
+| `anchors/README.md` +22, `anchors/anchors.txt` +3 | only `anchors.txt` | New; the file holds no anchor |
+| `documentation/adr/A0002-agents-research-code-judges.md` +48, `documentation/adr/A0003-one-strategy-contract-causal-positions.md` +54, `documentation/adr/A0004-feasibility-gate-minimum-detectable-effect.md` +60 | no | New: the founding decisions |
+| `documentation/adr/`: `A0001-adrs-file-numbered-written-english.md` +42, `A0006-minimal-exact-pinned-dependencies-release.md` +43, `A0007-silent-fallback.md` +38, `A0008-structured-logging-market-data-results.md` +41, `A0009-public-repository-hygiene.md` +38, `A0010-story-driven-process-gated-reviews.md` +37, `A0011-openproject-orchestrator-identifiers-only.md` +39, `A0012-committee-reviews-apply-this-repository.md` +39, `A0013-governance-observability-probe-fail-closed.md` +44, `index.md` +22 | no | Governance decisions, adapted; index |
+| `documentation/process/COMMITTEE_CONTEXT.md` +169 | yes | Rewritten; version 3, given to the committee in full |
+| `documentation/process/`: `CLAUDE_CODE_SESSIONS.md` +126, `GITHUB_SETUP.md` +144, `GOVERNANCE_TOOLING.md` +126, `SKILL_AUTHORING_STANDARD.md` +36, `STORY_WORKFLOW.md` +138 | no | `STORY_WORKFLOW`, `GITHUB_SETUP`, `SKILL_AUTHORING_STANDARD` adapted; the two others rewritten |
+| `documentation/templates/`: `TEMPLATE_adr.md` +39, `TEMPLATE_epic.md` +35, `TEMPLATE_plan_dossier.md` +109, `TEMPLATE_pr_review_dossier.md` +66, `TEMPLATE_story.md` +39 | no | Cloned; test rule and references adapted |
+| `documentation/needs/`: `CVN-N018-agentic-quantitative-research-laboratory.md` +103 | no | New: the Need |
+| `documentation/epics/`: `CVN-N018-EA-initialisation-and-governance.md` +48, `CVN-N018-EB-data-feasibility-and-historical-data.md` +50, `CVN-N018-EC-statistical-feasibility.md` +44, `CVN-N018-ED-judge-and-registry.md` +47, `CVN-N018-EE-strategy-contract-and-simulation.md` +47, `CVN-N018-EF-research-agents.md` +59, `CVN-N018-EG-first-economic-research.md` +52 | no | New: seven Epics, 50 Stories |
+| `documentation/stories/`: `CVN-N018-EA-S01.md` +55 | no | New: this Story |
+| `documentation/reviews/2026-12-26-CVN-N018-EA-S01-bootstrap-plan.md` | no | This dossier; its own lines are not counted |
+
+**Controls removed from the source layer**: the hygiene pattern for a service's client-key file and the `api/` and `deploy/` path prefixes, which have no object here; `tests/security/`, replaced by `tests/controls/` (§3.3); the three compatibility tests of the gate (D4, R5). No other control is removed: checked on 2026-12-27 against the source at `e3a1aa2`, the five Python control scripts are identical apart from docstrings, the 111 other tests are all present, and the workflows and hooks differ only in names, messages and comments.
 
 ### 3.3 Design details
 
@@ -123,7 +139,7 @@ None: no `pyproject.toml`. The allowed lists of `policy.toml` are set (§3.3) an
 | R5 | The compatibility test of the gate is missing | Carried obligation on the first PR after the bootstrap (`CVN-N018-EA-S02`), pinned to this repository's bootstrap commit |
 | R6 | The adapted governance ADRs state more than the owner decided | All `draft`; A0013 names its open decision; activation needs an owner decision |
 
-**Rollback.** Before merge: close the PR. After merge: a revert PR of the squash commit; the repository returns to its initial commit.
+**Rollback.** Before merge: close the PR. After merge: a corrective PR that restores or removes only the faulty files and keeps the workflows, the evaluator and the policy, judged by the active controls like any other PR (`GITHUB_SETUP.md`, "Rollback"). The bootstrap commit is never reverted as a whole: the revert would delete the controls that must approve it, and D3 covers the first PR only. If a broken required check blocks the correction, the break-glass procedure applies. To abandon the project, the owner archives the repository.
 
 ## 7. Test plan
 
@@ -156,7 +172,7 @@ No test reads real market data or sealed data, calls the network or needs a real
 
 | # | Departure | Where |
 |---|---|---|
-| D1 | The plan is submitted with its implementation: the layer is a clone of a reviewed layer, and the committee judges the actual adaptation. Nothing is merged before the verdict | History, §3.1 |
+| D1 | The plan is submitted with its implementation: the layer is a clone of a reviewed layer, and the committee judges the actual adaptation. **Accepted by the owner on 2026-12-27**, for this bootstrap Story only: the layer is a clone of an already reviewed layer, so the committee judges the actual adaptation rather than a description of it. Nothing is merged before a `PASSED` verdict or an owner's waiver. Every later Story has its plan reviewed before implementation | History, §3.1 |
 | D2 | The founding ADRs, drafted as A0001–A0003, are numbered A0002–A0004 | §3.3 |
 | D3 | The evaluator and its gate arrive in one PR; in the source repository they came in two Stories, so the gate never met a base without policy | §3.3 |
 | D4 | The test that ran the gate against the source repository's first governance commit is removed: that commit does not exist here | §3.2, R5 |
@@ -192,7 +208,17 @@ These reviews are not committee sessions and set no verdict.
 
 **Checks of revision 2.1** (2026-12-27, uncommitted tree, Python 3.11.13, detect-secrets 1.5.0): 111 tests pass, none skipped; the seven hygiene checks pass.
 
-**Size.** Slightly above the 5,000-token budget of a `plan_review` dossier: this section keeps the treatment of two external reviews, so that the committee can judge the corrections without the repository.
+**Committee session `6f3ac4d4`** (`meeting#283`, manual, 2026-12-27, revision 2.1): `REJECTED`. No blocker on statistics, agent evaluation or simulation; three on governance.
+
+| Blocker | Treatment in revision 2.2 |
+|---|---|
+| B1 — D1 has no explicit owner acceptance | §10, D1: the owner's acceptance, its reason and its limit to this Story |
+| B2 — incomplete change inventory | §3.2: every changed path, generated from `git diff --numstat` and from the policy |
+| B3 — the rollback would delete the controls that must approve it | §6 and `GITHUB_SETUP.md`, "Rollback": corrective PR under the active controls |
+
+**Checks of revision 2.2** (2026-12-27): 111 tests pass, none skipped; the seven hygiene checks pass. The inventory was compared with git: 110 paths, none missing.
+
+**Size.** Above the 5,000-token budget of a `plan_review` dossier: §3.2 lists every path, as the committee required, and this section keeps the treatment of the earlier reviews.
 
 ---
 
