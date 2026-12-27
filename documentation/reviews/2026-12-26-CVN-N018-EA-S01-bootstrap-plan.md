@@ -224,9 +224,9 @@ These reviews are not committee sessions and set no verdict.
 
 ## Verdict
 
-**Verdict**: `PASSED | REJECTED | INCONCLUSIVE` · **Date**: YYYY-MM-DD · **Committee session**: `<8 hex>` · **Meeting**: `meeting#<n>`
+**Verdict**: `PASSED` · **Date**: 2026-12-27 · **Committee session**: `77dae0b9` · **Meeting**: `meeting#284`
 
-**Blockers**:
+**Blockers**: none
 
 **Owner decision**:
 

@@ -49,7 +49,7 @@ Yes: `.github/`, `scripts/`, `.claude/hooks/`, `.claude/skills/`, `anchors/ancho
 |---|---|
 | Branch | `chore/cvn-n018-ea-s01-bootstrap` |
 | Plan dossier | `documentation/reviews/2026-12-26-CVN-N018-EA-S01-bootstrap-plan.md` |
-| Plan review | revision 2.1: `REJECTED`, session `6f3ac4d4` (manual, 2026-12-27), `meeting#283`; revision 2.2: pending |
+| Plan review | revision 2.1: `REJECTED`, session `6f3ac4d4` (manual, 2026-12-27), `meeting#283`; revision 2.2: `PASSED`, session `77dae0b9` (manual, 2026-12-27), `meeting#284` |
 | PR | pending |
 | PR review | pending |
 | Merged | pending (by the owner) |
