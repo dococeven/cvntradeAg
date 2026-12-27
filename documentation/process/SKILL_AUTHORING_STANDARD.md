@@ -1,6 +1,6 @@
 # Skill authoring standard
 
-Claude Code skills of this repository live in `.claude/skills/<name>/SKILL.md`. They are not gated by G3 or G5 (plan of `CVN-N018-EA-S01`, §3.3), because they are user-invoked and cannot bypass CI; this standard is what keeps them safe.
+Claude Code skills of this repository live in `.claude/skills/<name>/SKILL.md`. They are `sensitive` paths (G5): they govern the committee reviews and the evidence blocks. G3 does not apply to them. This standard adds the rules below.
 
 ## Format
 

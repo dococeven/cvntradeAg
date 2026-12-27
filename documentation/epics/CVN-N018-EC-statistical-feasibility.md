@@ -16,7 +16,7 @@ The admission filter and the four verdict boundaries, first on dummy values (M1)
 
 | # | Story id | Backlog | Milestone | Story | Exit |
 |---|---|---|---|---|---|
-| C1 | `CVN-N018-EC-S01` | B004 | M1 | Admission filter before any debit | Admitted only if the prerequisites hold, `E_expected ≥ MDE` and `E_expected ≥ E_min`; otherwise `INFEASIBLE` with reason and remedy, no debit, no performance revealed. Dummy `MDE` until `CVN-N018-EC-S04` |
+| C1 | `CVN-N018-EC-S01` | B004 | M1 | Admission filter before any debit | Admitted only if the prerequisites hold, `E_expected ≥ MDE > E_min`; otherwise `INFEASIBLE` with reason and remedy, no debit, no performance revealed. Dummy `MDE` until `CVN-N018-EC-S04` |
 | C2 | `CVN-N018-EC-S02` | B035 | M1 | The four verdicts | The four acceptance cases of A0004 give the four verdicts; changing the expected effect after admission changes nothing |
 | C3 | `CVN-N018-EC-S03` | B041 | M2 | Mechanism isolated from known exposures | A synthetic witness copying the fixed basket shows no excess over it; a smaller loss never validates an absolute gain |
 | C4 | `CVN-N018-EC-S04` | B042 | M2 | Judge qualified on whole campaigns (K1) | False promotion per campaign at most 5 %, end-to-end power at the `MDE` at least 80 %, simultaneous 95 % bounds; the stop decision recorded |

@@ -115,8 +115,10 @@ class PrivateFilesTest(unittest.TestCase):
     def test_private_files(self) -> None:
         # Every .env.* is private, the example file is env.example.
         bad = ["local/data/bars.parquet", "x/local/registry.jsonl", ".env", "config/.env.prod",
-               ".env.example", ".env.local", "data/cvntradeag.sqlite", "cvntradeag.db", "a.sqlite-wal"]
-        good = ["env.example", "documentation/local-files.md", "src/cvntradeag/registry.py", "localdir/x", "README.md"]
+               ".env.example", ".env.local", "data/cvntradeag.sqlite", "cvntradeag.db", "a.sqlite-wal",
+               ".governance.mk", "x/.governance.mk", ".forbidden-strings", "x/.forbidden-strings"]
+        good = ["env.example", "documentation/local-files.md", "src/cvntradeag/registry.py", "localdir/x", "README.md",
+                "scripts/check_forbidden_strings.sh"]
         self.assertEqual(hygiene.check_private_files(ROOT, bad, POLICY), bad)
         self.assertEqual(hygiene.check_private_files(ROOT, good, POLICY), [])
 

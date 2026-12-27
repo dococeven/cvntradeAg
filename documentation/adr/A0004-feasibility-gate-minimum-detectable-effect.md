@@ -4,7 +4,7 @@
 **Date**: 2026-12-26
 **Introduced by**: `CVN-N018-EA-S01`
 **Supersedes**: none · **Superseded by**: none
-**History**: New. Revised the same day after review: qualification of the judge at campaign level, verdict boundaries, `KILL` in place of `REJECT`, stop rule.
+**History**: New. Revised the same day after review: qualification of the judge at campaign level, verdict boundaries, `KILL` in place of `REJECT`, stop rule. Amended 2026-12-27 (plan revision 2): the `MDE` is a total effect, above `E_min` by construction; power and false promotion defined.
 
 ## Context
 
@@ -18,13 +18,13 @@ Before any trial, the judge estimates the minimum detectable effect of the whole
 |---|---|---|
 | `E_min` | Smallest worthwhile true effect after costs | Operator, before screening |
 | `E_expected` | Plausible true effect, with its rationale; affects admission only | Proposer, under the family cap |
-| `MDE` | Smallest tested true effect at which the whole procedure reaches the power requirement | Judge, without confirmation data |
+| `MDE` | Smallest tested true effect, counted from zero and not from `E_min`, at which the whole procedure reaches `PROMOTE` with the required power | Judge, without confirmation data |
 
 ## Invariants
 
-1. A trial is admitted only if data rights, coverage and causal checks pass, the judge release is qualified, `E_expected >= MDE` and `E_expected >= E_min`, all three on the scale and horizon named in the charter. A design whose `MDE` is below `E_min` is admissible. Checked by the registry state machine.
+1. A trial is admitted only if data rights, coverage and causal checks pass, the judge release is qualified and `E_expected >= MDE > E_min`, all three on the scale and horizon named in the charter. Since `PROMOTE` must clear `E_min` (invariant 6), an `MDE` at or below `E_min` shows a procedure that does not test against `E_min`: the release is not qualified. Checked by the registry state machine.
 2. A hypothesis that fails admission is recorded `INFEASIBLE` with its reason and a remedy, at zero statistical debit. Screening attempts are logged, compute-capped and reveal no candidate performance.
-3. A judge release is qualified only if, in each declared null and mixed scenario, the probability of at least one false promotion per campaign is at most 5 %, and end-to-end power at the declared `MDE` is at least 80 %. Evidence: fresh simulated campaigns that preserve time and asset dependence, with simultaneous 95 % bounds. Scenarios, precision and sample sizes are frozen before validation.
+3. A judge release is qualified only if, in each declared null and mixed scenario, the probability of at least one false promotion per campaign is at most 5 %, and end-to-end power at the declared `MDE` is at least 80 %. Power is the probability of promoting the candidate that carries the planted effect; promoting another candidate does not count. Evidence: fresh simulated campaigns that preserve time and asset dependence, with simultaneous 95 % bounds. A false promotion is the promotion of a candidate whose true effect is at or below `E_min`, or that truly fails any other economic condition the charter makes mandatory, such as a positive absolute return (invariant 11). The scenarios include candidates exactly at `E_min`, and each mandatory condition failed on its own. Scenarios, precision and sample sizes are frozen before validation.
 4. `MDE` is measured with planted effects on the campaign's research data and universe, through selection, multiple comparisons and confirmation. It is never extrapolated from another period and never uses confirmation data.
 5. Plausibility caps on `E_expected` are set per family by the operator, versioned, and frozen before each campaign. Agents cannot change them.
 6. The verdict set is closed: `INFEASIBLE`, `KILL`, `INCONCLUSIVE`, `PROMOTE`. `KILL` requires the registered bound to exclude `E_min` and closes only the claim tested; absence of evidence is never `KILL`. `PROMOTE` requires the registered bound to clear `E_min` and every other registered criterion; it is compared with `E_min`, never with `MDE` or `E_expected`.

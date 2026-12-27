@@ -25,7 +25,7 @@ scripts/guardrails.py, scripts/guardrails_gate.py, scripts/hygiene.py, scripts/c
 scripts/gov.sh or scripts/gov_probe.py (residual R10, documentation/process/GITHUB_SETUP.md).
 Ticked by the owner before merging. Otherwise delete this section. -->
 
-- [ ] The `guardrails` log shows `evaluation=applicable sha=<base SHA> outcome=PASS` and `evaluation=candidate sha=<head SHA> outcome=PASS`.
+- [ ] (For the PR of CVN-N018-EA-S01 only, the five bootstrap conditions of `documentation/process/GITHUB_SETUP.md` replace this line.) The `guardrails` log shows `evaluation=applicable sha=<base SHA> outcome=PASS` and `evaluation=candidate sha=<head SHA> outcome=PASS`.
 - [ ] The workflow diff neither removes nor weakens the gate step, its conditions or its trigger types.
 - [ ] The three required checks are still reported by GitHub Actions under their names.
 - [ ] The committee `pr_review` evidence block matches the current head.

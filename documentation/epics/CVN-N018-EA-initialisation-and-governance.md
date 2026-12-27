@@ -6,7 +6,7 @@
 
 ## Goal
 
-A public repository with its governance, CI and founding ADRs; the mechanical refusal of any real order and of any private data in the repository; the frozen charter with the pilot of 2026-12-26 as baseline; and the dry run that shows the laboratory refusing and stopping cleanly.
+A public repository with its governance, CI and founding ADRs; the mechanical refusal of any real order and of any private data in the repository; the isolated bench on which M0 compares its three methods; the frozen charter with the pilot of 2026-12-26 as baseline; and the dry run that shows the laboratory refusing and stopping cleanly.
 
 ## Out of scope
 
@@ -19,7 +19,7 @@ A public repository with its governance, CI and founding ADRs; the mechanical re
 | # | Story id | Backlog | Milestone | Story | Exit |
 |---|---|---|---|---|---|
 | A1 | `CVN-N018-EA-S01` | — | M0 | Governance layer of the repository: process, guardrails, CI, governance ADRs A0001 and A0006–A0013, founding ADRs A0002–A0004, anchors file | Script tests and `repo-hygiene` green on an empty project; ADR index checked |
-| A2 | `CVN-N018-EA-S02` | B001 | M0 | No real order, and no private data in the repository | On a synthetic case every order is refused before the network; no brokerage key exists; a CI test fails on a committed data file, log or registry |
+| A2 | `CVN-N018-EA-S02` | B001 | M0 | No real order, no private data, and an isolated bench for the three methods | On a synthetic case every order is refused before the network; no brokerage key exists; a CI test fails on a committed data file, log or registry. One synthetic file feeds the script, the single model call and the agent, with the same information and ceilings; answers, registry and orders are out of their reach; versions, duration, calls and cost are logged for every attempt |
 | A3 | `CVN-N018-EA-S03` | B034 | M1 | Charter and baseline frozen | CI checks the founding ADRs and the versioned charter; the pilot's twelve research verdicts replayed on authorised private fixtures, or the gap recorded and a distinct synthetic case used; the pilot's confirmation never reopened |
 | A4 | `CVN-N018-EA-S04` | B036 | M1 | Dry run that fails cleanly | After approval, one command shows a free refusal, one debit for two concurrent requests, and an interrupted read with no reopening and no promotion, on dummy data; a third party reconstructs it from the redacted traces |
 

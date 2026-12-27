@@ -67,6 +67,7 @@ prefixes = [
   ".devcontainer/",
   "scripts/",
   ".claude/hooks/",
+  ".claude/skills/",
 ]
 files = [
   ".claude/settings.json",
@@ -81,6 +82,7 @@ files = [
   "pyproject.toml",
   "uv.lock",
   "documentation/process/COMMITTEE_CONTEXT.md",
+  "anchors/anchors.txt",
 ]
 containers = true
 review_instructions = """
@@ -169,6 +171,8 @@ private_file_patterns = [
   '(^|/)local/',
   '(^|/)\.env$',
   '(^|/)\.env\.[^/]+$',  # every .env.* is private; the example file is env.example
+  '(^|/)\.governance\.mk$',
+  '(^|/)\.forbidden-strings$',
   '\.(sqlite|sqlite3|db)(-wal|-shm|-journal)?$',
 ]
 # Workflow content that would give the repository a publishing path

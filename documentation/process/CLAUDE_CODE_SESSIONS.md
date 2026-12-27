@@ -9,7 +9,7 @@ Prompts to start the next Stories, and the obligations each later Story carries 
 3. On each clone that runs governance targets: `.governance.mk`, `.forbidden-strings`, `make hooks`.
 4. `make obs-check` passes. No skill runs until it does.
 
-## Story `CVN-N018-EA-S02` — No real order, and no private data in the repository (M0)
+## Story `CVN-N018-EA-S02` — No real order, no private data, and an isolated bench for the three methods (M0)
 
 ```text
 We start Story CVN-N018-EA-S02 (wp#<n>, issue #<n>) of the cvntradeAg repository, the first
@@ -25,6 +25,13 @@ Write the plan dossier from documentation/templates/TEMPLATE_plan_dossier.md. It
 - how every order is refused before the network on a synthetic case, and how the absence of
   any brokerage key and trading client is checked (A0002 invariant 10);
 - the separation of rights between agents, judge and data reader, as far as M0 needs it;
+- the isolated bench of M0: one synthetic file feeds the script (A), the single model call (B)
+  and the agent (C), with the same information and ceilings; the answers, the registry and any
+  order are out of their reach; only the authorised model and the declared local tools are
+  reachable;
+- the record of each attempt, written before its launch: versions, duration, calls, output,
+  outcome and cost (A0013 invariant 8). The methods themselves come with CVN-N018-EF-S01 and
+  CVN-N018-EG-S01: stubs are enough here;
 - the CI check that a committed data file, log or registry fails: patterns in policy.toml only,
   a negative control and a positive control with a synthetic fixture;
 - pyproject.toml, uv.lock and every pin, each version re-checked on PyPI with its date, within
@@ -51,7 +58,8 @@ Write the plan dossier from documentation/templates/TEMPLATE_plan_dossier.md. It
 skill and what it may read; the fields of the hypothesis file (mechanism, contrary hypothesis,
 indicator, benchmark, horizon, costs, expected effect, abandonment condition); how the brief,
 the first output and the human corrections are preserved; why a justified refusal is a valid
-outcome. The agent never decides admission. Then stop for the committee.
+outcome; the visible examples it is developed on, and the SHA-256 of the first hidden batch, frozen
+beforehand and never read. The agent never decides admission. Then stop for the committee.
 ```
 
 ## Carried obligations
@@ -66,12 +74,9 @@ Copy each list into the Story when it is created and into its plan dossier as ac
 - [ ] The Need, the seven Epics, this Story and the four Stories of M0 exist as work packages; their `wp#<n>` are in the documents. The versions M0 to M4 exist in the tracker.
 - [ ] Owner decision recorded on the initial allowed runtime dependencies (`policy.toml`) and on the open decision of A0013.
 
-### First Story that changes `scripts/guardrails.py`, `scripts/guardrails_gate.py` or the evaluator's interface
-
-- [ ] A compatibility test runs the gate with the evaluator and policy of this repository's bootstrap squash commit, extracted from that commit, with the workflow's arguments: it must answer 0 or 1, never 2. CI keeps the full history for it (`fetch-depth: 0`).
-
 ### `CVN-N018-EA-S02`, the first code Story
 
+- [ ] A compatibility test runs the gate with the evaluator and policy of this repository's bootstrap squash commit, extracted from that commit, with the workflow's arguments. It reads the evaluation of the historical evaluator itself (`outcome`, exit code, rules), never the gate's exit code, which turns every error into 1. A compliant PR gives `PASS` with exactly G1 to G6; a non-compliant PR gives `FAIL` with the expected rule named. Any `ERROR` fails the test; two negative controls prove it: an incompatible interface, and a missing or interrupted evaluator. CI keeps the full history for it (`fetch-depth: 0`). Due in the first PR after the bootstrap, whatever it changes.
 - [ ] `pyproject.toml` and a hash-locked `uv.lock`; exact `==` pins; public PyPI only; versions re-checked before pinning, with dates.
 - [ ] The allowed runtime list of `policy.toml` confirmed, or changed with an ADR change in the same PR (G4); no trading client (A0006 invariant 5).
 - [ ] The visible skip of `qa` and of the `lint`/`typecheck` hooks is removed; `make lint typecheck test` run.
@@ -80,14 +85,22 @@ Copy each list into the Story when it is created and into its plan dossier as ac
 - [ ] The import check of A0006 invariant 5 and the vulnerability audit of invariant 7 in CI.
 - [ ] No market data, registry content or candidate result in the repository or in a dossier; private fixtures stay on the private side.
 
-- [ ] Negative control: a committed data file, log or registry fails `repo-hygiene`. Positive control: a synthetic fixture passes. The refused patterns live in `policy.toml` only; `test_hygiene.py` covers each.
+- [ ] Negative control: a committed data file, log or registry fails `repo-hygiene`, including one force-added despite `.gitignore`. Positive control: a synthetic fixture passes. The refused patterns live in `policy.toml` only; `test_hygiene.py` covers each.
+
+- [ ] The three methods receive the same file, information and ceilings (time, cost, tokens for the two model variants); a test on stubs shows that each is refused access to the answers, the registry and any order, and to any network destination but the authorised model.
+- [ ] Every attempt is recorded before its launch, then completed with versions, duration, calls and cost; an interrupted attempt stays in the record as a failure (A0013 invariant 8). Tests cover it without calling a model.
+- [ ] No model client enters the runtime dependencies without an ADR change (A0006 invariant 5, G4).
 
 ### Milestone M0 (`CVN-N018-EF-S01`, `CVN-N018-EF-S02`, `CVN-N018-EG-S01`)
 
 - [ ] Synthetic and hidden files only: no market data, no registry, no economic trial (Need, section 6).
 - [ ] Cases, correction grid, sample size and number of repetitions frozen before the test; every repetition kept, failures included.
-- [ ] Minimum gain and quality margin fixed before the comparison with the script; zero critical violation.
-- [ ] The owner's decision recorded: continue with agents, or keep the simple method. M0 does not establish K5.
+- [ ] First hidden batch, answers and correction grid prepared independently of the agent and frozen before `CVN-N018-EF-S01` starts, their SHA-256 recorded in its plan dossier. `EF-S01` uses visible examples only. Hidden files and answers stay outside the repository and out of reach of the three methods.
+- [ ] Three methods compared: deterministic script (A), single model call (B), agent with a verification loop (C); B and C use the same model.
+- [ ] The files of the final comparison are disjoint from those of `CVN-N018-EF-S02`; files, budgets, protocol and the three methods are frozen before any run on them. No result on them improves a method before the comparison is closed.
+- [ ] Minimum gain and quality margin fixed before the comparison; zero critical violation.
+- [ ] Every attempt recorded before launch and kept in the denominator, with its trace and cost; failures score zero; no positive conclusion if a needed trace or cost is irrecoverable; no telemetry export (A0013 invariant 8).
+- [ ] The owner's decision recorded: continue with agents, or keep the simplest method that does as well. M0 does not establish K5.
 
 ### Epic B
 
@@ -97,7 +110,7 @@ Copy each list into the Story when it is created and into its plan dossier as ac
 
 ### Epic D, first Story
 
-- [ ] A0013 amended with the rule for the telemetry of the laboratory's runs, before any run (A0013 invariant 7).
+- [ ] A0013 amended with the rule for the telemetry of the laboratory's runs, before any judge run (A0013 invariant 7).
 - [ ] The sentinel test of A0008 invariant 5.
 - [ ] With the registry (`CVN-N018-ED-S01`), `anchors/anchors.txt`: a CI check that an existing anchor is never edited or removed; the judge refuses an unanchored charter (A0002 invariants 4 and 5).
 - [ ] The reception test of `SECURITY.md`, "Before the first campaign".

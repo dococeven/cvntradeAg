@@ -23,7 +23,7 @@ repos:
   - repo: local
     hooks:
       - id: forbidden-local-files
-        name: forbidden-local-files (local/, .env, databases)
+        name: forbidden-local-files (local/, .env, databases, governance wiring)
         entry: python3 scripts/hygiene.py private-files
         language: system
       - id: forbidden-strings

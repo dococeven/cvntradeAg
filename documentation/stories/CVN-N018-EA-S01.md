@@ -41,7 +41,7 @@ Copied from `documentation/process/CLAUDE_CODE_SESSIONS.md` (after merge, owner)
 
 ## Sensitive paths expected
 
-Yes: `.github/`, `scripts/`, `.claude/hooks/`, `.claude/settings.json`, `.devcontainer/`, `Makefile`, `CLAUDE.md`, `.gitignore`, `.python-version`, `.pre-commit-config.yaml`, `.coderabbit.yaml`, `.secrets.baseline`, `documentation/process/COMMITTEE_CONTEXT.md`. A committee `pr_review` is required at PR time (G5). Bootstrap exception: the base holds no policy, so the gate fails by construction on this PR (`GITHUB_SETUP.md`).
+Yes: `.github/`, `scripts/`, `.claude/hooks/`, `.claude/skills/`, `anchors/anchors.txt`, `.claude/settings.json`, `.devcontainer/`, `Makefile`, `CLAUDE.md`, `.gitignore`, `.python-version`, `.pre-commit-config.yaml`, `.coderabbit.yaml`, `.secrets.baseline`, `documentation/process/COMMITTEE_CONTEXT.md`. A committee `pr_review` is required at PR time (G5). Bootstrap exception: the base holds no policy, so the gate fails by construction on this PR; the cumulative merge conditions are in `GITHUB_SETUP.md`.
 
 ## Records
 

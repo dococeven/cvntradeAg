@@ -27,9 +27,9 @@ Use one scale and horizon for all three quantities. For example, measure annual 
 |---|---|
 | `E_min` | Smallest worthwhile true effect after costs. The operator sets it before screening. |
 | `E_expected` | Plausible true effect proposed before testing. It affects admission only. |
-| `MDE` | Smallest tested true effect for which the whole procedure, through selection and confirmation, meets the power requirement under the declared scenarios. The judge estimates it without opening confirmation data. |
+| `MDE` | Smallest tested true effect, counted from zero and not from `E_min`, for which the whole procedure, through selection and confirmation, promotes with the required power under the declared scenarios. The judge estimates it without opening confirmation data. |
 
-**Admit only if** data rights, coverage and causal execution checks pass, the judge release is qualified, `E_expected ≥ MDE` and `E_expected ≥ E_min`. A design able to detect less than `E_min` is admissible. For multiple criteria, qualify the joint decision. Verify power at the proposed effect if power may be non-monotone. If a prerequisite fails, record `INFEASIBLE`, the reason and a remedy without charging a trial. Log screening attempts and cap their compute. Screening must reveal no candidate performance.
+**Admit only if** data rights, coverage and causal execution checks pass, the judge release is qualified and `E_expected ≥ MDE > E_min`. Promotion must show an effect above `E_min`, so an `MDE` at or below `E_min` reveals a faulty procedure, not a more sensitive one. For multiple criteria, qualify the joint decision. Verify power at the proposed effect if power may be non-monotone. If a prerequisite fails, record `INFEASIBLE`, the reason and a remedy without charging a trial. Log screening attempts and cap their compute. Screening must reveal no candidate performance.
 
 ## 3. Decision lifecycle
 
@@ -72,7 +72,7 @@ The seven Epics are permanent: every Story belongs to one Epic and to one milest
 
 | Milestone | Purpose | Stories | Exit evidence |
 |---|---|---|---|
-| **M0 — Agentic MVP** | Show, at the lowest cost, whether an agent adds value when it prepares and checks a hypothesis | `EA-S01` (governance layer), `EA-S02`, `EF-S01`, `EF-S02`, `EG-S01` | On synthetic and hidden reference files only: an agent turns a brief into a refutable hypothesis file, its checks are measured against cases with and without a defect, and its contribution is compared with a script at fixed resources. The owner records the decision: continue with agents, or keep the simple method. |
+| **M0 — Agentic MVP** | Show, at the lowest cost, whether an agent adds value when it prepares and checks a hypothesis | `EA-S01` (governance layer), `EA-S02`, `EF-S01`, `EF-S02`, `EG-S01` | On synthetic and hidden reference files only: an agent turns a brief into a refutable hypothesis file, its checks are measured against cases with and without a defect, and three methods are compared at fixed resources: a deterministic script (A), a single model call (B) and the agent with its verification loop (C). C against B isolates the loop, B against A the model. The owner records the decision: continue with agents, or keep the simplest method that does as well. |
 | M1 — Minimal laboratory | Show that the judge works, on dummy data | `EA-S03`, `EA-S04`, `EC-S01`, `EC-S02`, `ED-S01`, `ED-S02` | The dry run: a free refusal, one debit for two concurrent requests, an interrupted read without reopening or promotion, the four verdicts on the acceptance cases, and a replay that reproduces the verdict. |
 | M2 — Scientific qualification | Qualify the data, the simulation and the statistics | `EB-S01`, `EB-S02`, `EB-S03`, `EB-S04`, `EC-S03`, `EC-S04`, `ED-S03`, `ED-S04`, `EE-S01`, `EE-S02`, `EE-S03`, `EE-S04`, `EE-S05`, `EF-S03` | Dated universe and disjoint periods, or a documented reason to stop; causal simulation reconciled by hand; the judge qualified on whole campaigns (K1). **Stop here** if no family has an `MDE` at or below its plausibility cap, and record the data or design that would change this. |
 | M3 — First campaign | Obtain one independent economic verdict | `ED-S05`, `EF-S04`, `EF-S05`, `EG-S02`, `EG-S03` | K1–K4 evidence checked before the start; one new, authorised campaign; K5 verified; the independent review archived and the conclusions of section 7 recorded. |
@@ -80,6 +80,8 @@ The seven Epics are permanent: every Story belongs to one Epic and to one milest
 
 Rules of the sequence:
 
+- M0 runs in this order: `EA-S02`, which also delivers the isolated bench of the three methods; `EF-S01`, developed on visible examples only; `EF-S02`, on a first hidden batch; `EG-S01`, on a second, independent one. The first batch, its answers and its correction grid are prepared independently of the agent and frozen before `EF-S01` starts. Hidden files and answers stay outside the repository and out of reach of the three methods.
+- The final comparison of M0 uses cases disjoint from those that tested the agent in `EF-S02`. Cases, budgets, protocol and the three methods are frozen before any of them is run on those cases.
 - M0 touches no market data, no registry and no economic trial. It proves one precise capability of the agent and does **not** establish K5, which is assessed at M3.
 - M1 follows M0 whatever M0 concludes: the judge is needed with or without agents. The data work of Epic B may start in parallel with M0.
 - No new economic trial runs before M2 is complete and the K1–K4 evidence is in place.

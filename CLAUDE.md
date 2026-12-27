@@ -82,7 +82,7 @@ Reminders only. Read the full ADR in `documentation/adr/` (index: `index.md`) be
 - The verdict is computed by code from registry inputs; nothing is copied from a model output. The committee can challenge a protocol, never a verdict (A0002, A0012).
 - Agents never read market data, the registry or access logs. Strategy code runs as a reviewed, pinned version without general file or network access (A0002).
 - Positions at a decision time depend only on data available then; every strategy passes the truncation test. One execution convention, one cost table, a point-in-time universe, a benchmark on the same calendar (A0003).
-- No trial without admission: `E_expected ≥ MDE` and `E_expected ≥ E_min`. The trial debit is atomic and precedes evaluation. The verdict set is closed. No second confirmation look (A0004).
+- No trial without admission: `E_expected ≥ MDE > E_min`. The trial debit is atomic and precedes evaluation. The verdict set is closed. No second confirmation look (A0004).
 - Sealed data is absent from the machine until its single authorised opening. Dates before 2026-05-01 never serve confirmation (Need, section 5).
 - No order, no venue credential, no trading client (A0002 invariant 10).
 

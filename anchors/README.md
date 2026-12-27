@@ -17,6 +17,6 @@ Lines starting with `#` are comments.
 
 ## Rules
 
-- An anchor reaches `main` through a pull request merged by the owner: that merge is the owner's approval of the campaign lock.
+- An anchor reaches `main` through a pull request merged by the owner: that merge is the owner's approval of the campaign lock. `anchors.txt` is a `sensitive` path (G5): the PR also needs a committee `pr_review`, which checks the format, that lines are only appended, and that a `charter` hash is the one the owner approved. It never judges a verdict.
 - The registry itself, the market data and the access logs are private and never committed (A0009).
 - The check that this file is append-only, and the judge's refusal of an unanchored charter, are delivered with the registry (`CVN-N018-ED-S01`). Until then the file is empty and no campaign can start.

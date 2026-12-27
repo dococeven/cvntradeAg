@@ -4,7 +4,7 @@
 **Date**: 2026-12-26
 **Introduced by**: `CVN-N018-EA-S01`
 **Supersedes**: none · **Superseded by**: none
-**History**: New. Adapted from the ADR of the same number in the owner's other governed repositories, where it also governs a running service. This repository has no service: the part that concerns the governance skills is kept, and the telemetry of the laboratory's own runs is left as an open decision.
+**History**: New. Adapted from the ADR of the same number in the owner's other governed repositories, where it also governs a running service. This repository has no service: the part that concerns the governance skills is kept, and the telemetry of the laboratory's own runs is left as an open decision. Amended 2026-12-27 (plan revisions 2 and 2.1): the runs of M0 are allowed without export, and every attempt counts.
 
 ## Context
 
@@ -12,7 +12,7 @@ In the owner's other repositories, nothing runs without the full chain OpenTelem
 
 ## Decision
 
-Every governance skill starts with `make obs-check`, an end-to-end probe through the owner's observability chain, with no default success. Whether the laboratory's runs also export telemetry, and with which fail-closed rule, is decided by the Story that builds the judge (`CVN-N018-ED`), by amending this ADR before any run.
+Every governance skill starts with `make obs-check`, an end-to-end probe through the owner's observability chain, with no default success. Whether the laboratory's runs also export telemetry, and with which fail-closed rule, is decided by the Story that builds the judge (`CVN-N018-ED`), by amending this ADR before any judge run. The runs of the agentic MVP (M0) precede the judge: they are allowed without telemetry export, with a local trace and their cost.
 
 ## Invariants
 
@@ -23,6 +23,7 @@ Every governance skill starts with `make obs-check`, an end-to-end probe through
 5. Dashboards, if any, are JSON under `observability/dashboards/`, with no address.
 6. No telemetry field carries market data, a candidate result or registry content (A0008 invariant 2).
 7. No judge run exports telemetry before this ADR is amended with the rule that governs it *(process: the plan dossier of the first `CVN-N018-ED` Story)*.
+8. M0 runs export no telemetry. Each attempt is recorded outside the repository before its launch (method and version, case id), then completed with its output, outcome and cost. Every assigned attempt stays in the denominator, for every method: an error, a timeout, an invalid output or a lost trace scores zero, and a relaunch never replaces an attempt. A justified abstention is not an error; the correction grid scores it. If a trace or a cost that the comparison needs cannot be recovered, no positive conclusion is drawn. This rule is frozen before any M0 evaluation *(process: the plan dossiers of the M0 Stories)*.
 
 ## Alternatives rejected
 

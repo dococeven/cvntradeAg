@@ -50,7 +50,15 @@ The job `guardrails` runs `scripts/guardrails_gate.py`:
 
 The committee evidence is bound to the head SHA. The `qa` job may test the synthetic merge commit.
 
-**Bootstrap exception.** The PR of Story `CVN-N018-EA-S01` brings the gate itself: its base, the initial commit, holds no policy, so the gate reports `reason=no_applicable_policy` and fails by construction. It is the only such PR. The ruleset is applied after it merges, and the owner's review is the control. Every later PR is judged by the policy of `main`.
+**Bootstrap exception.** The PR of Story `CVN-N018-EA-S01` brings the gate itself: its base, the initial commit, holds no policy, so the gate reports `reason=no_applicable_policy` and fails by construction. It is the only such PR. The owner merges it only if all of these hold, and records them on the Story's issue:
+
+- [ ] `applicable` fails with `no_applicable_policy` and nothing else, and `git ls-tree -r --name-only <base SHA>` shows that the base holds no policy. The reason code alone is not proof: an extraction error could carry it too;
+- [ ] `candidate` passes G1 to G6 on the PR's head;
+- [ ] `repo-hygiene` passes;
+- [ ] the committee's `plan_review` and `pr_review` are obtained, and the evidence block of the second matches the PR's current head;
+- [ ] the exception is recorded with the PR number and the base and head SHAs, for this PR only.
+
+The ruleset is applied after it merges. Every later PR is judged by the policy of `main`.
 
 ## Residual R10 and the owner checklist
 
@@ -58,7 +66,7 @@ A ruleset on a personal-account repository cannot require a workflow from the de
 
 Mitigation: `.github/` and `scripts/` are `sensitive` (G5 committee review), the checks are pinned to GitHub Actions, and the owner applies this checklist before merging a PR that changes `.github/workflows/`, `.github/actions/`, `.github/guardrails/`, `scripts/guardrails.py`, `scripts/guardrails_gate.py`, `scripts/hygiene.py`, `scripts/check_pins.py`, `scripts/gov.sh` or `scripts/gov_probe.py`:
 
-- [ ] the log of the job `guardrails` shows `evaluation=applicable sha=<the PR's base SHA> outcome=PASS` and `evaluation=candidate sha=<the PR's head SHA> outcome=PASS`;
+- [ ] (for the PR of `CVN-N018-EA-S01` only, the five conditions of the bootstrap exception above replace this line) the log of the job `guardrails` shows `evaluation=applicable sha=<the PR's base SHA> outcome=PASS` and `evaluation=candidate sha=<the PR's head SHA> outcome=PASS`;
 - [ ] the workflow diff neither removes nor weakens the gate step, its conditions or its trigger types;
 - [ ] the three required checks are still reported by GitHub Actions under their names;
 - [ ] the committee `pr_review` evidence block matches the current head.

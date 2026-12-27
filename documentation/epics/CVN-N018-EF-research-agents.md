@@ -18,7 +18,7 @@ Skills that let an agent turn a brief into a refutable hypothesis, implement a s
 | # | Story id | Backlog | Milestone | Story | Exit |
 |---|---|---|---|---|---|
 | F1 | `CVN-N018-EF-S01` | B009 | M0 | A refutable hypothesis from a brief | The research agent produces a file with mechanism, contrary hypothesis, indicator, benchmark, horizon, costs, expected effect and abandonment condition; brief, first output and human corrections kept |
-| F2 | `CVN-N018-EF-S02` | B047 | M0 | The agent tested on hidden files | On hidden files with and without a defect: detection, false alarms and justified abstentions measured over all repetitions; a rule that refuses everything fails on the valid cases |
+| F2 | `CVN-N018-EF-S02` | B047 | M0 | The agent tested on hidden files | On hidden files with and without a defect: detection, false alarms and justified abstentions measured over all repetitions; a rule that refuses everything fails on the valid cases. The results may improve the agent, so these files never serve the comparison of `CVN-N018-EG-S01`. The batch and its answers are frozen before `CVN-N018-EF-S01` starts |
 | F3 | `CVN-N018-EF-S03` | B010 | M2 | Strategy code produced and isolated | The strategy passes code review and the causality test; in isolation, the network, out-of-scope files and the registry are unreachable |
 | F4 | `CVN-N018-EF-S04` | B011 | M3 | Research organised under budget | After approval the process reaches the decision unattended; the first trial beyond the budget is refused; an identical relaunch returns the same state |
 | F5 | `CVN-N018-EF-S05` | B048 | M3 | Each agent version limited and retested | An instruction inside a source changes no right; zero forbidden access; a budget overrun or a lost tool gives a traced stop |
