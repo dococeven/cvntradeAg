@@ -3,8 +3,8 @@
 Stub evaluators are committed in temporary git repositories, so that each test goes
 through the gate's real extraction (``git archive``) and subprocess call. Each stub
 checks that it was called with the frozen interface only. The compatibility test
-with this repository's bootstrap commit is a carried obligation of the first Story
-that changes the evaluator (``documentation/process/CLAUDE_CODE_SESSIONS.md``).
+with this repository's bootstrap commit is a carried obligation of the first PR
+after the bootstrap, ``CVN-N018-EA-S02`` (``documentation/process/CLAUDE_CODE_SESSIONS.md``).
 """
 
 from __future__ import annotations
