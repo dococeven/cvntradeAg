@@ -36,7 +36,7 @@ Copied from `documentation/process/CLAUDE_CODE_SESSIONS.md` (after merge, owner)
 - [ ] GitHub settings applied as in `GITHUB_SETUP.md`: capture before, target, observed; evidence recorded on this Story's issue.
 - [ ] CodeRabbit installed with "Only select repositories", this repository included.
 - [ ] `.governance.mk` and `.forbidden-strings` created on the owner's clone; `make hooks` run; `make obs-check` passes with the service name `cvntradeag-governance`.
-- [ ] The Need, the seven Epics, this Story and the four Stories of M0 exist as work packages; their `wp#<n>` are in the documents.
+- [x] The Need, the seven Epics, this Story and the four Stories of M0 exist as work packages; their `wp#<n>` are in the documents. Stories of M0, confirmed by the owner on 2026-12-28: `CVN-N018-EA-S02` `wp#308`, `CVN-N018-EF-S01` `wp#309`, `CVN-N018-EF-S02` `wp#310`, `CVN-N018-EG-S01` `wp#311`.
 - [x] Owner decision recorded on the initial allowed runtime dependencies (`policy.toml`) and on the open decision of A0013. Decided on 2026-12-28: `numpy`, `pandas` and `pyarrow` only; the telemetry of the laboratory's runs is decided in Epic D, before any judge run.
 
 ## Sensitive paths expected
