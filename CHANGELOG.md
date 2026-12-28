@@ -19,3 +19,5 @@ The format is based on Keep a Changelog 1.1.0.
 - Process documents (`STORY_WORKFLOW`, `GITHUB_SETUP`, `SKILL_AUTHORING_STANDARD`, `GOVERNANCE_TOOLING`, `CLAUDE_CODE_SESSIONS`, `COMMITTEE_CONTEXT`), dossier, ADR, Story and Epic templates.
 - `anchors/`: the hash-anchor file of the campaigns, empty, and its format.
 - `CLAUDE.md`, `SECURITY.md`, `README.md`, `LICENSE` (MIT), `observability/README.md`.
+
+Temporary line: proof of the branch protection, never merged.
