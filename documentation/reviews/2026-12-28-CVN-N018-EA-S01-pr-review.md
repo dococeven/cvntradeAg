@@ -532,9 +532,9 @@ Full diff: `git diff --no-ext-diff --no-color --full-index 9ef43629b6bcb6e9f1e8a
 
 ## Verdict
 
-**Verdict**: `PASSED | REJECTED | INCONCLUSIVE` · **Date**: YYYY-MM-DD · **Committee session**: `<8 hex>` · **Meeting**: `meeting#<n>`
+**Verdict**: `REJECTED` · **Date**: 2026-12-27 · **Committee session**: `ed3af253` · **Meeting**: `meeting#285`
 
-**Blockers**:
+**Blockers**: B1 — G5 does not compare the Story of the evidence dossier with the PR's; B2 — a loading error can disable the masking of private strings in `scripts/gov.sh`
 
 **Owner decision**:
 
