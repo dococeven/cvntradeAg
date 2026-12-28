@@ -349,6 +349,8 @@ def check_evidence(policy: Policy, pr: PullRequest, repo: Repo, story: str | Non
     if dossier_digest(policy, text) != fields["dossier_sha256"]:
         errors.append("dossier_sha256 does not match the dossier text above its verdict heading")
     info = parse_dossier(policy, text)
+    if info.story != story:
+        errors.append("evidence dossier Story id differs from the PR's")
     if info.verdict is not None and info.verdict != fields["verdict"]:
         errors.append("evidence verdict differs from the dossier's verdict line")
     if fields["verdict"] != "PASSED" and not info.waiver_complete:

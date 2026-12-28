@@ -51,5 +51,5 @@ Yes: `.github/`, `scripts/`, `.claude/hooks/`, `.claude/skills/`, `anchors/ancho
 | Plan dossier | `documentation/reviews/2026-12-26-CVN-N018-EA-S01-bootstrap-plan.md` |
 | Plan review | revision 2.1: `REJECTED`, session `6f3ac4d4` (manual, 2026-12-27), `meeting#283`; revision 2.2: `PASSED`, session `77dae0b9` (manual, 2026-12-27), `meeting#284` |
 | PR | #14 |
-| PR review | pending |
+| PR review | dossier revision 1: `REJECTED`, session `ed3af253` (manual, 2026-12-27), `meeting#285`; revision 2: pending |
 | Merged | pending (by the owner) |

@@ -119,6 +119,46 @@ class GovShTest(unittest.TestCase):
                 with self.subTest(mode=mode):
                     self.assertEqual(proc.returncode, expected, proc.stdout + proc.stderr)
 
+    def run_capability(self, forbidden: str | None, awk: str | None = None) -> subprocess.CompletedProcess[str]:
+        """Runs a stub capability from a temporary copy of gov.sh, with its own .forbidden-strings."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "scripts").mkdir()
+            shutil.copy(ROOT / "scripts/gov.sh", root / "scripts/gov.sh")
+            if forbidden == "unreadable":
+                (root / ".forbidden-strings").mkdir()  # a read error for every user, root included
+            elif forbidden is not None:
+                (root / ".forbidden-strings").write_text(forbidden, encoding="utf-8")
+            stub = root / "stub.sh"
+            stub.write_text("echo started\necho at PRIVATE.example.invalid\necho in $PWD\nexit 3\n", encoding="utf-8")
+            path = os.environ["PATH"]
+            if awk is not None:
+                (root / "bin").mkdir()
+                (root / "bin/awk").write_text(awk, encoding="utf-8")
+                (root / "bin/awk").chmod(0o755)
+                path = f"{root / 'bin'}:{path}"
+            env = {**os.environ, "PATH": path, "GOV_DIR": tmp, "GOV_COMMITTEE": f"bash {stub}"}
+            return subprocess.run(["bash", str(root / "scripts/gov.sh"), "committee"], env=env,
+                                  capture_output=True, text=True)
+
+    def test_output_masked_and_exit_code_kept(self) -> None:
+        proc = self.run_capability("# hosts\n\nother.example.invalid\nprivate.example.invalid\n")
+        self.assertEqual(proc.returncode, 3, proc.stderr)
+        self.assertEqual(proc.stdout.splitlines()[:2], ["started", "[line masked: contained a forbidden string]"])
+        self.assertIn("<governance>", proc.stdout)
+
+    def test_unusable_list_refused_before_the_command(self) -> None:
+        for name, forbidden in {"missing": None, "unreadable": "unreadable", "empty": "", "comments only": "# hosts\n\n"}.items():
+            with self.subTest(list=name):
+                proc = self.run_capability(forbidden)
+                self.assertEqual((proc.returncode, proc.stdout), (2, ""))
+                self.assertIn("reason=forbidden_strings_unavailable", proc.stderr)
+
+    def test_filter_failure_is_an_error(self) -> None:
+        proc = self.run_capability("private.example.invalid\n", awk="#!/bin/sh\ncat >/dev/null\nexit 1\n")
+        self.assertEqual((proc.returncode, proc.stdout), (2, ""))
+        self.assertIn("reason=output_filter_failed", proc.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

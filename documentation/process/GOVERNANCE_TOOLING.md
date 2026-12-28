@@ -64,9 +64,9 @@ GOV_MEETING      := <command>
 ```
 
 - Created by the owner on each clone that may run governance targets. `OP_PROJECT` is exported to every command: a command must not hard-code another project. `scripts/gov.sh` also exports `CVNTRADEAG_ROOT`, the root of this working tree.
-- Without it, governance targets and `make obs-check` refuse loudly. `scripts/gov.sh` refuses with `event=gov_refused capability=<name> reason=<no_governance_mk|governance_dir_missing|capability_not_configured|unknown_capability>`.
+- Without it, governance targets and `make obs-check` refuse loudly. `scripts/gov.sh` refuses with `event=gov_refused capability=<name> reason=<no_governance_mk|governance_dir_missing|capability_not_configured|unknown_capability|forbidden_strings_unavailable|output_filter_failed>`.
 - Never print, commit or quote its value; refer to it as `$(GOV_DIR)`.
-- Output of every capability but the probe goes through `scripts/gov.sh`'s filter: the tooling's location is shown as `<governance>`, and any line containing a string of the git-ignored `.forbidden-strings` is masked. The probe passes on only `event=` lines.
+- Output of every capability but the probe goes through `scripts/gov.sh`'s filter: the tooling's location is shown as `<governance>`, and any line containing a string of the git-ignored `.forbidden-strings` is masked. Without a usable list (missing, unreadable or empty) the command is not run; a failure of the filter is an error. The probe passes on only `event=` lines.
 
 Also, once per machine: create `.forbidden-strings` (git-ignored), one string per line (the tracker's, collector's and Grafana's host names, the tailnet name, account identifiers), and run `make hooks`. The forbidden-strings hook fails closed without that file. Never put the tracker's key in this repository's `.env`, the shell profile or GitHub settings.
 

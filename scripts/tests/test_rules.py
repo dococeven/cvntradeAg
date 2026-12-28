@@ -366,6 +366,21 @@ class RulesTest(unittest.TestCase):
         )
         self.assertTrue(scenario.run()["G5"].ok)
 
+    def test_g5_dossier_of_another_story(self) -> None:
+        own = dossier("PR review text", VERDICT_REJECTED_WAIVED)
+        for name, text in {
+            "another story": dossier("PR review text", VERDICT_REJECTED_WAIVED, story="CVN-N018-EA-S02"),
+            "no story": own.replace(f"**Story**: `{STORY}`", "No Story line"),
+        }.items():
+            with self.subTest(dossier=name):
+                self.assertNotEqual(text, own)
+                scenario = Scenario(
+                    pr_dossier_head=text,
+                    pr_dossier_reviewed=text,
+                    body=body(evidence(verdict="REJECTED", dossier_sha256=f'"{digest(text)}"')),
+                )
+                self.assertOnlyFails(scenario, "G5", "evidence dossier Story id")
+
     def test_g5_verdict_differs_from_dossier(self) -> None:
         scenario = Scenario(body=body(evidence(verdict="REJECTED")))
         self.assertFalse(scenario.run()["G5"].ok)

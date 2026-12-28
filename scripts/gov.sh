@@ -48,12 +48,15 @@ if [ "$capability" = obs-check ]; then
 fi
 # Lines containing a string of the git-ignored .forbidden-strings are masked,
 # and the tooling's location is shown as <governance>, so neither can be copied
-# into a commit, a PR or an issue (A0009, A0011).
-patterns="$(mktemp)"; trap 'rm -f "$patterns"' EXIT
-{ [ -f "$CVNTRADEAG_ROOT/.forbidden-strings" ] && grep -vE '^\s*(#|$)' "$CVNTRADEAG_ROOT/.forbidden-strings"; true; } > "$patterns"
+# into a commit, a PR or an issue (A0009, A0011). Fails closed: without a usable
+# list (missing, unreadable or empty) the command is not run, and a failure of
+# the filter is an error (A0007).
+patterns="$(grep -vE '^[[:space:]]*(#|$)' "$CVNTRADEAG_ROOT/.forbidden-strings" 2>/dev/null)" || refuse forbidden_strings_unavailable
 set +e
 # shellcheck disable=SC2086
-$command "$@" 2>&1 | awk -v pf="$patterns" -v home="$GOV_DIR" '
-  BEGIN { while ((getline p < pf) > 0) if (length(p)) pat[++n] = tolower(p) }
+$command "$@" 2>&1 | GOV_PATTERNS="$patterns" awk -v home="$GOV_DIR" '
+  BEGIN { n = split(tolower(ENVIRON["GOV_PATTERNS"]), pat, "\n") }
   { while ((k = index($0, home)) > 0) $0 = substr($0, 1, k - 1) "<governance>" substr($0, k + length(home)); l = tolower($0); for (i = 1; i <= n; i++) if (index(l, pat[i])) { print "[line masked: contained a forbidden string]"; next } print }'
-exit "${PIPESTATUS[0]}"
+status=("${PIPESTATUS[@]}")
+[ "${status[1]}" -eq 0 ] || refuse output_filter_failed
+exit "${status[0]}"
