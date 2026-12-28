@@ -1,0 +1,42 @@
+# Private local files: never committed. local/ holds development material only;
+# the live registry, access logs and market data live outside the working tree
+# (A0002 invariant 4, A0009).
+local/
+.env
+.env.*
+.forbidden-strings
+.governance.mk
+.claude/settings.local.json
+
+# Market data and derived data sets: never in this repository (A0009).
+# Fixtures are synthetic and small.
+data/
+*.parquet
+*.feather
+*.arrow
+
+# Databases
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.db
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Tool caches
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.hypothesis/
+.coverage
+htmlcov/
+
+# OS and editors
+.DS_Store
