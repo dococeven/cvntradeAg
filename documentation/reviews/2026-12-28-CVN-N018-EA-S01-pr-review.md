@@ -252,9 +252,9 @@ files = [
 
 ## Verdict
 
-**Verdict**: `PASSED | REJECTED | INCONCLUSIVE` · **Date**: YYYY-MM-DD · **Committee session**: `<8 hex>` · **Meeting**: `meeting#<n>`
+**Verdict**: `PASSED` · **Date**: 2026-12-28 · **Committee session**: `95ec09a2` · **Meeting**: `meeting#286`
 
-**Blockers**:
+**Blockers**: none
 
 **Owner decision**:
 
