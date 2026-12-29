@@ -296,9 +296,9 @@ Full diff: the same command from `a81f7a60026517d1b3718a9173d53985971c03d6`, SHA
 
 ## Verdict
 
-**Verdict**: `PASSED | REJECTED | INCONCLUSIVE` · **Date**: YYYY-MM-DD · **Committee session**: `<8 hex>` · **Meeting**: `meeting#<n>`
+**Verdict**: `REJECTED` · **Date**: 2026-12-29 · **Committee session**: `70919d26` · **Meeting**: `meeting#290`
 
-**Blockers**:
+**Blockers**: B1 (remaining part), the reader checks the totals and not each exchange: a consumption above its reservation, or negative consumptions that compensate, can still be read as `completed`. O10 is settled.
 
 **Owner decision**:
 
