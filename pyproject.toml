@@ -1,0 +1,59 @@
+[project]
+name = "cvntradeag"
+version = "0.0.0"
+description = "Agentic quantitative research laboratory"
+requires-python = "==3.14.11"
+# None: a runtime dependency provides a module that src/ imports (A0006 invariant 5).
+dependencies = []
+
+[dependency-groups]
+dev = [
+  "mypy==2.5.0",
+  "pytest==9.2.0",
+  "ruff==0.17.8",
+]
+
+[tool.uv]
+package = false
+required-version = "==0.14.0"
+
+[tool.mypy]
+mypy_path = "src"
+
+[tool.pytest.ini_options]
+pythonpath = [".", "src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.format]
+exclude = ["scripts/**"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "C901", "PLR0912", "PLR0915", "BLE001", "S110", "T20", "TID251"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.pylint]
+max-branches = 12
+max-statements = 50
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["TID251"]
+# The governance scripts keep the two exception rules only (A0007 invariant 6).
+"scripts/**" = ["E", "F", "I", "B", "UP", "C901", "PLR0912", "PLR0915", "T20", "TID251"]
+
+# src/ reads no environment variable and opens no connection: no key and no order can pass.
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"logging".msg = "use cvntradeag.log.log_event (A0008)"
+"os.environ".msg = "src/ reads no environment variable (A0002 invariant 10)"
+"os.getenv".msg = "src/ reads no environment variable (A0002 invariant 10)"
+"asyncio".msg = "no network in src/ (A0002)"
+"ftplib".msg = "no network in src/ (A0002)"
+"http".msg = "no network in src/ (A0002)"
+"smtplib".msg = "no network in src/ (A0002)"
+"socket".msg = "no network in src/ (A0002)"
+"ssl".msg = "no network in src/ (A0002)"
+"urllib".msg = "no network in src/ (A0002)"

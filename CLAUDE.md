@@ -8,7 +8,7 @@ The repository is public. Market data, the trial registry and access logs are pr
 
 ## Status
 
-**Governance only, no code yet.** Story `CVN-N018-EA-S01` sets up the governance layer, the ADRs and the founding documents (`documentation/needs/`, `documentation/epics/`). `pyproject.toml`, `uv.lock`, `src/` and every runtime dependency arrive with the first code Story. Until then the `qa` job and the `lint`/`typecheck` hooks are skipped visibly, and the `make` targets that need `pyproject.toml` refuse loudly. The committee review context is `documentation/process/COMMITTEE_CONTEXT.md`.
+**First code: the isolated bench of M0.** `src/cvntradeag/` holds `log_event`, the bench (`bench.py`) and its attempt record (`attempts.py`), from Story `CVN-N018-EA-S02`. No method, model client, judge, registry or data reader exists yet. The committee review context is `documentation/process/COMMITTEE_CONTEXT.md`.
 
 ## Simplicity
 
@@ -52,7 +52,8 @@ The repository is public. Market data, the trial registry and access logs are pr
 |---|---|
 | `make hooks` | Installs the pre-commit hooks (`forbidden-local-files`, `forbidden-strings`, secret scan, `lint`, `typecheck`) |
 | `make obs-check` | Observability probe of the governance tooling, from the path set in the git-ignored `.governance.mk`. Every governance skill starts with it |
-| `make lint`, `make typecheck`, `make test` | Ruff, `mypy --strict`, pytest through `uv run --locked`; they refuse until `pyproject.toml` exists |
+| `make lint`, `make typecheck`, `make test` | Ruff, `mypy --strict`, pytest through `uv run --locked`. `make test` needs a running Docker daemon; the isolation tests fail without it and are never skipped |
+| `make bench-image` | Pulls the bench's container image, pinned by digest in `bench.py`; once before `make test` |
 | `make policy-render` | Regenerates the path-instruction blocks of `.coderabbit.yaml` from `.github/guardrails/policy.toml`; CI fails with `policy_render_stale` if they differ |
 | `make script-tests` | Tests of the repository scripts: `python3 -m unittest discover -s scripts/tests -t .` |
 | `make committee`, `make meeting`, `make story-create`, `make story-import`, `make story-sync`, `make story-state` | Governance capabilities through `scripts/gov.sh` and `.governance.mk` (`ARGS="..."`); they refuse with `event=gov_refused` when a capability is not wired |
@@ -72,6 +73,7 @@ Decided by the ADRs, built by the Epics; create a module only in the Story that 
 - **Judge** (A0002, A0004): admission gate (minimum detectable effect), simulation engine, registered tests, verdict. Qualified at campaign level before it may render a verdict.
 - **Registry** (A0002): private, append-only, written by the judge only; charter and closing hashes are anchored in `anchors/anchors.txt`.
 - **Data reader** (A0002): separate from the judge; sole custody of sealed confirmation data, one authorised opening, its own access log.
+- **Bench of M0** (A0002, A0013): runs the three methods in containers without network, under the same ceilings, and records every attempt outside the repository. For M0 only, the agent is a loop driven by the bench.
 - **Agents**: skills of a coding agent. They receive briefs, specifications, code and approved summaries; never market data, the registry or access logs.
 
 ## Rules from the ADRs

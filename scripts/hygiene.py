@@ -8,8 +8,7 @@ Each subcommand is one rule and prints `rule=<id> result=pass|fail`:
   adr-index               the ADR files equal the set listed in documentation/adr/index.md
   policy-render           .coderabbit.yaml policy block matches policy.toml (--write regenerates)
   secrets-scan            detect-secrets against .secrets.baseline, on every tracked file
-  private-files [FILE..]  no local/, .env or database file (tracked, or the given files)
-  code-without-pyproject  src/ exists without pyproject.toml
+  private-files [FILE..]  no private, data, log, registry or database file (tracked, or the given files)
 """
 
 from __future__ import annotations
@@ -176,12 +175,6 @@ def check_private_files(root: Path, files: list[str], policy: Policy) -> list[st
     return [f for f in files if any(p.search(f) for p in patterns)]
 
 
-def check_code_without_pyproject(root: Path, files: list[str], policy: Policy) -> list[str]:
-    if any(f.startswith("src/") for f in files) and not (root / "pyproject.toml").exists():
-        return ["src/ exists without pyproject.toml"]
-    return []
-
-
 CHECKS: dict[str, tuple[str, Check]] = {
     "actions-unpinned": ("actions_unpinned", check_actions_unpinned),
     "publish-permission": ("publish_permission", check_publish_permission),
@@ -189,7 +182,6 @@ CHECKS: dict[str, tuple[str, Check]] = {
     "policy-render": ("policy_render_stale", check_policy_render),
     "secrets-scan": ("secrets_scan", check_secrets_scan),
     "private-files": ("private_files", check_private_files),
-    "code-without-pyproject": ("code_without_pyproject", check_code_without_pyproject),
 }
 
 

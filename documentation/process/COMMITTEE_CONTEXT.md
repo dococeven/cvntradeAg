@@ -1,6 +1,6 @@
 # cvntradeAg — committee review context
 
-**Context**: `cvntradeag` · **Version**: 3 · **Date**: 2026-12-27 · **Source**: Need `CVN-N018`, ADRs A0001–A0013, plan of `CVN-N018-EA-S01` revision 2.1
+**Context**: `cvntradeag` · **Version**: 4 · **Date**: 2026-12-29 · **Source**: Need `CVN-N018`, ADRs A0001–A0013, plans of `CVN-N018-EA-S01` and `CVN-N018-EA-S02`
 
 > **What this file is.** The review context of the cvntradeAg repository: everything a committee expert needs to judge a cvntradeAg dossier, in one self-contained file. It is given to the committee ahead of each dossier and depends on no file of another repository. It is public, like the dossiers (A0012 invariant 4): no market data, no registry content, no result.
 >
@@ -22,13 +22,14 @@ A defensible rejection is a successful research outcome. Profitability and the v
 
 The project follows a pilot of 2026-12-26: twelve pre-registered hypotheses, none promoted; two candidates selected afterwards failed a separate confirmation. That pilot's judge reliably promoted only very large planted effects: its lesson is the feasibility gate.
 
-### Owner decisions (2026-12-26)
+### Owner decisions (2026-12-26, amended 2026-12-29)
 
 | Topic | Decision |
 |---|---|
 | Repository | New, small, public; governed like the owner's other repositories; the historical trading system stays read-only and separate |
 | Execution | Local, Python and Parquet. No cluster, no orchestration framework, no tool server until a demonstrated need |
-| Agents | Skills of a coding agent, usable from two coding agents. They see briefs, specifications, code and approved summaries only |
+| Agents | Skills of a coding agent, usable from two coding agents. They see briefs, specifications, code and approved summaries only. For M0 only (2026-12-29), the agent is a loop driven by the bench, so that its calls and ceilings compare with those of a single call; this shows neither the autonomy of a coding-agent session nor K5 |
+| Isolation of the M0 methods | Docker containers without network, on the owner's machine and in CI (2026-12-29) |
 | Strategy contract | One contract: a hypothesis yields target positions at a decision time. Vectorised code is allowed if it matches a causal reference and passes the truncation test |
 | Verdict vocabulary | `INFEASIBLE`, `KILL`, `INCONCLUSIVE`, `PROMOTE`; computed by code |
 | Admission | `E_expected ≥ MDE > E_min`, on one scale and horizon; plausibility caps per family set by the operator |
@@ -42,7 +43,8 @@ The project follows a pilot of 2026-12-26: twelve pre-registered hypotheses, non
 
 ### Status
 
-- Story `CVN-N018-EA-S01` brings the governance layer, the ADRs and the founding documents, with **no application code**; the `qa` job is skipped visibly until the first code Story brings `pyproject.toml`, the lockfile and `src/`.
+- Story `CVN-N018-EA-S01` brings the governance layer, the ADRs and the founding documents, with **no application code**. It is merged.
+- Story `CVN-N018-EA-S02` brings the first code: `log_event`, the isolated bench of M0 (`src/cvntradeag/bench.py`) and its attempt record (`attempts.py`). There is no runtime dependency, no model client and no real method yet.
 - All ADRs are `draft`.
 
 ### Roadmap

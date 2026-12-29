@@ -111,7 +111,7 @@ class PolicyRenderTest(TempTree):
         self.assertEqual(hygiene.check_policy_render(ROOT, [], POLICY), [])
 
 
-class PrivateFilesTest(unittest.TestCase):
+class PrivateFilesTest(TempTree):
     def test_private_files(self) -> None:
         # Every .env.* is private, the example file is env.example.
         bad = ["local/data/bars.parquet", "x/local/registry.jsonl", ".env", "config/.env.prod",
@@ -122,13 +122,27 @@ class PrivateFilesTest(unittest.TestCase):
         self.assertEqual(hygiene.check_private_files(ROOT, bad, POLICY), bad)
         self.assertEqual(hygiene.check_private_files(ROOT, good, POLICY), [])
 
+    def test_data_logs_and_registries(self) -> None:
+        extensions = (
+            "parquet feather arrow orc avro csv tsv xls xlsx npy npz pkl pickle h5 hdf5 duckdb "
+            "zip gz zst 7z tar log jsonl ndjson"
+        ).split()
+        bad = [f"tests/fixtures/bars.{extension}" for extension in extensions]
+        bad += ["tests/BARS.CSV", "data/notes.md", "x/batch.json", "case-1.agent.1.start.json", "x/case-1.agent.1.end.json"]
+        good = ["tests/fixtures/case.json", "src/cvntradeag/registry.py", "src/cvntradeag/data/reader.py",
+                "documentation/catalog.md", "uv.lock"]
+        self.assertEqual(hygiene.check_private_files(ROOT, bad, POLICY), bad)
+        self.assertEqual(hygiene.check_private_files(ROOT, good, POLICY), [])
 
-class CodeWithoutPyprojectTest(TempTree):
-    def test_src_without_pyproject(self) -> None:
-        self.assertEqual(hygiene.check_code_without_pyproject(self.root, ["README.md"], POLICY), [])
-        self.assertEqual(len(hygiene.check_code_without_pyproject(self.root, ["src/cvntradeag/x.py"], POLICY)), 1)
-        self.write("pyproject.toml", "[project]\nname = 'x'\n")
-        self.assertEqual(hygiene.check_code_without_pyproject(self.root, ["src/cvntradeag/x.py"], POLICY), [])
+    def test_a_force_added_file_is_seen(self) -> None:
+        self.write(".gitignore", "*.parquet\n")
+        self.write("bars.parquet", "synthetic")
+        self.write("case.json", "synthetic")
+        for command in (["init", "-q"], ["add", "-A"], ["add", "-f", "bars.parquet"]):
+            subprocess.run(["git", *command], cwd=self.root, check=True)
+        files = hygiene.tracked_files(self.root)
+        self.assertIn("case.json", files)
+        self.assertEqual(hygiene.check_private_files(self.root, files, POLICY), ["bars.parquet"])
 
 
 def _runs(*command: str) -> bool:

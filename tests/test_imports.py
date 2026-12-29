@@ -1,0 +1,54 @@
+"""What `src/` may import (A0006 invariant 5) and must not use (A0008 invariant 1, A0002 invariant 10)."""
+
+import ast
+import re
+import subprocess
+import sys
+import tomllib
+from importlib.metadata import packages_distributions
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def undeclared(source: Path, dependencies: list[str]) -> set[str]:
+    """Imported modules that are neither standard, nor ours, nor provided by a declared distribution."""
+    modules: set[str] = set()
+    for path in source.rglob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Import):
+                modules |= {alias.name.partition(".")[0] for alias in node.names}
+            elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+                modules.add(node.module.partition(".")[0])
+    declared = {re.split(r"[=\[]", requirement)[0].lower() for requirement in dependencies}
+    providers = packages_distributions()
+    foreign = modules - sys.stdlib_module_names - {"cvntradeag"}
+    return {m for m in foreign if not declared & {d.lower() for d in providers.get(m, [])}}
+
+
+def test_src_imports_only_declared_distributions(tmp_path: Path) -> None:
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    assert undeclared(ROOT / "src", project["dependencies"]) == set()
+    (tmp_path / "x.py").write_text("import json\nimport pytest\nfrom cvntradeag import log\n", encoding="utf-8")
+    assert undeclared(tmp_path, []) == {"pytest"}
+    assert undeclared(tmp_path, ["pytest==9.2.0"]) == set()
+
+
+@pytest.mark.parametrize(
+    ("code", "rule"),
+    [
+        ("print()", "T201"),
+        ("import logging", "TID251"),
+        ("import os\n\nos.environ", "TID251"),
+        ("import os\n\nos.getenv", "TID251"),
+        *((f"import {module}", "TID251") for module in ("asyncio", "ftplib", "smtplib", "socket", "ssl")),
+        ("import http.client", "TID251"),
+        ("from urllib.request import urlopen", "TID251"),
+    ],
+)
+def test_lint_refuses_in_src(code: str, rule: str) -> None:
+    command = ["ruff", "check", "--output-format", "concise", "--stdin-filename", "src/cvntradeag/x.py", "-"]
+    result = subprocess.run(command, cwd=ROOT, input=code + "\n", capture_output=True, text=True)
+    assert result.returncode == 1 and rule in result.stdout
