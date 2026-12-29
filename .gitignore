@@ -8,12 +8,16 @@ local/
 .governance.mk
 .claude/settings.local.json
 
-# Market data and derived data sets: never in this repository (A0009).
+# Market data and derived data sets: never in this repository (A0009). For convenience
+# only: the enforced list is private_file_patterns in .github/guardrails/policy.toml.
 # Fixtures are synthetic and small.
 data/
 *.parquet
 *.feather
 *.arrow
+*.csv
+*.jsonl
+*.log
 
 # Databases
 *.sqlite

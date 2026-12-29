@@ -6,7 +6,7 @@ Report vulnerabilities **privately** through GitHub: open the repository's **Sec
 
 Include what you found, how to reproduce it, and its impact. Do not include real secrets, keys, market data or private results in the report; describe them instead.
 
-Status: **governance only, no code yet.** There is no released version and nothing is deployed: the laboratory runs locally, places no order and holds no venue credential. Reports about the governance layer (guardrails, CI, hooks) are welcome.
+Status: **first code, the isolated bench of M0.** There is no released version and nothing is deployed: the laboratory runs locally, places no order and holds no venue credential. Reports about the bench's isolation and the governance layer (guardrails, CI, hooks) are welcome.
 
 ## Threat model
 
@@ -15,12 +15,13 @@ cvntradeAg decides which research hypotheses are promoted. Its inputs are writte
 | Threat | Controls |
 |---|---|
 | An agent reads market data, the registry or sealed data, and adapts its proposals to them | Agents receive briefs, specifications, code and approved summaries only; the registry and the data live outside agent workspaces; the agent-facing package cannot import the data layer (A0002 invariants 2 and 4) |
+| A method of M0 reads the answers, the registry or another attempt, reaches the network or places an order | Container without network, privileges or environment, whose only mount is an export of the method's committed code; two accepted messages, model call and result; proofs in `tests/controls/` (A0002 invariants 2 and 10) |
 | Strategy code written by an agent reads files or the network next to the data | Strategy code runs only as a reviewed, pinned version, without general file or network access, and returns validated target positions only (A0002 invariant 3) |
 | Repeated or adaptive trials produce a false promotion | Feasibility gate before any trial; atomic debit before evaluation; closed trial, error and compute budgets; the judge qualified at campaign level; no second confirmation look (A0004) |
 | Look-ahead in a strategy or in the data | Truncation test and causal reference for every family; point-in-time universe; one execution convention; benchmark on the same calendar (A0003) |
 | Sealed confirmation data is read before its authorised opening, or twice | Absent from the machine until the opening; a data reader separate from the judge; an access log independent of the registry; reconciliation before any verdict (A0002 invariants 7 and 8) |
 | A charter or a result is changed after the fact | Private append-only registry written by the judge only; charter hash on the default branch before the first trial, closing hash afterwards (A0002 invariants 4 and 5; `anchors/`) |
-| Market data is committed to this public repository, against the sources' terms of use | Ignore rules; `private_files` in CI; synthetic fixtures only; a CI check that a committed data file fails, from `CVN-N018-EA-S02` (A0009) |
+| Market data is committed to this public repository, against the sources' terms of use | Ignore rules; `private_files` in CI, which fails on data files, logs, registries and attempt records, even force-added; synthetic fixtures only (A0009) |
 | Market data or candidate results are sent to a model provider, by an agent or in a committee dossier | The agent-facing package cannot import the data layer; dossiers hold approved aggregates only (A0002 invariant 2, A0012 invariant 4) |
 | A compromised or changed dependency alters a verdict or reads private data | Exact pins and hashes in `uv.lock`; allowed list in `policy.toml`; updates only through a reviewed PR with `## Dependencies`; vulnerability audit (A0006) |
 | A promotion is read as permission to trade | No order endpoint, trading client or venue credential anywhere; a promotion permits confirmation only; neither conclusion of the Need authorises trading (A0002 invariant 10, A0004 invariant 8) |
@@ -35,6 +36,8 @@ cvntradeAg decides which research hypotheses are promoted. Its inputs are writte
 | A flaw of the judge that no control exercises | Negative and positive controls run before trials; the decisive statistics of the first campaign are recomputed independently | A0002; Need, K3 |
 | A look-ahead the truncation test cannot see, such as a data vendor's revised history | Dated inventories, checksums and a recorded data version per verdict | A0003, consequences |
 | Planted effects that do not resemble a real one | Several shapes are planted: persistent, episodic, concentrated | A0004, consequences |
+| A flaw of the kernel or of Docker lets a method leave its container | For M0 the method's code is reviewed, the files are synthetic and no sealed data is on the machine | Plan of `CVN-N018-EA-S02`, R1 |
+| A data file renamed to an accepted extension is committed | The check reads names, not content; the owner reviews fixtures | A0009 invariant 4 |
 | The repository's forbidden-strings hook is local only (CI cannot hold the private list) and `--no-verify` bypasses it | CodeRabbit instructions and a search before each PR; `secrets_scan` and `private_files` run in CI | Governance layer |
 | Claude Code can read `local/` through the shell despite the deny rules (they match command text only) | `local/` holds development material only; the live registry, access logs and market data live outside the working tree | A0002 invariant 4 |
 | A PR can edit the workflow file that judges it | "Require workflows to pass" is an organization or enterprise ruleset rule, unavailable on a personal-account repository. Mitigation: the gate's applicable evaluation, the G5 review of `.github/` and `scripts/`, checks pinned to GitHub Actions, and the owner checklist of `documentation/process/GITHUB_SETUP.md`. A PR that disables the gate is caught only if the owner applies the checklist | `GITHUB_SETUP.md`, residual R10 |

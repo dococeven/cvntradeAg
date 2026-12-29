@@ -14,17 +14,11 @@ PYTHON ?= python3
 UV_RUN := uv run --locked
 
 .DEFAULT_GOAL := help
-.PHONY: help hooks obs-check lint typecheck test policy-render script-tests \
+.PHONY: help hooks obs-check lint typecheck test bench-image policy-render script-tests \
         committee story-create story-import story-sync story-state meeting
 
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | sort
-
-# Refuses loudly until the first code Story adds pyproject.toml.
-define require_pyproject
-	@if [ ! -f pyproject.toml ]; then \
-	  echo "event=make_refused target=$@ reason=no_pyproject (until the first code Story)" >&2; exit 2; fi
-endef
 
 hooks: ## Install the pre-commit hooks
 	@if ! command -v pre-commit >/dev/null 2>&1; then \
@@ -35,17 +29,17 @@ obs-check: ## Observability check of the governance tooling (every skill starts 
 	@scripts/gov.sh obs-check
 
 lint: ## Ruff lint and format check
-	$(require_pyproject)
 	$(UV_RUN) ruff check
 	$(UV_RUN) ruff format --check
 
 typecheck: ## Mypy, strict
-	$(require_pyproject)
 	$(UV_RUN) mypy --strict src tests
 
-test: ## Pytest (no test reads real market data, calls the network or needs a real key)
-	$(require_pyproject)
+test: ## Pytest; needs a running Docker daemon and `make bench-image` once (no test reads real market data, calls the network or needs a real key)
 	$(UV_RUN) pytest
+
+bench-image: ## Pull the container image of the bench, pinned by digest
+	@image=$$(PYTHONPATH=src $(UV_RUN) python -c 'from cvntradeag.bench import IMAGE; print(IMAGE)') && docker pull --quiet "$$image"
 
 script-tests: ## Tests of the repository scripts (standard library only)
 	$(PYTHON) -m unittest discover -s scripts/tests -t .

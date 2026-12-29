@@ -76,7 +76,7 @@ Copy each list into the Story when it is created and into its plan dossier as ac
 
 ### `CVN-N018-EA-S02`, the first code Story
 
-- [ ] A compatibility test runs the gate with the evaluator and policy of this repository's bootstrap squash commit, extracted from that commit, with the workflow's arguments. It reads the evaluation of the historical evaluator itself (`outcome`, exit code, rules), never the gate's exit code, which turns every error into 1. A compliant PR gives `PASS` with exactly G1 to G6; a non-compliant PR gives `FAIL` with the expected rule named. Any `ERROR` fails the test; two negative controls prove it: an incompatible interface, and a missing or interrupted evaluator. CI keeps the full history for it (`fetch-depth: 0`). Due in the first PR after the bootstrap, whatever it changes.
+- [ ] A compatibility test runs the gate with the evaluator and policy of this repository's bootstrap squash commit, extracted from that commit, with the workflow's arguments. It reads the evaluation of the historical evaluator itself (`outcome`, exit code, rules), never the gate's exit code, which turns every error into 1. A compliant PR gives `PASS` with exactly G1 to G6; a non-compliant PR gives `FAIL` with the expected rule named. Any `ERROR` fails the test; two negative controls prove it: an incompatible interface, and a missing or interrupted evaluator. CI keeps the full history for it (`fetch-depth: 0`). Due in the first PR intended for merging after the bootstrap, whatever it changes.
 - [ ] `pyproject.toml` and a hash-locked `uv.lock`; exact `==` pins; public PyPI only; versions re-checked before pinning, with dates.
 - [ ] The allowed runtime list of `policy.toml` confirmed, or changed with an ADR change in the same PR (G4); no trading client (A0006 invariant 5).
 - [ ] The visible skip of `qa` and of the `lint`/`typecheck` hooks is removed; `make lint typecheck test` run.
@@ -91,6 +91,14 @@ Copy each list into the Story when it is created and into its plan dossier as ac
 - [ ] Every attempt is recorded before its launch, then completed with versions, duration, calls and cost; an interrupted attempt stays in the record as a failure (A0013 invariant 8). Tests cover it without calling a model.
 - [ ] No model client enters the runtime dependencies without an ADR change (A0006 invariant 5, G4).
 
+### `CVN-N018-EF-S01`, from the bench of `CVN-N018-EA-S02`
+
+- [ ] The model client is one file of `src/`, the only one exempt from the lint ban on network modules; its key stays in the host process and never reaches a container or a log.
+- [ ] The provider's own tools (web search and the like) are disabled: they would reach destinations other than the authorised model.
+- [ ] The fixed input overhead per call is measured and the bound "one token is at least one byte" is checked on the chosen model, before any real call counts.
+- [ ] The client respects `ModelRequest.timeout`, raises `ModelError` only, and reports no usage as `None`, never as zero.
+- [ ] If the client is a library, an ADR change in the same PR (A0006 invariant 5, G4).
+
 ### Milestone M0 (`CVN-N018-EF-S01`, `CVN-N018-EF-S02`, `CVN-N018-EG-S01`)
 
 - [ ] Synthetic and hidden files only: no market data, no registry, no economic trial (Need, section 6).
@@ -98,6 +106,7 @@ Copy each list into the Story when it is created and into its plan dossier as ac
 - [ ] First hidden batch, answers and correction grid prepared independently of the agent and frozen before `CVN-N018-EF-S01` starts, their SHA-256 recorded in its plan dossier. `EF-S01` uses visible examples only. Hidden files and answers stay outside the repository and out of reach of the three methods.
 - [ ] Three methods compared: deterministic script (A), single model call (B), agent with a verification loop (C); B and C use the same model.
 - [ ] The files of the final comparison are disjoint from those of `CVN-N018-EF-S02`; files, budgets, protocol and the three methods are frozen before any run on them. No result on them improves a method before the comparison is closed.
+- [ ] The scoring compares each `completed` attempt with the conditions of `batch.json` before it counts: model, call right of the method, input reservation and ceilings, cost at the prices of the batch. The reader of `CVN-N018-EA-S02` checks a trace against itself and its assignment only.
 - [ ] Minimum gain and quality margin fixed before the comparison; zero critical violation.
 - [ ] Every attempt recorded before launch and kept in the denominator, with its trace and cost; failures score zero; no positive conclusion if a needed trace or cost is irrecoverable; no telemetry export (A0013 invariant 8).
 - [ ] The owner's decision recorded: continue with agents, or keep the simplest method that does as well. M0 does not establish K5.

@@ -2,9 +2,8 @@
 
 Stub evaluators are committed in temporary git repositories, so that each test goes
 through the gate's real extraction (``git archive``) and subprocess call. Each stub
-checks that it was called with the frozen interface only. The compatibility test
-with this repository's bootstrap commit is a carried obligation of the first PR
-after the bootstrap, ``CVN-N018-EA-S02`` (``documentation/process/CLAUDE_CODE_SESSIONS.md``).
+checks that it was called with the frozen interface only. The compatibility with
+this repository's bootstrap commit is tested in ``test_gate_compatibility.py``.
 """
 
 from __future__ import annotations
@@ -77,6 +76,11 @@ GIT_ENV = {
 }
 
 
+def git(folder: Path, *args: str) -> str:
+    env = {**os.environ, **GIT_ENV}
+    return subprocess.run(["git", *args], cwd=folder, env=env, capture_output=True, text=True, check=True).stdout.strip()
+
+
 def quiet(fn, *args, **kwargs):
     with contextlib.redirect_stdout(io.StringIO()) as out:
         result = fn(*args, **kwargs)
@@ -93,9 +97,7 @@ class StubRepo(unittest.TestCase):
         shutil.rmtree(self.dir)
 
     def git(self, *args: str) -> str:
-        return subprocess.run(
-            ["git", *args], cwd=self.dir, env={**os.environ, **GIT_ENV}, capture_output=True, text=True, check=True
-        ).stdout.strip()
+        return git(self.dir, *args)
 
     def commit_stub(self, name: str, behaviour: str, policy: bool = True, evaluator: bool = True) -> str:
         for rel in ("scripts/guardrails.py", ".github/guardrails/policy.toml"):

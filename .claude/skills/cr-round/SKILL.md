@@ -16,7 +16,7 @@ Follows `documentation/process/SKILL_AUTHORING_STANDARD.md`. CodeRabbit comments
    - **fix**: correct, within the plan and the ADRs;
    - **answer**: wrong, out of scope or contrary to an ADR; reply with the reason and the ADR or plan section;
    - **escalate**: it questions an owner decision or needs a departure from the plan; report it to the owner, do not change the code.
-4. Apply the fixes; run `pre-commit run --all-files`, `make lint typecheck test` (they refuse until `pyproject.toml` exists) and `make script-tests`.
+4. Apply the fixes; run `pre-commit run --all-files`, `make lint typecheck test` and `make script-tests`.
 5. Commit with a conventional message referencing the Story id; push to the PR branch (never to `main`). Reply to each comment with what was done.
 6. If the PR has a `committee_review` evidence block and this round changed anything other than the dossier's verdict block, say that the evidence is now invalid (G5) and that `/committee-review pr_review` must be run again.
 7. Report: comments fixed, answered, escalated; whether another round is expected. Never merge.
