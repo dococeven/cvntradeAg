@@ -6,13 +6,30 @@ is replaced, resumed or relaunched.
 """
 
 import json
+import math
 import os
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
 COMPLETED = "completed"  # any other outcome is a failure
+# The exact shape of the two files of an attempt. The cost is null when unknown: a missing key is another matter.
+START = {"attempt": (str,), "started_at": (str,)}
+END = {
+    "attempt": (str,),
+    "outcome": (str,),
+    "seconds": (float,),
+    "calls": (int,),
+    "input_tokens": (int,),
+    "output_tokens": (int,),
+    "cost": (str, type(None)),
+    "refusals": (list,),
+    "exchanges": (list,),
+    "output": (dict, list, str, int, float, bool, type(None)),
+}
+EXCHANGE = {"prompt": (str,), "max_output_tokens": (int,), "reply": (dict, type(None))}
 
 
 class BenchError(Exception):
@@ -68,7 +85,26 @@ def start_attempt(folder: Path, attempt: Attempt, started_at: str) -> None:
 
 
 def end_attempt(folder: Path, attempt: Attempt, record: Mapping[str, Any]) -> None:
-    _write_once(folder / f"{attempt.id}.end.json", record, "attempt_exists")
+    _write_once(folder / f"{attempt.id}.end.json", {"attempt": attempt.id, **record}, "attempt_exists")
+
+
+def _has_shape(data: Any, shape: Mapping[str, tuple[type, ...]]) -> bool:
+    return type(data) is dict and data.keys() == shape.keys() and all(type(data[k]) in shape[k] for k in shape)
+
+
+def _is_whole(attempt: Attempt, start: Any, end: Any) -> bool:
+    """Both files are those of this attempt, and hold all that judging it needs."""
+    if not (_has_shape(start, START) and _has_shape(end, END) and start["attempt"] == end["attempt"] == attempt.id):
+        return False
+    exchanges = end["exchanges"]
+    if len(exchanges) != end["calls"] or not all(_has_shape(exchange, EXCHANGE) for exchange in exchanges):
+        return False
+    if end["outcome"] == COMPLETED and any(exchange["reply"] is None for exchange in exchanges):
+        return False
+    numbers = [end["seconds"], end["input_tokens"], end["output_tokens"]]
+    if end["cost"] is not None:
+        numbers.append(Decimal(end["cost"]))
+    return all(0 <= number < math.inf for number in numbers)
 
 
 def _read(folder: Path, attempt: Attempt) -> Row:
@@ -78,11 +114,11 @@ def _read(folder: Path, attempt: Attempt) -> Row:
     if not end.exists():
         return Row(attempt, "interrupted", None)
     try:
-        json.loads(start.read_text(encoding="utf-8"))
-        record = json.loads(end.read_text(encoding="utf-8"))
-        return Row(attempt, record["outcome"], record)
-    except OSError, ValueError, KeyError, TypeError:
-        return Row(attempt, "trace_lost", None)
+        started, record = (json.loads(path.read_text(encoding="utf-8")) for path in (start, end))
+        whole = _is_whole(attempt, started, record)
+    except OSError, ValueError, ArithmeticError:  # the last one: a cost that is not a number
+        whole = False
+    return Row(attempt, record["outcome"], record) if whole else Row(attempt, "trace_lost", None)
 
 
 def read_batch(folder: Path) -> list[Row]:

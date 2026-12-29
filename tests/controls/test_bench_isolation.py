@@ -52,6 +52,8 @@ def test_the_three_methods_get_the_same_case_and_their_own_calls(
     sha256 = hashlib.sha256(laboratory.case.read_bytes()).hexdigest()
     assert {record["output"]["sha256"] for record in records.values()} == {sha256}
     assert {name: record["calls"] for name, record in records.items()} == {"script": 0, "single": 1, "agent": 3}
+    requests = laboratory.requests
+    assert [(r.model, r.parameters) for r in requests] == [("stub-model", {"temperature": 0})] * 4
     assert records["agent"]["cost"] == "0.072" and records["script"]["seconds"] > 0
     assert "event=attempt_ended" in caplog.text and "SENTINEL" not in caplog.text
     batch = json.loads((laboratory.private / "batch.json").read_text(encoding="utf-8"))

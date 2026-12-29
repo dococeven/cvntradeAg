@@ -1,8 +1,10 @@
 """The record keeps every assigned attempt in the denominator."""
 
+import json
 import re
 import tomllib
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -10,6 +12,18 @@ from cvntradeag.attempts import Attempt, BenchError, create_batch, end_attempt, 
 
 ROOT = Path(__file__).resolve().parents[1]
 ATTEMPTS = [Attempt("case-1", "script", n) for n in range(1, 6)]
+EXCHANGE = {"prompt": "p", "max_output_tokens": 2, "reply": {"text": "r"}}
+RECORD: dict[str, Any] = {
+    "outcome": "completed",
+    "seconds": 0.5,
+    "calls": 1,
+    "input_tokens": 4,
+    "output_tokens": 2,
+    "cost": "0.024",
+    "refusals": [],
+    "exchanges": [EXCHANGE],
+    "output": None,
+}
 
 
 def outcomes(folder: Path) -> list[str]:
@@ -20,14 +34,14 @@ def test_every_assigned_attempt_has_a_row(tmp_path: Path) -> None:
     create_batch(tmp_path, ATTEMPTS, {"commit": "c"})
     for attempt in ATTEMPTS[:3]:
         start_attempt(tmp_path, attempt, "t")
-    end_attempt(tmp_path, ATTEMPTS[0], {"outcome": "completed", "cost": None})
-    end_attempt(tmp_path, ATTEMPTS[1], {"outcome": "completed"})
+    end_attempt(tmp_path, ATTEMPTS[0], RECORD | {"cost": None})
+    end_attempt(tmp_path, ATTEMPTS[1], RECORD)
     truncated = tmp_path / f"{ATTEMPTS[1].id}.end.json"
     truncated.write_text(truncated.read_text(encoding="utf-8")[:-5], encoding="utf-8")
-    end_attempt(tmp_path, ATTEMPTS[4], {"outcome": "completed"})  # its start file is missing
+    end_attempt(tmp_path, ATTEMPTS[4], RECORD)  # its start file is missing
     assert outcomes(tmp_path) == ["completed", "trace_lost", "interrupted", "not_started", "trace_lost"]
     record = read_batch(tmp_path)[0].record
-    assert record is not None and record["cost"] is None
+    assert record is not None and record["cost"] is None  # unknown, and said to be
     # CI refuses to commit any file of a record: the names here and the policy's patterns agree.
     policy = tomllib.loads((ROOT / ".github/guardrails/policy.toml").read_text(encoding="utf-8"))
     patterns = policy["hygiene"]["private_file_patterns"]
@@ -41,14 +55,47 @@ def test_an_unreadable_trace_stays_in_the_denominator(tmp_path: Path) -> None:
     assert outcomes(tmp_path) == ["trace_lost", "not_started"]
 
 
+OTHER = ATTEMPTS[1].id
+START = {"attempt": ATTEMPTS[0].id, "started_at": "t"}
+END = {"attempt": ATTEMPTS[0].id, **RECORD}
+
+
+@pytest.mark.parametrize(
+    ("start", "end"),
+    [
+        ({}, END),
+        ([], END),
+        (START | {"attempt": OTHER}, END),
+        (START, END | {"attempt": OTHER}),
+        (START, {"outcome": "completed"}),
+        *((START, {k: v for k, v in END.items() if k != missing}) for missing in END),
+        (START, END | {"calls": "1"}),
+        (START, END | {"seconds": float("nan")}),
+        (START, END | {"input_tokens": -1}),
+        (START, END | {"cost": 0}),
+        (START, END | {"cost": "unknown"}),
+        (START, END | {"cost": "NaN"}),
+        (START, END | {"exchanges": []}),
+        (START, END | {"exchanges": [{}]}),
+        (START, END | {"exchanges": [EXCHANGE | {"reply": None}]}),
+    ],
+)
+def test_a_decodable_trace_without_its_evidence_is_lost(tmp_path: Path, start: object, end: object) -> None:
+    create_batch(tmp_path, ATTEMPTS[:2], {})
+    for part, content in (("start", start), ("end", end)):
+        (tmp_path / f"{ATTEMPTS[0].id}.{part}.json").write_text(json.dumps(content), encoding="utf-8")
+    rows = read_batch(tmp_path)
+    assert [(row.attempt, row.outcome) for row in rows] == [(ATTEMPTS[0], "trace_lost"), (ATTEMPTS[1], "not_started")]
+
+
 def test_nothing_is_replaced(tmp_path: Path) -> None:
     create_batch(tmp_path, ATTEMPTS, {})
     start_attempt(tmp_path, ATTEMPTS[0], "t")
-    end_attempt(tmp_path, ATTEMPTS[0], {"outcome": "timeout"})
+    end_attempt(tmp_path, ATTEMPTS[0], RECORD | {"outcome": "timeout"})
     with pytest.raises(BenchError, match="batch_exists"):
         create_batch(tmp_path, [], {})
     with pytest.raises(BenchError, match="attempt_exists"):
         start_attempt(tmp_path, ATTEMPTS[0], "t")
     with pytest.raises(BenchError, match="attempt_exists"):
-        end_attempt(tmp_path, ATTEMPTS[0], {"outcome": "completed"})
+        end_attempt(tmp_path, ATTEMPTS[0], RECORD)
     assert outcomes(tmp_path)[0] == "timeout"

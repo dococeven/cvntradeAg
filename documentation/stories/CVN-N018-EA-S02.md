@@ -49,5 +49,5 @@ Yes: a committee `pr_review` is required at PR time (G5).
 | Plan dossier | `documentation/reviews/2026-12-29-CVN-N018-EA-S02-isolated-bench-plan.md` |
 | Plan review | revision 1: session `5fcbfc97` · `meeting#287` · `REJECTED`; revision 2: session `6a16ff18` · `meeting#288` · `PASSED` |
 | PR | #16 |
-| PR review | pending |
+| PR review | revision 1: session `20207292` · `meeting#289` · `REJECTED`, B1 corrected; revision 2: pending |
 | Merged | pending |
