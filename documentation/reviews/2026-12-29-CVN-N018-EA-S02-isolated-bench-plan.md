@@ -284,9 +284,9 @@ Does revision 2 resolve B1, B2 and B3 of session `5fcbfc97` (§12), without a ne
 
 ## Verdict
 
-**Verdict**: `PASSED | REJECTED | INCONCLUSIVE` · **Date**: YYYY-MM-DD · **Committee session**: `<8 hex>` · **Meeting**: `meeting#<n>`
+**Verdict**: `PASSED` · **Date**: 2026-12-29 · **Committee session**: `6a16ff18` · **Meeting**: `meeting#288`
 
-**Blockers**:
+**Blockers**: none
 
 **Owner decision**:
 

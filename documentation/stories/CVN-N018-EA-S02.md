@@ -1,6 +1,6 @@
 # Story `CVN-N018-EA-S02` — No real order, no private data, and an isolated bench for the three methods
 
-**Epic**: `CVN-N018-EA` — Initialisation and governance · **wp**: `wp#308` · **Issue**: #10 · **State**: In specification
+**Epic**: `CVN-N018-EA` — Initialisation and governance · **wp**: `wp#308` · **Issue**: #10 · **State**: In progress
 
 > Identifiers only (A0011): no tracker address or link. States and their criteria: `documentation/process/STORY_WORKFLOW.md`.
 
@@ -47,7 +47,7 @@ Yes: a committee `pr_review` is required at PR time (G5).
 |---|---|
 | Branch | `feat/cvn-n018-ea-s02-isolated-bench` |
 | Plan dossier | `documentation/reviews/2026-12-29-CVN-N018-EA-S02-isolated-bench-plan.md` |
-| Plan review | revision 1: session `5fcbfc97` · `meeting#287` · `REJECTED`; revision 2: pending |
+| Plan review | revision 1: session `5fcbfc97` · `meeting#287` · `REJECTED`; revision 2: session `6a16ff18` · `meeting#288` · `PASSED` |
 | PR | pending |
 | PR review | pending |
 | Merged | pending |
