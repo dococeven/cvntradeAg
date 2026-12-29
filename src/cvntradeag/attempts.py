@@ -93,6 +93,17 @@ def _has_shape(data: Any, shape: Mapping[str, tuple[type, ...]]) -> bool:
     return type(data) is dict and data.keys() == shape.keys() and all(type(data[k]) in shape[k] for k in shape)
 
 
+def _is_booked(exchange: Mapping[str, Any]) -> bool:
+    """The bench accepts this reply for this reservation; otherwise it would have ended the attempt."""
+    reply, reserved = exchange["reply"], exchange["max_output_tokens"]
+    return (
+        _has_shape(reply, REPLY)
+        and reserved > 0
+        and reply["input_tokens"] >= 0
+        and 0 <= reply["output_tokens"] <= reserved
+    )
+
+
 def _is_whole(attempt: Attempt, start: Any, end: Any) -> bool:
     """Both files are those of this attempt, and hold all that judging it needs."""
     if not (_has_shape(start, START) and _has_shape(end, END) and start["attempt"] == end["attempt"] == attempt.id):
@@ -101,9 +112,9 @@ def _is_whole(attempt: Attempt, start: Any, end: Any) -> bool:
     if len(exchanges) != end["calls"] or not all(_has_shape(exchange, EXCHANGE) for exchange in exchanges):
         return False
     if end["outcome"] == COMPLETED:
-        replies = [exchange["reply"] for exchange in exchanges]
-        if not all(_has_shape(reply, REPLY) for reply in replies):
+        if not all(_is_booked(exchange) for exchange in exchanges):
             return False
+        replies = [exchange["reply"] for exchange in exchanges]
         if any(end[total] != sum(reply[total] for reply in replies) for total in ("input_tokens", "output_tokens")):
             return False
     numbers = [end["seconds"], end["input_tokens"], end["output_tokens"]]

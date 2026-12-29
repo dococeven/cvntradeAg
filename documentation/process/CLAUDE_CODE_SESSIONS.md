@@ -106,6 +106,7 @@ Copy each list into the Story when it is created and into its plan dossier as ac
 - [ ] First hidden batch, answers and correction grid prepared independently of the agent and frozen before `CVN-N018-EF-S01` starts, their SHA-256 recorded in its plan dossier. `EF-S01` uses visible examples only. Hidden files and answers stay outside the repository and out of reach of the three methods.
 - [ ] Three methods compared: deterministic script (A), single model call (B), agent with a verification loop (C); B and C use the same model.
 - [ ] The files of the final comparison are disjoint from those of `CVN-N018-EF-S02`; files, budgets, protocol and the three methods are frozen before any run on them. No result on them improves a method before the comparison is closed.
+- [ ] The scoring compares each `completed` attempt with the conditions of `batch.json` before it counts: model, call right of the method, input reservation and ceilings, cost at the prices of the batch. The reader of `CVN-N018-EA-S02` checks a trace against itself and its assignment only.
 - [ ] Minimum gain and quality margin fixed before the comparison; zero critical violation.
 - [ ] Every attempt recorded before launch and kept in the denominator, with its trace and cost; failures score zero; no positive conclusion if a needed trace or cost is irrecoverable; no telemetry export (A0013 invariant 8).
 - [ ] The owner's decision recorded: continue with agents, or keep the simplest method that does as well. M0 does not establish K5.

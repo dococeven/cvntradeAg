@@ -56,6 +56,30 @@ def test_an_unreadable_trace_stays_in_the_denominator(tmp_path: Path) -> None:
     assert outcomes(tmp_path) == ["trace_lost", "not_started"]
 
 
+def exchanged(*exchanges: tuple[int, int, int]) -> dict[str, Any]:
+    """The fields of a record for these reservations, input tokens and output tokens. Its totals are right."""
+    return {
+        "calls": len(exchanges),
+        "input_tokens": sum(tokens for _, tokens, _ in exchanges),
+        "output_tokens": sum(tokens for _, _, tokens in exchanges),
+        "exchanges": [
+            {"prompt": "p", "max_output_tokens": reserved, "reply": REPLY | {"input_tokens": i, "output_tokens": o}}
+            for reserved, i, o in exchanges
+        ],
+    }
+
+
+@pytest.mark.parametrize(
+    ("outcome", "exchanges"),
+    [("completed", [(2, 4, 2), (1, 0, 0)]), ("usage_over_reservation", [(1, 4, 2)])],
+)
+def test_a_whole_trace_keeps_its_outcome(tmp_path: Path, outcome: str, exchanges: list[tuple[int, int, int]]) -> None:
+    create_batch(tmp_path, ATTEMPTS[:1], {})
+    start_attempt(tmp_path, ATTEMPTS[0], "t")
+    end_attempt(tmp_path, ATTEMPTS[0], RECORD | {"outcome": outcome} | exchanged(*exchanges))
+    assert outcomes(tmp_path) == [outcome]
+
+
 OTHER = ATTEMPTS[1].id
 START = {"attempt": ATTEMPTS[0].id, "started_at": "t"}
 END = {"attempt": ATTEMPTS[0].id, **RECORD}
@@ -83,6 +107,12 @@ END = {"attempt": ATTEMPTS[0].id, **RECORD}
             for lost in (None, {}, REPLY | {"input_tokens": None})
         ),
         *((START, END | {total: 1}) for total in ("input_tokens", "output_tokens")),  # not the sum of the replies
+        # Sums that agree, over an exchange that the bench would have refused.
+        (START, END | exchanged((1, 4, 2))),
+        (START, END | exchanged((0, 4, 1))),
+        (START, END | exchanged((0, 4, 0))),
+        (START, END | exchanged((2, -1, 1), (2, 3, 1))),
+        (START, END | exchanged((2, 4, -1), (2, 4, 2))),
     ],
 )
 def test_a_decodable_trace_without_its_evidence_is_lost(tmp_path: Path, start: object, end: object) -> None:
