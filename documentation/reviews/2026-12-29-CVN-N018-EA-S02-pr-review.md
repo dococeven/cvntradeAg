@@ -1,7 +1,7 @@
 # PR review — `CVN-N018-EA-S02` — PR #16 — Isolated bench of the three methods, first code checks
 
-**Story**: `CVN-N018-EA-S02` · **PR**: #16 · **Plan**: `documentation/reviews/2026-12-29-CVN-N018-EA-S02-isolated-bench-plan.md` · **Date**: 2026-12-29 · **Revision**: 3 (differential) · **Size**: 254 lines, ~3,600 tokens
-**Reviewed base**: `a81f7a60026517d1b3718a9173d53985971c03d6` · **Reviewed content**: commit `e860ba4928172233d4f58a9e287e0827868d5288`. The next commit replaces this dossier with no other change; it is the evidence block's `reviewed_head_sha` (the PR head commit, not the synthetic merge commit)
+**Story**: `CVN-N018-EA-S02` · **PR**: #16 · **Plan**: `documentation/reviews/2026-12-29-CVN-N018-EA-S02-isolated-bench-plan.md` · **Date**: 2026-12-29 · **Revision**: 3 (differential) · **Size**: 254 lines, ~3,700 tokens
+**Reviewed base**: `a81f7a60026517d1b3718a9173d53985971c03d6` · **Reviewed content**: commit `e860ba4928172233d4f58a9e287e0827868d5288`. The two commits after it change this dossier only (the first one held an unfinished draft); the second is the evidence block's `reviewed_head_sha` (the PR head commit, not the synthetic merge commit)
 
 > Self-contained and public (A0012 invariant 4). The text above `## Verdict` is digested into the `committee_review` evidence block (`dossier_sha256`): after the review, only the verdict block may change. Any other change, a new commit, a merge from the base branch or a rebase invalidates the evidence and needs a new review. Contents and sizes follow "Size and evidence" in `documentation/process/STORY_WORKFLOW.md`.
 
@@ -59,9 +59,9 @@ Revisions 1 and 2, §3 stay valid. Closing criteria of `70919d26`:
 
 **The new cases prove the defect.** Run against the `attempts.py` of revision 2, the five new cases fail and the 33 other tests of the file pass, the two positive controls included. Run against that of revision 1, 32 of the 33 defective traces fail; the other one, a missing `outcome`, was already refused.
 
-CI
+**CI on the reviewed content** (`e860ba4`, run 52626700471, `ubuntu-24.04`): `qa` and `repo-hygiene` pass, with the same 99 tests, 7 of them in real containers, and the same 121 tests. `guardrails` (run 52626700482) fails on G3 and G5 only, on both sides, for lack of an evidence block. The CI of the next commit runs when it is pushed; the owner checks it before the merge.
 
-**Review by CodeRabbit.** RR
+**Review by CodeRabbit.** Fifth round, on `e860ba4`: no actionable comment.
 
 **Rehearsal of the end state**, in a temporary clone, with a draft of this dossier and a made-up session id. Applicable and candidate evaluations agree in each case:
 
