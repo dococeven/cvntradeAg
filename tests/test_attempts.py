@@ -34,6 +34,13 @@ def test_every_assigned_attempt_has_a_row(tmp_path: Path) -> None:
     assert all(any(re.search(p, path.name) for p in patterns) for path in tmp_path.iterdir())
 
 
+def test_an_unreadable_trace_stays_in_the_denominator(tmp_path: Path) -> None:
+    create_batch(tmp_path, ATTEMPTS[:2], {})
+    start_attempt(tmp_path, ATTEMPTS[0], "t")
+    (tmp_path / f"{ATTEMPTS[0].id}.end.json").mkdir()  # reading it raises OSError
+    assert outcomes(tmp_path) == ["trace_lost", "not_started"]
+
+
 def test_nothing_is_replaced(tmp_path: Path) -> None:
     create_batch(tmp_path, ATTEMPTS, {})
     start_attempt(tmp_path, ATTEMPTS[0], "t")

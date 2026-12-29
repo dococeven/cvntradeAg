@@ -1,6 +1,6 @@
 # Story `CVN-N018-EA-S02` — No real order, no private data, and an isolated bench for the three methods
 
-**Epic**: `CVN-N018-EA` — Initialisation and governance · **wp**: `wp#308` · **Issue**: #10 · **State**: In progress
+**Epic**: `CVN-N018-EA` — Initialisation and governance · **wp**: `wp#308` · **Issue**: #10 · **State**: Developed
 
 > Identifiers only (A0011): no tracker address or link. States and their criteria: `documentation/process/STORY_WORKFLOW.md`.
 
@@ -24,7 +24,7 @@ Bring the first code of the laboratory: an isolated bench that runs the three me
 
 Copied from `documentation/process/CLAUDE_CODE_SESSIONS.md`:
 
-- [ ] A compatibility test runs the gate with the evaluator and policy of this repository's bootstrap squash commit, extracted from that commit, with the workflow's arguments. It reads the evaluation of the historical evaluator itself (`outcome`, exit code, rules), never the gate's exit code, which turns every error into 1. A compliant PR gives `PASS` with exactly G1 to G6; a non-compliant PR gives `FAIL` with the expected rule named. Any `ERROR` fails the test; two negative controls prove it: an incompatible interface, and a missing or interrupted evaluator. CI keeps the full history for it (`fetch-depth: 0`). Due in the first PR after the bootstrap, whatever it changes.
+- [ ] A compatibility test runs the gate with the evaluator and policy of this repository's bootstrap squash commit, extracted from that commit, with the workflow's arguments. It reads the evaluation of the historical evaluator itself (`outcome`, exit code, rules), never the gate's exit code, which turns every error into 1. A compliant PR gives `PASS` with exactly G1 to G6; a non-compliant PR gives `FAIL` with the expected rule named. Any `ERROR` fails the test; two negative controls prove it: an incompatible interface, and a missing or interrupted evaluator. CI keeps the full history for it (`fetch-depth: 0`). Due in the first PR intended for merging after the bootstrap, whatever it changes.
 - [ ] `pyproject.toml` and a hash-locked `uv.lock`; exact `==` pins; public PyPI only; versions re-checked before pinning, with dates.
 - [ ] The allowed runtime list of `policy.toml` confirmed, or changed with an ADR change in the same PR (G4); no trading client (A0006 invariant 5).
 - [ ] The visible skip of `qa` and of the `lint`/`typecheck` hooks is removed; `make lint typecheck test` run.
@@ -48,6 +48,6 @@ Yes: a committee `pr_review` is required at PR time (G5).
 | Branch | `feat/cvn-n018-ea-s02-isolated-bench` |
 | Plan dossier | `documentation/reviews/2026-12-29-CVN-N018-EA-S02-isolated-bench-plan.md` |
 | Plan review | revision 1: session `5fcbfc97` · `meeting#287` · `REJECTED`; revision 2: session `6a16ff18` · `meeting#288` · `PASSED` |
-| PR | pending |
+| PR | #16 |
 | PR review | pending |
 | Merged | pending |

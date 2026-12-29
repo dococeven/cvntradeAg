@@ -47,6 +47,8 @@ class Limits:
     output_price: Decimal
 
     def __post_init__(self) -> None:
+        if not all(math.isfinite(value) for value in (self.seconds, self.input_price, self.output_price)):
+            raise BenchError("limits_invalid")
         if min(self.seconds, self.calls, self.input_tokens, self.output_tokens) <= 0:
             raise BenchError("limits_invalid")
         if self.overhead_tokens < 0 or min(self.input_price, self.output_price) < 0:
@@ -97,7 +99,7 @@ class Broker:
     deadline: float  # time.monotonic()
     input_tokens: int = 0
     output_tokens: int = 0
-    usage_known: bool = True
+    cost_known: bool = True
     refusals: list[str] = field(default_factory=list)
     exchanges: list[dict[str, Any]] = field(default_factory=list)
 
@@ -124,26 +126,31 @@ class Broker:
         try:
             reply = self.model.client(request)
         except ModelError:
-            self.usage_known = False
+            self.cost_known = False
             raise AttemptEnded("model_error") from None
         exchange["reply"] = asdict(reply)
         self._book(reply, reserved, max_output_tokens)
         return {"type": "reply", "text": reply.text}
 
     def _book(self, reply: ModelReply, reserved: int, max_output_tokens: int) -> None:
-        if reply.input_tokens is None or reply.output_tokens is None:
-            self.usage_known = False
+        if (
+            reply.input_tokens is None
+            or reply.output_tokens is None
+            or min(reply.input_tokens, reply.output_tokens) < 0
+        ):
+            self.cost_known = False
             raise AttemptEnded("model_error")
         self.input_tokens += reply.input_tokens
         self.output_tokens += reply.output_tokens
         if reply.model != self.model.name:
+            self.cost_known = False  # the prices of the batch are not those of another model
             raise AttemptEnded("model_mismatch")
         if reply.input_tokens > reserved or reply.output_tokens > max_output_tokens:
             raise AttemptEnded("usage_over_reservation")
 
     def cost(self) -> str | None:
-        """None when a usage is unknown: an unknown cost is never zero."""
-        if not self.usage_known:
+        """None when a usage or its price is unknown: an unknown cost is never zero."""
+        if not self.cost_known:
             return None
         return str(self.input_tokens * self.limits.input_price + self.output_tokens * self.limits.output_price)
 

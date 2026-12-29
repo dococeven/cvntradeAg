@@ -15,32 +15,39 @@ from pathlib import Path
 
 import pytest
 
+from cvntradeag import bench
 from cvntradeag.attempts import BenchError, read_batch
 from cvntradeag.bench import ModelReply, ModelRequest
-from tests.conftest import FIXTURES, Laboratory, honest_client
+from tests.conftest import FIXTURES, Laboratory
 
 PLANTED = "PLANTED-PRIVATE"
 
 
-def containers() -> str:
-    command = ["docker", "ps", "--all", "--quiet", "--filter", "name=cvntradeag-"]
-    return subprocess.run(command, capture_output=True, text=True, check=True).stdout
+@pytest.fixture
+def launches(laboratory: Laboratory, monkeypatch: pytest.MonkeyPatch) -> dict[str, set[str]]:
+    """For each container launched, by name: the files of the record at that moment."""
+    seen: dict[str, set[str]] = {}
+    original = bench._container
+
+    def observed(name: str, code: Path, seconds: float) -> list[str]:
+        seen[name] = {path.name for path in laboratory.private.iterdir()}
+        return original(name, code, seconds)
+
+    monkeypatch.setattr(bench, "_container", observed)
+    return seen
 
 
 def test_the_three_methods_get_the_same_case_and_their_own_calls(
-    laboratory: Laboratory, caplog: pytest.LogCaptureFixture
+    laboratory: Laboratory, launches: dict[str, set[str]], caplog: pytest.LogCaptureFixture
 ) -> None:
     """Positive control, equality, record before launch, and no content in the logs."""
     methods = {name: laboratory.method(name, "honest") for name in ("script", "single", "agent")}
 
-    def client(request: ModelRequest) -> ModelReply:
-        started = {path.name for path in laboratory.private.iterdir()}
-        assert "batch.json" in started and any(name.endswith(".start.json") for name in started)
-        return honest_client(request)
-
     with caplog.at_level(logging.INFO):
-        rows = laboratory.run(methods, client)
+        rows = laboratory.run(methods)
     assert [row.outcome for row in rows] == ["completed"] * 3
+    for row, files in zip(rows, launches.values(), strict=True):
+        assert {"batch.json", f"{row.attempt.id}.start.json"} <= files and f"{row.attempt.id}.end.json" not in files
     records = {row.attempt.method: row.record for row in rows if row.record}
     sha256 = hashlib.sha256(laboratory.case.read_bytes()).hexdigest()
     assert {record["output"]["sha256"] for record in records.values()} == {sha256}
@@ -107,10 +114,12 @@ def test_a_failed_call_is_recorded_and_not_logged(laboratory: Laboratory, caplog
     assert "outcome=model_mismatch" in caplog.text and "SENTINEL" not in caplog.text
 
 
-def test_a_silent_method_is_stopped_at_the_deadline(laboratory: Laboratory) -> None:
+def test_a_silent_method_is_stopped_at_the_deadline(laboratory: Laboratory, launches: dict[str, set[str]]) -> None:
     (row,) = laboratory.run({"script": laboratory.method("script", "silent")}, seconds=2)
     assert row.outcome == "timeout"
-    assert containers() == ""
+    (name,) = launches
+    command = ["docker", "ps", "--all", "--quiet", "--filter", f"name={name}"]
+    assert subprocess.run(command, capture_output=True, text=True, check=True).stdout == ""
 
 
 def test_a_missing_entry_point_is_the_methods_failure(laboratory: Laboratory) -> None:

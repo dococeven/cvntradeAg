@@ -74,8 +74,9 @@ def raise_model_error(request: ModelRequest) -> ModelReply:
     [
         (reply(tokens_in=7), "usage_over_reservation", True),  # 1 byte + 5 of overhead reserved
         (reply(tokens_out=6), "usage_over_reservation", True),
-        (reply(model="another"), "model_mismatch", True),
+        (reply(model="another"), "model_mismatch", False),
         (reply(tokens_in=None), "model_error", False),
+        (reply(tokens_out=-1), "model_error", False),
         (raise_model_error, "model_error", False),
     ],
 )
@@ -125,7 +126,16 @@ def test_anything_else_ends_the_attempt(message: object, outcome: str, refusals:
 
 
 @pytest.mark.parametrize(
-    "change", [{"seconds": 0}, {"calls": 0}, {"overhead_tokens": -1}, {"input_price": Decimal(-1)}]
+    "change",
+    [
+        {"seconds": 0},
+        {"seconds": float("inf")},
+        {"seconds": float("nan")},
+        {"output_price": Decimal("NaN")},
+        {"calls": 0},
+        {"overhead_tokens": -1},
+        {"input_price": Decimal(-1)},
+    ],
 )
 def test_invalid_limits_are_refused(change: dict[str, Any]) -> None:
     with pytest.raises(BenchError, match="limits_invalid"):

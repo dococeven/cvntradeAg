@@ -81,7 +81,7 @@ def _read(folder: Path, attempt: Attempt) -> Row:
         json.loads(start.read_text(encoding="utf-8"))
         record = json.loads(end.read_text(encoding="utf-8"))
         return Row(attempt, record["outcome"], record)
-    except ValueError, KeyError, TypeError:
+    except OSError, ValueError, KeyError, TypeError:
         return Row(attempt, "trace_lost", None)
 
 
