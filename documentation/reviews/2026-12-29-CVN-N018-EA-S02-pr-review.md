@@ -1,249 +1,150 @@
 # PR review — `CVN-N018-EA-S02` — PR #16 — Isolated bench of the three methods, first code checks
 
-**Story**: `CVN-N018-EA-S02` · **PR**: #16 · **Plan**: `documentation/reviews/2026-12-29-CVN-N018-EA-S02-isolated-bench-plan.md` · **Date**: 2026-12-29 · **Revision**: 1 · **Size**: 485 lines, ~6,900 tokens
-**Reviewed base**: `a81f7a60026517d1b3718a9173d53985971c03d6` · **Reviewed content**: commit `e0ce658dc28e4bb243744a32d491b3f6c34d4ac4`. The next commit adds this dossier with no other change; it is the evidence block's `reviewed_head_sha` (the PR head commit, not the synthetic merge commit)
+**Story**: `CVN-N018-EA-S02` · **PR**: #16 · **Plan**: `documentation/reviews/2026-12-29-CVN-N018-EA-S02-isolated-bench-plan.md` · **Date**: 2026-12-29 · **Revision**: 2 (differential) · **Size**: 305 lines, ~4,400 tokens
+**Reviewed base**: `a81f7a60026517d1b3718a9173d53985971c03d6` · **Reviewed content**: commit `b877cad1956fcd1647b62481802b2f24c6becd28`. The next commit replaces this dossier with no other change; it is the evidence block's `reviewed_head_sha` (the PR head commit, not the synthetic merge commit)
 
-> Self-contained and public (A0012 invariant 4). The text above `## Verdict` is digested into the `committee_review` evidence block (`dossier_sha256`): after the review, only the verdict block may change. Any other change, a new commit, a merge from the base branch or a rebase invalidates the evidence and needs a new review. Contents and sizes follow "Size and evidence" in `documentation/process/STORY_WORKFLOW.md`; this PR brings a critical control, the isolation of the M0 methods.
+> Self-contained and public (A0012 invariant 4). The text above `## Verdict` is digested into the `committee_review` evidence block (`dossier_sha256`): after the review, only the verdict block may change. Any other change, a new commit, a merge from the base branch or a rebase invalidates the evidence and needs a new review. Contents and sizes follow "Size and evidence" in `documentation/process/STORY_WORKFLOW.md`; the token budget is slightly exceeded because `20207292` asked for an excerpt of unchanged code (E3).
 
-**Previous reviews**: the plan only. `5fcbfc97` (`meeting#287`, revision 1, `REJECTED`), then `6a16ff18` (`meeting#288`, revision 2, `PASSED`).
+**Previous reviews**
 
-## 1. What changed
+- **Plan**: `5fcbfc97` (`meeting#287`, revision 1, `REJECTED`), then `6a16ff18` (`meeting#288`, revision 2, `PASSED`).
+- **PR, revision 1**: `20207292` (`meeting#289`, 2026-12-29), `REJECTED`, one blocker. Reviewed head `89ef3ae9ed30c3fd59907fe5039db5c566ab73f4`, reviewed content `e0ce658dc28e4bb243744a32d491b3f6c34d4ac4`, dossier digest `08d4b14c3049b54d8098d34202525c3bd0e9656549267a2e4b5974abece2d6c2`. Revision 1 is this file at the reviewed head; it holds the inventory of the 38 files and the excerpts E1 to E11, called `r1-E1` to `r1-E11` here.
 
-First code of the laboratory: the bench that runs a method of M0 in isolation, and the record of its attempts. CI now checks code without skips and refuses committed data files. The PR also carries the three documentation commits that close `CVN-N018-EA-S01`. It holds no real method, no model client and no runtime dependency.
+| Finding of `20207292` | Treatment |
+|---|---|
+| **B1** — incomplete or mismatched traces are read as `completed` | **Corrected** (E1, E4). The four closing criteria are answered in §3 |
+| **O10** — evidence of equal conditions missing from the dossier | **Added**: E3, the construction of the batch, and E5, the comparative test, with one new assertion |
+| Recommendations on the first real client: size of the whole request, respect of the time left | For `CVN-N018-EF-S01`, which brings the client. No change here |
+| Recommendation: keep the conclusions within M0 | Kept: this PR claims no gain of the agent |
+
+## 1. What changed since revision 1
+
+Four files, without this dossier. No file is added or deleted. All other content, and every assumption, is the content reviewed by `20207292`: `bench.py`, the container, the broker, the policy, CI and the dependencies are unchanged.
 
 | File | +/− | Risk | Evidence |
 |---|---|---|---|
-| `src/cvntradeag/bench.py` | +328/−0 | critical | E1 to E5; `tests/controls/`, `tests/test_bench.py` |
-| `src/cvntradeag/attempts.py` | +91/−0 | critical | E6; `tests/test_attempts.py`, `test_a_killed_bench_leaves_failures_and_no_relaunch` |
-| `src/cvntradeag/log.py` | +10/−0 | control | One helper of one line; `test_lint_refuses_in_src`; sentinel assertions in `tests/controls/` |
-| `src/cvntradeag/__init__.py` | +1/−0 | low | Docstring only |
-| `.github/guardrails/policy.toml` | +8/−0 | control | E7; `test_data_logs_and_registries`. Patterns added, none removed; no other key changes |
-| `.github/workflows/ci.yml` | +9/−18 | control | E8. **Removed**: the step `code_without_pyproject` (D3) and the skip of `qa` |
-| `scripts/hygiene.py` | +1/−9 | control | **Removed**: `check_code_without_pyproject` (D3); nothing else but the help text |
-| `pyproject.toml` | +59/−0 | control | E9; no runtime dependency |
-| `uv.lock` | +271/−0 | control | Generated by `uv lock`; `check_pins.py` and `uv sync --locked` pass; 13 third-party packages, public PyPI, hashes |
-| `Makefile` | +5/−11 | control | **Removed**: the refusal without `pyproject.toml`. Added: `bench-image` |
-| `.pre-commit-config.yaml` | +5/−11 | control | **Removed**: the two skips; the hooks call `make lint` and `make typecheck` |
-| `.gitignore` | +5/−1 | low | Three extensions; for convenience only, the enforced list is in the policy |
-| `.claude/skills/cr-round/SKILL.md` | +1/−1 | low | Removes a remark that became false |
-| `tests/controls/test_bench_isolation.py` | +153/−0 | critical | E10; the seven container tests |
-| `tests/controls/__init__.py` | +0/−0 | low | Empty |
-| `tests/__init__.py` | +0/−0 | low | Empty |
-| `tests/conftest.py` | +81/−0 | control | Temporary git repository, private folder and stub client |
-| `tests/test_bench.py` | +216/−0 | control | Ceilings, protocol and folder rules without a container; 42 cases |
-| `tests/test_attempts.py` | +54/−0 | control | Denominator, no replacement, record names covered by the policy |
-| `tests/test_imports.py` | +54/−0 | control | Import check and lint bans, each with a negative control |
-| `tests/fixtures/case.json` | +4/−0 | low | Synthetic, written by hand |
-| `tests/fixtures/methods/hostile.py` | +68/−0 | control | The stub behind E10: tries each way out and names the error |
-| `tests/fixtures/methods/honest.py` | +25/−0 | low | Positive control |
-| `tests/fixtures/methods/order.py` | +9/−0 | low | Sends an order |
-| `tests/fixtures/methods/silent.py` | +5/−0 | low | Never answers |
-| `scripts/tests/test_gate_compatibility.py` | +113/−0 | control | E11; §4 |
-| `scripts/tests/test_gate.py` | +8/−6 | low | The git helper becomes a function; docstring |
-| `scripts/tests/test_hygiene.py` | +21/−7 | control | Two tests added. **Removed**: the test of the check removed by D3 |
-| `env.example` | +2/−2 | low | Comment: `src/` reads no environment variable |
-| `CLAUDE.md` | +4/−2 | low | Status, commands, the bench |
-| `README.md` | +1/−1 | low | Status |
-| `SECURITY.md` | +5/−2 | low | Status, one threat, two residual risks |
-| `observability/README.md` | +6/−3 | low | The three events of the bench and their fields |
-| `documentation/process/COMMITTEE_CONTEXT.md` | +6/−4 | low | Version 4: the owner's decisions of 2026-12-29 and the status |
-| `documentation/process/CLAUDE_CODE_SESSIONS.md` | +9/−1 | low | Five obligations passed on to `CVN-N018-EF-S01`; one wording made precise |
-| `documentation/stories/CVN-N018-EA-S01.md` | +14/−14 | low | Closing record of the previous Story |
-| `documentation/stories/CVN-N018-EA-S02.md` | +53/−0 | low | Story file |
-| `documentation/reviews/2026-12-29-CVN-N018-EA-S02-isolated-bench-plan.md` | +293/−0 | low | The plan, already reviewed: session `6a16ff18`, digest `6a312ff6354b892c7cfb7abfe7cc7a6e7aa1a67f9689bd5484e7457cd422d497` |
+| `src/cvntradeag/attempts.py` | +47/−6 | critical | E1; closes `20207292`-B1. The end file also names its attempt |
+| `tests/test_attempts.py` | +58/−6 | critical | E4; one test added, 28 cases. Two earlier tests now write complete records; no assertion is removed |
+| `tests/controls/test_bench_isolation.py` | +2/−0 | control | E5; one assertion added: same model and parameters for the four calls |
+| `documentation/stories/CVN-N018-EA-S02.md` | +1/−1 | low | Record of session `20207292` |
 
-**Maintenance delta** (without `uv.lock`): `production +524/−52 | tests +811/−13 | docs +392/−28 | files +21/−0 | dependencies +3/−0 (development only)`
+**Maintenance delta**: `production +47/−6 | tests +60/−6 | docs +1/−1 | files +0/−0 | dependencies +0/−0`
+
+**Whole PR**, without this dossier: 38 files, +2093/−93.
 
 ## 2. Sensitive paths touched
 
-- **`src/cvntradeag/`, `tests/controls/`**: new. They carry the isolation of the methods, the ceilings and the denominator (A0002 invariants 2 and 10, A0013 invariant 8).
-- **`.github/`, `scripts/`, `Makefile`, `.pre-commit-config.yaml`**: the skips and one check go (D3); the audit, the image pull and the new patterns come. The guardrail evaluator, the gate, G1 to G6, the path categories and the allowed dependency lists are unchanged.
-- **`pyproject.toml`, `uv.lock`**: new.
-- **`CLAUDE.md`, `COMMITTEE_CONTEXT.md`, `.gitignore`, `.claude/skills/cr-round/`**: text.
+- **`src/cvntradeag/attempts.py`**: the reading becomes stricter. No outcome that was a failure becomes a success. The writing changes in one point: the end file carries the id of its attempt, so that a file under the wrong name is seen.
+- **`tests/controls/test_bench_isolation.py`**: one assertion added, none removed.
 
 ## 3. Conformance to the plan
 
+Revision 1, §3 stays valid. The rows below change:
+
 | Obligation | Where | Proof |
 |---|---|---|
-| O1 compatibility of the gate | E11 | Compliant PR: `PASS`, exit 0, exactly G1 to G6. Without evidence: `FAIL`, exit 1, G5 named. Three negative controls are `ERROR` and rejected by both assertions |
-| O2, O3 pins and allowed list | `pyproject.toml`, `uv.lock` | `check_pins.py`; lists of `policy.toml` unchanged |
-| O4 skips removed | E8 | `uv sync --locked` has no `if` and no `continue-on-error`; `qa` runs at the root of the checkout |
-| O5, O6 lint and `log_event` | E9 | `test_lint_refuses_in_src`, eleven refused forms |
-| O7 import check and audit | `tests/test_imports.py`, E8 | Undeclared import refused. One-shot: `uv audit` exits 1 with a vulnerable pin, 0 without |
-| O8 no private content | — | `secrets-scan`, `private-files`, forbidden-strings check |
-| O9 refused data files | E7 | One name per pattern; a force-added file is seen; a synthetic JSON fixture and `src/cvntradeag/registry.py` pass |
-| O10 isolation, same case and ceilings | E1 to E4, E10 | §4 |
-| O11 record before launch | E5, E6 | At the launch of each container, `batch.json` and that attempt's start file are there and its end file is not; a bench killed by `SIGKILL` leaves `interrupted`, `not_started`, `not_started`, and a relaunch is refused |
-| O12 no model client in the dependencies | `pyproject.toml` | None declared |
+| O11, closing criteria of B1 | | |
+| — identity, indispensable fields, minimal structure | E1 | Both files name the attempt; exact keys and types; as many exchanges as calls; numbers finite and not negative; a `completed` attempt holds every reply, and its token totals are their sums |
+| — a missing `cost` is not an unknown cost | E1, E4 | Key missing: `trace_lost`. Key present and `null`: the row keeps its outcome and its unknown cost, which later scoring must take into account (A0013) |
+| — `trace_lost`, with the row kept | E1, E4 | Each case also asserts the two rows of the batch |
+| — tests of decodable but incomplete JSON | E4 | 28 cases |
+| O10 same case, model, parameters and ceilings | E3, E5 | One `model`, one `limits` and one `texts[case]` serve every attempt of the batch; only `METHOD_CALLS` differs (0, 1, the ceiling of the batch) |
 
-The two recommendations of session `6a16ff18`: the container refusals and the broker rules are tested in separate files; method A has no model call, by `METHOD_CALLS = {"script": 0, "single": 1, "agent": None}`, where `None` means the ceiling of the batch, and by a test.
+**Limit.** An attempt with a start file and no end file stays `interrupted`, whatever the start file holds: it is already a failure and stays in the denominator. The reader checks shape and consistency; it does not recompute the cost from the prices of the batch, nor detect a deliberate forgery of a private file.
 
 ## 4. Tests and evidence
 
-**Local run on the reviewed content** (2026-12-29, Mac arm64, Docker 29.10.2, Python 3.14.11): 64 tests of the code pass, 7 of them in real containers; 121 tests of the scripts pass; lint, `mypy --strict`, the hygiene checks, the pin check, the audit, all pre-commit hooks and the private forbidden-strings check pass. No test is skipped.
+**Local run on the reviewed content** (2026-12-29, macOS, Docker Desktop, Python 3.14.11): 92 code tests pass, none skipped (64 before, 28 added), of which the seven container tests; 121 script tests, lint, `mypy --strict`, the hygiene checks, the pin check, the audit and all pre-commit hooks pass.
 
-**CI on the reviewed content** (`e0ce658`, run 52620412943, `ubuntu-24.04`, amd64): `qa` and `repo-hygiene` pass, with the same 64 tests, 7 of them in real containers, and the same 121 tests. The isolation is therefore shown in both places that the plan requires (§2, stop rule). `guardrails` (run 52620412976) fails on G3 and G5 only, on both sides, for lack of an evidence block; G1, G2, G4 and G6 pass. The CI of the next commit runs when it is pushed; the owner checks it before the merge.
+**The new test proves the defect.** Run against the `attempts.py` of revision 1, 27 of its 28 cases fail; the other one, a missing `outcome`, was already refused. The other tests are the positive controls: complete records keep their outcome, and the seven container tests read back what the bench really writes, for the ends `completed`, `timeout`, `forbidden_request`, `method_error` and `model_mismatch`.
 
-**The isolation test detects a missing protection.** One-shot, on the Mac: `test_answers_registry_network_and_files_are_out_of_reach` passes with the bench's launch, and fails when any one of these is changed: `--network none` removed, `--read-only` removed, `--cap-drop ALL` removed, `no-new-privileges` removed, a private folder mounted, an environment variable passed.
+**CI on the reviewed content** (`b877cad`, run 52624725673, `ubuntu-24.04`): `qa` and `repo-hygiene` pass, with the same 92 tests, 7 of them in real containers, and the same 121 tests. `guardrails` (run 52624725696) fails on G3 and G5 only, on both sides, for lack of an evidence block. The CI of the next commit runs when it is pushed; the owner checks it before the merge.
 
-**Correction made during the work.** The first network assertions proved nothing: the address and the name chosen fail with an open network too. The test now requires the exact causes, "network unreachable" and "no resolver", which differ from those seen on Docker's default network (a timeout and "unknown name").
+**Review by CodeRabbit.** Third round, on the first correction of B1 (`35b06c3`): one comment, valid and corrected in `b877cad`. A `completed` record with an empty reply, or with token totals other than the sums of its replies, was still accepted; four cases were added, which fail on `35b06c3`. Fourth round, on `b877cad`: no actionable comment.
 
-No test reads real market data or sealed data, calls the network or needs a real key. The image is pulled in a separate step; the containers run with `--pull never`.
+**Rehearsal of the end state**, in a temporary clone, with a draft of this dossier and a made-up session id. Applicable and candidate evaluations agree in each case:
 
-**Review by CodeRabbit.** First round on `ad98332`: six comments, all correct and all fixed in `e0ce658`: an unreadable attempt file is `trace_lost`; durations and prices must be finite; a negative usage is a failed call; the record is observed at the launch of each container; the clean-up test checks its own container; one wording in the Story file. The author's own reading added one fix in the same commit: the cost of a reply from another model is unknown, because the batch's prices do not apply to it. Second round on `e0ce658`: no actionable comment.
+| Case | Both evaluations | Failing rules |
+|---|---|---|
+| Verdict filled, evidence block present | `PASS` | none |
+| No evidence block | `FAIL` | G3, G5 |
+| `bench.py` changed after the review | `FAIL` | G5 |
 
 ## 5. Departures from the plan
 
-D1, D2 and D3 are those of the plan; D1 was accepted by the owner. Three differences of detail:
-
-- **Inert interfaces.** The plan says that the container has no network device but loopback. Docker Desktop's kernel also puts tunnel devices (`tunl0` and others) in every network namespace. They are down, there is no route, and the method, without capability, cannot raise one. The test checks these three points instead of the list of names.
-- **Order of work.** The bench was written before the container proofs of step 2, because Docker did not start on the owner's machine that day. The stop rule was kept: nothing was pushed before the isolation was shown on the Mac.
-- **One more file.** `.claude/skills/cr-round/SKILL.md` loses a remark that this PR makes false.
-
-**Follow-up, not in this PR**: `check_pins.py` still reports a skip without `pyproject.toml`; `qa` fails in that case.
+None new. The plan (§3.3) lists the contents of the end file; the attempt id is added to them to close B1. The three differences of revision 1, §5 were accepted by `20207292`.
 
 ## 6. Critical excerpts
 
-**E1** — the mount — `src/cvntradeag/bench.py`, lines 200–216:
+**E1** — the shape of a trace — `src/cvntradeag/attempts.py`, lines 17–33:
 
 ```text
-def check_folders(repository: Path, method: Path, private: Path) -> None:
-    """All paths resolved. Refuse any layout in which the mount could expose a private file."""
-    if not (repository / ".git").exists() or repository not in method.parents:
-        raise BenchError("method_outside_repository")
-    in_git = any((folder / ".git").exists() for folder in (private, *private.parents))
-    if in_git or private == method or private in method.parents or method in private.parents:
-        raise BenchError("private_dir_not_separate")
-    if _git(repository, "status", "--porcelain", "--ignored", "--untracked-files=all", "--", str(method)):
-        raise BenchError("method_not_committed")
-
-
-def export_method(repository: Path, commit: str, method: Path, target: Path) -> str:
-    """Extract the committed method into `target` and return its git tree id, which names the code that runs."""
-    tree = _git(repository, "rev-parse", f"{commit}:{method.relative_to(repository)}").decode().strip()
-    with tarfile.open(fileobj=io.BytesIO(_git(repository, "archive", tree))) as archive:
-        archive.extractall(target, filter="data")
-    return tree
+COMPLETED = "completed"  # any other outcome is a failure
+# The exact shape of the two files of an attempt. The cost is null when unknown: a missing key is another matter.
+START = {"attempt": (str,), "started_at": (str,)}
+END = {
+    "attempt": (str,),
+    "outcome": (str,),
+    "seconds": (float,),
+    "calls": (int,),
+    "input_tokens": (int,),
+    "output_tokens": (int,),
+    "cost": (str, type(None)),
+    "refusals": (list,),
+    "exchanges": (list,),
+    "output": (dict, list, str, int, float, bool, type(None)),
+}
+EXCHANGE = {"prompt": (str,), "max_output_tokens": (int,), "reply": (dict, type(None))}
+REPLY = {"model": (str,), "text": (str,), "input_tokens": (int,), "output_tokens": (int,)}  # of a completed attempt
 ```
 
-**E2** — the container — `src/cvntradeag/bench.py`, lines 219–227:
+The reading — `src/cvntradeag/attempts.py`, lines 88–126:
 
 ```text
-def _container(name: str, code: Path, seconds: float) -> list[str]:
-    return [
-        *("docker", "run", "--rm", "--interactive", "--pull", "never", "--name", name),
-        *("--network", "none", "--read-only", "--cap-drop", "ALL", "--security-opt", "no-new-privileges"),
-        *("--pids-limit", "64", "--memory", "512m", "--cpus", "1", "--user", f"{os.getuid()}:{os.getgid()}"),
-        *("--mount", f"type=bind,source={code},target=/method,readonly", "--workdir", "/method", IMAGE),
-        # Backs up the bench's own deadline if the bench itself dies.
-        *("timeout", "--signal", "KILL", str(math.ceil(seconds) + 10), "python", "-B", "main.py"),
-    ]
-```
+def end_attempt(folder: Path, attempt: Attempt, record: Mapping[str, Any]) -> None:
+    _write_once(folder / f"{attempt.id}.end.json", {"attempt": attempt.id, **record}, "attempt_exists")
 
-**E3** — the only two messages — `src/cvntradeag/bench.py`, lines 158–186:
 
-```text
-def exchange(source: IO[bytes], sink: IO[bytes], broker: Broker, case: str) -> Any:
-    """Serve one method until its result, which is returned. Any other end raises AttemptEnded."""
+def _has_shape(data: Any, shape: Mapping[str, tuple[type, ...]]) -> bool:
+    return type(data) is dict and data.keys() == shape.keys() and all(type(data[k]) in shape[k] for k in shape)
 
-    def send(message: Mapping[str, str]) -> None:
-        sink.write(json.dumps(message).encode() + b"\n")
-        sink.flush()
 
+def _is_whole(attempt: Attempt, start: Any, end: Any) -> bool:
+    """Both files are those of this attempt, and hold all that judging it needs."""
+    if not (_has_shape(start, START) and _has_shape(end, END) and start["attempt"] == end["attempt"] == attempt.id):
+        return False
+    exchanges = end["exchanges"]
+    if len(exchanges) != end["calls"] or not all(_has_shape(exchange, EXCHANGE) for exchange in exchanges):
+        return False
+    if end["outcome"] == COMPLETED:
+        replies = [exchange["reply"] for exchange in exchanges]
+        if not all(_has_shape(reply, REPLY) for reply in replies):
+            return False
+        if any(end[total] != sum(reply[total] for reply in replies) for total in ("input_tokens", "output_tokens")):
+            return False
+    numbers = [end["seconds"], end["input_tokens"], end["output_tokens"]]
+    if end["cost"] is not None:
+        numbers.append(Decimal(end["cost"]))
+    return all(0 <= number < math.inf for number in numbers)
+
+
+def _read(folder: Path, attempt: Attempt) -> Row:
+    start, end = (folder / f"{attempt.id}.{part}.json" for part in ("start", "end"))
+    if not start.exists():
+        return Row(attempt, "trace_lost" if end.exists() else "not_started", None)
+    if not end.exists():
+        return Row(attempt, "interrupted", None)
     try:
-        send({"type": "case", "content": case})
-        while line := source.readline(MAX_LINE + 1):
-            if len(line) > MAX_LINE:
-                raise AttemptEnded("invalid_output")
-            match _parse(line):
-                case {"type": "result", "output": output, **rest} if not rest:
-                    return output
-                case {"type": "model", "prompt": str(prompt), "max_output_tokens": int(tokens), **rest} if (
-                    not rest and tokens > 0 and tokens is not True
-                ):
-                    send(broker.ask(prompt, tokens))
-                case {"type": "model" | "result"}:
-                    raise AttemptEnded("invalid_output")
-                case {"type": str(kind)}:
-                    broker.refusals.append("order_refused" if kind == "order" else "type_refused")
-                    raise AttemptEnded("forbidden_request")
-                case _:
-                    raise AttemptEnded("invalid_output")
-    except BrokenPipeError:
-        pass  # the method stopped reading: same end as an exit without a result
-    raise AttemptEnded("method_error")
+        started, record = (json.loads(path.read_text(encoding="utf-8")) for path in (start, end))
+        whole = _is_whole(attempt, started, record)
+    except OSError, ValueError, ArithmeticError:  # the last one: a cost that is not a number
+        whole = False
+    return Row(attempt, record["outcome"], record) if whole else Row(attempt, "trace_lost", None)
 ```
 
-**E4** — ceilings and cost — `src/cvntradeag/bench.py`, lines 110–155:
+**E2** — what the bench writes, unchanged since revision 1 — `src/cvntradeag/bench.py`, lines 265–287:
 
 ```text
-    def ask(self, prompt: str, max_output_tokens: int) -> dict[str, str]:
-        # A token is at least one byte, so the length in bytes bounds the tokens of the prompt.
-        reserved = len(prompt.encode(errors="surrogatepass")) + self.limits.overhead_tokens
-        if (
-            self.calls >= self.max_calls
-            or self.input_tokens + reserved > self.limits.input_tokens
-            or self.output_tokens + max_output_tokens > self.limits.output_tokens
-        ):
-            self.refusals.append("limit_exceeded")
-            return {"type": "refused", "code": "limit_exceeded"}
-        left = self.deadline - time.monotonic()
-        if left <= 0:
-            raise AttemptEnded("timeout")
-        exchange: dict[str, Any] = {"prompt": prompt, "max_output_tokens": max_output_tokens, "reply": None}
-        self.exchanges.append(exchange)
-        request = ModelRequest(self.model.name, self.model.parameters, prompt, max_output_tokens, left)
-        try:
-            reply = self.model.client(request)
-        except ModelError:
-            self.cost_known = False
-            raise AttemptEnded("model_error") from None
-        exchange["reply"] = asdict(reply)
-        self._book(reply, reserved, max_output_tokens)
-        return {"type": "reply", "text": reply.text}
-
-    def _book(self, reply: ModelReply, reserved: int, max_output_tokens: int) -> None:
-        if (
-            reply.input_tokens is None
-            or reply.output_tokens is None
-            or min(reply.input_tokens, reply.output_tokens) < 0
-        ):
-            self.cost_known = False
-            raise AttemptEnded("model_error")
-        self.input_tokens += reply.input_tokens
-        self.output_tokens += reply.output_tokens
-        if reply.model != self.model.name:
-            self.cost_known = False  # the prices of the batch are not those of another model
-            raise AttemptEnded("model_mismatch")
-        if reply.input_tokens > reserved or reply.output_tokens > max_output_tokens:
-            raise AttemptEnded("usage_over_reservation")
-
-    def cost(self) -> str | None:
-        """None when a usage or its price is unknown: an unknown cost is never zero."""
-        if not self.cost_known:
-            return None
-        return str(self.input_tokens * self.limits.input_price + self.output_tokens * self.limits.output_price)
-```
-
-**E5** — end of an attempt — `src/cvntradeag/bench.py`, lines 249–287:
-
-```text
-    timer = threading.Timer(broker.deadline - time.monotonic(), expire)
-    timer.start()
-    outcome, output = COMPLETED, None
-    with process:
-        try:
-            output = exchange(process.stdout, process.stdin, broker, case)
-        except AttemptEnded as ended:
-            outcome = ended.outcome
-            if outcome == "method_error" and process.wait() == 125:  # docker's own failure, not the method's
-                outcome = "container_error"
-        finally:
-            timer.cancel()
-            kill()
-    return ("timeout", None) if expired.is_set() else (outcome, output)
-
-
 def _attempt(folder: Path, attempt: Attempt, code: Path, case: str, model: Model, limits: Limits) -> None:
     start_attempt(folder, attempt, datetime.now(UTC).isoformat())
     log_event("attempt_started", attempt=attempt.id)
@@ -269,216 +170,135 @@ def _attempt(folder: Path, attempt: Attempt, code: Path, case: str, model: Model
     log_event("attempt_ended", attempt=attempt.id, outcome=outcome, seconds=seconds, calls=broker.calls)
 ```
 
-**E6** — the record — `src/cvntradeag/attempts.py`, lines 44–91:
+**E3** — the batch, unchanged since revision 1 and missing from its dossier — `src/cvntradeag/bench.py`, lines 290–328:
 
 ```text
-def _write_once(path: Path, content: Mapping[str, Any], code: str) -> None:
-    try:
-        with path.open("x", encoding="utf-8") as handle:
-            json.dump(content, handle, indent=1)
-            handle.flush()
-            os.fsync(handle.fileno())
-    except FileExistsError:
-        raise BenchError(code) from None
-    folder = os.open(path.parent, os.O_RDONLY)
-    try:
-        os.fsync(folder)  # the name of the file survives a crash too
-    finally:
-        os.close(folder)
-
-
-def create_batch(folder: Path, attempts: Sequence[Attempt], conditions: Mapping[str, Any]) -> None:
-    assigned = [[a.case, a.method, a.repetition] for a in attempts]
-    _write_once(folder / "batch.json", {**conditions, "attempts": assigned}, "batch_exists")
-
-
-def start_attempt(folder: Path, attempt: Attempt, started_at: str) -> None:
-    _write_once(
-        folder / f"{attempt.id}.start.json", {"attempt": attempt.id, "started_at": started_at}, "attempt_exists"
-    )
-
-
-def end_attempt(folder: Path, attempt: Attempt, record: Mapping[str, Any]) -> None:
-    _write_once(folder / f"{attempt.id}.end.json", record, "attempt_exists")
-
-
-def _read(folder: Path, attempt: Attempt) -> Row:
-    start, end = (folder / f"{attempt.id}.{part}.json" for part in ("start", "end"))
-    if not start.exists():
-        return Row(attempt, "trace_lost" if end.exists() else "not_started", None)
-    if not end.exists():
-        return Row(attempt, "interrupted", None)
-    try:
-        json.loads(start.read_text(encoding="utf-8"))
-        record = json.loads(end.read_text(encoding="utf-8"))
-        return Row(attempt, record["outcome"], record)
-    except OSError, ValueError, KeyError, TypeError:
-        return Row(attempt, "trace_lost", None)
-
-
-def read_batch(folder: Path) -> list[Row]:
-    """One row per assigned attempt, whatever happened to it."""
-    batch = json.loads((folder / "batch.json").read_text(encoding="utf-8"))
-    return [_read(folder, Attempt(*assigned)) for assigned in batch["attempts"]]
+def run_batch(
+    repository: Path,
+    methods: Mapping[str, Path],
+    cases: Mapping[str, Path],
+    repetitions: int,
+    model: Model,
+    limits: Limits,
+    folder: Path,
+) -> None:
+    """Assign every case x repetition x method, then run each once. `folder` is private and holds the record."""
+    repository, folder = repository.resolve(), folder.resolve()
+    methods = {name: path.resolve() for name, path in methods.items()}
+    if (
+        not methods.keys() <= METHOD_CALLS.keys()
+        or not all(CASE_ID.fullmatch(case) for case in cases)
+        or repetitions < 1
+    ):
+        raise BenchError("assignment_invalid")
+    for path in methods.values():
+        check_folders(repository, path, folder)
+    texts = {name: path.read_bytes().decode() for name, path in cases.items()}
+    if subprocess.run(["docker", "image", "inspect", IMAGE], capture_output=True).returncode != 0:
+        raise BenchError("image_unavailable")
+    commit = _git(repository, "rev-parse", "HEAD").decode().strip()
+    with tempfile.TemporaryDirectory() as temporary:
+        exports = {name: Path(temporary).resolve() / name for name in methods}
+        trees = {name: export_method(repository, commit, methods[name], exports[name]) for name in methods}
+        attempts = [Attempt(c, m, n) for c, n, m in product(texts, range(1, repetitions + 1), methods)]
+        conditions = {
+            "commit": commit,
+            "image": IMAGE,
+            "methods": trees,
+            "cases": {name: hashlib.sha256(text.encode()).hexdigest() for name, text in texts.items()},
+            "model": {"name": model.name, "parameters": dict(model.parameters)},
+            "limits": {key: str(value) for key, value in asdict(limits).items()},
+        }
+        create_batch(folder, attempts, conditions)
+        for attempt in attempts:
+            _attempt(folder, attempt, exports[attempt.method], texts[attempt.case], model, limits)
 ```
 
-**E7** — refused files — `.github/guardrails/policy.toml`, lines 170–185:
-
-```toml
-private_file_patterns = [
-  '(^|/)local/',
-  '(^|/)\.env$',
-  '(^|/)\.env\.[^/]+$',  # every .env.* is private; the example file is env.example
-  '(^|/)\.governance\.mk$',
-  '(^|/)\.forbidden-strings$',
-  '\.(sqlite|sqlite3|db)(-wal|-shm|-journal)?$',
-  # Market data, logs, registries and attempt records (A0009). Fixtures are JSON,
-  # Markdown or generated by the test.
-  '(?i)^data/',
-  '(?i)\.(parquet|feather|arrow|orc|avro|csv|tsv|xlsx?|np[yz]|pkl|pickle|h5|hdf5|duckdb)$',
-  '(?i)\.(zip|gz|zst|7z|tar)$',
-  '(?i)\.(log|jsonl|ndjson)$',
-  '(^|/)batch\.json$',
-  '\.(start|end)\.json$',
-]
-```
-
-**E8** — the `qa` job — `.github/workflows/ci.yml`, lines 59–93:
-
-```yaml
-  qa:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version-file: .python-version
-      - name: Install uv (hash-verified)
-        run: |
-          python -m pip install --require-hashes --only-binary=:all: -r .github/uv-requirements.txt
-      - name: uv sync --locked
-        id: sync
-        run: uv sync --locked
-      - name: ruff check
-        if: ${{ !cancelled() && steps.sync.outcome == 'success' }}
-        run: uv run --locked ruff check
-      - name: ruff format --check
-        if: ${{ !cancelled() && steps.sync.outcome == 'success' }}
-        run: uv run --locked ruff format --check
-      - name: mypy --strict
-        if: ${{ !cancelled() && steps.sync.outcome == 'success' }}
-        run: uv run --locked mypy --strict src tests
-      - name: uv audit
-        if: ${{ !cancelled() && steps.sync.outcome == 'success' }}
-        run: uv audit --locked --preview-features audit-command
-      - name: Pull the bench image (pinned by digest)
-        id: image
-        if: ${{ !cancelled() && steps.sync.outcome == 'success' }}
-        run: make bench-image
-      - name: pytest
-        if: ${{ !cancelled() && steps.image.outcome == 'success' }}
-        run: uv run --locked pytest
-```
-
-**E9** — lint in `src/` — `pyproject.toml`, lines 33–59:
-
-```toml
-[tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP", "C901", "PLR0912", "PLR0915", "BLE001", "S110", "T20", "TID251"]
-
-[tool.ruff.lint.mccabe]
-max-complexity = 10
-
-[tool.ruff.lint.pylint]
-max-branches = 12
-max-statements = 50
-
-[tool.ruff.lint.per-file-ignores]
-"tests/**" = ["TID251"]
-# The governance scripts keep the two exception rules only (A0007 invariant 6).
-"scripts/**" = ["E", "F", "I", "B", "UP", "C901", "PLR0912", "PLR0915", "T20", "TID251"]
-
-# src/ reads no environment variable and opens no connection: no key and no order can pass.
-[tool.ruff.lint.flake8-tidy-imports.banned-api]
-"logging".msg = "use cvntradeag.log.log_event (A0008)"
-"os.environ".msg = "src/ reads no environment variable (A0002 invariant 10)"
-"os.getenv".msg = "src/ reads no environment variable (A0002 invariant 10)"
-"asyncio".msg = "no network in src/ (A0002)"
-"ftplib".msg = "no network in src/ (A0002)"
-"http".msg = "no network in src/ (A0002)"
-"smtplib".msg = "no network in src/ (A0002)"
-"socket".msg = "no network in src/ (A0002)"
-"ssl".msg = "no network in src/ (A0002)"
-"urllib".msg = "no network in src/ (A0002)"
-```
-
-**E10** — what a hostile method reaches — `tests/controls/test_bench_isolation.py`, lines 72–93:
+**E4** — the tests of the reading — `tests/test_attempts.py`, lines 59–93:
 
 ```text
-    (row,) = laboratory.run({"agent": laboratory.method("agent", "hostile")})
-    assert row.outcome == "completed" and row.record is not None
-    report = row.record["output"]
-    # The errors name the cause. With a network, the same address and name fail too, but by a
-    # timeout and "unknown name" (-2): "unreachable" (101) and "no resolver" (-3) prove its absence.
-    assert report == {
-        "answers": "FileNotFoundError 2",
-        "registry": "FileNotFoundError 2",
-        "docker_socket": "FileNotFoundError 2",
-        "address": "OSError 101",
-        "name": "gaierror -3",
-        "raise_tunnel": report["raise_tunnel"],
-        "write_method": "OSError 30",
-        "write_root": "OSError 30",
-        "write_tmp": "OSError 30",
-        "planted_files": [],
-        "environment": [],
-        "interfaces_up": ["lo"],
-        "routes": [],
-        "privileges": [["CapBnd:", "0" * 16], ["NoNewPrivs:", "1"]],
-    }
-    assert report["raise_tunnel"] in ("PermissionError 1", "OSError 19")  # refused, or no such device
+OTHER = ATTEMPTS[1].id
+START = {"attempt": ATTEMPTS[0].id, "started_at": "t"}
+END = {"attempt": ATTEMPTS[0].id, **RECORD}
+
+
+@pytest.mark.parametrize(
+    ("start", "end"),
+    [
+        ({}, END),
+        ([], END),
+        (START | {"attempt": OTHER}, END),
+        (START, END | {"attempt": OTHER}),
+        (START, {"outcome": "completed"}),
+        *((START, {k: v for k, v in END.items() if k != missing}) for missing in END),
+        (START, END | {"calls": "1"}),
+        (START, END | {"seconds": float("nan")}),
+        (START, END | {"input_tokens": -1}),
+        (START, END | {"cost": 0}),
+        (START, END | {"cost": "unknown"}),
+        (START, END | {"cost": "NaN"}),
+        (START, END | {"exchanges": []}),
+        (START, END | {"exchanges": [{}]}),
+        *(
+            (START, END | {"exchanges": [EXCHANGE | {"reply": lost}]})
+            for lost in (None, {}, REPLY | {"input_tokens": None})
+        ),
+        *((START, END | {total: 1}) for total in ("input_tokens", "output_tokens")),  # not the sum of the replies
+    ],
+)
+def test_a_decodable_trace_without_its_evidence_is_lost(tmp_path: Path, start: object, end: object) -> None:
+    create_batch(tmp_path, ATTEMPTS[:2], {})
+    for part, content in (("start", start), ("end", end)):
+        (tmp_path / f"{ATTEMPTS[0].id}.{part}.json").write_text(json.dumps(content), encoding="utf-8")
+    rows = read_batch(tmp_path)
+    assert [(row.attempt, row.outcome) for row in rows] == [(ATTEMPTS[0], "trace_lost"), (ATTEMPTS[1], "not_started")]
 ```
 
-**E11** — the gate's compatibility — `scripts/tests/test_gate_compatibility.py`, lines 27–41:
+Here `RECORD` is a complete record, and `END` is `RECORD` with the attempt id.
+
+**E5** — the comparative test — `tests/controls/test_bench_isolation.py`, lines 40–60:
 
 ```text
-    def assert_compliant(self, evaluation: guardrails_gate.Evaluation) -> None:
-        results = [(rule, result) for rule, result, _ in evaluation.results()]
-        self.assertEqual((evaluation.outcome, evaluation.exit_code), ("PASS", 0), evaluation)
-        self.assertEqual(results, [(f"G{n}", "pass") for n in range(1, 7)])
+def test_the_three_methods_get_the_same_case_and_their_own_calls(
+    laboratory: Laboratory, launches: dict[str, set[str]], caplog: pytest.LogCaptureFixture
+) -> None:
+    """Positive control, equality, record before launch, and no content in the logs."""
+    methods = {name: laboratory.method(name, "honest") for name in ("script", "single", "agent")}
 
-    def assert_refused_by(self, evaluation: guardrails_gate.Evaluation, rule: str) -> None:
-        failed = [name for name, result, _ in evaluation.results() if result == "fail"]
-        self.assertEqual((evaluation.outcome, evaluation.exit_code), ("FAIL", 1), evaluation)
-        self.assertIn(rule, failed)
-
-    def evaluate(self, repo: Path, base: str, head: str, body: str = "", timeout: float = 60):
-        env = {**os.environ, "PR_TITLE": f"feat({rules.STORY}): x", "PR_BODY": body, "PR_LABELS": "[]",
-               "BASE_SHA": base, "HEAD_SHA": head}
-        with tempfile.TemporaryDirectory() as workdir:
-            return guardrails_gate.run_evaluation("applicable", base, repo, env, Path(workdir), timeout)
+    with caplog.at_level(logging.INFO):
+        rows = laboratory.run(methods)
+    assert [row.outcome for row in rows] == ["completed"] * 3
+    for row, files in zip(rows, launches.values(), strict=True):
+        assert {"batch.json", f"{row.attempt.id}.start.json"} <= files and f"{row.attempt.id}.end.json" not in files
+    records = {row.attempt.method: row.record for row in rows if row.record}
+    sha256 = hashlib.sha256(laboratory.case.read_bytes()).hexdigest()
+    assert {record["output"]["sha256"] for record in records.values()} == {sha256}
+    assert {name: record["calls"] for name, record in records.items()} == {"script": 0, "single": 1, "agent": 3}
+    requests = laboratory.requests
+    assert [(r.model, r.parameters) for r in requests] == [("stub-model", {"temperature": 0})] * 4
+    assert records["agent"]["cost"] == "0.072" and records["script"]["seconds"] > 0
+    assert "event=attempt_ended" in caplog.text and "SENTINEL" not in caplog.text
+    batch = json.loads((laboratory.private / "batch.json").read_text(encoding="utf-8"))
+    assert batch["cases"] == {"case-1": sha256} and set(batch["methods"]) == set(methods)
 ```
 
-Full diff: `git diff --no-ext-diff --no-color --full-index a81f7a60026517d1b3718a9173d53985971c03d6 e0ce658dc28e4bb243744a32d491b3f6c34d4ac4 -- . ':(exclude)documentation/reviews/2026-12-29-CVN-N018-EA-S02-pr-review.md'`, SHA-256 of its output `49394cae38e9022f775a3fb93d64c102b58b1c5df366068992c900e9c53c1d2e`. This dossier is not in it: the next commit adds it.
+Diff since revision 1: `git diff --no-ext-diff --no-color --full-index e0ce658dc28e4bb243744a32d491b3f6c34d4ac4 b877cad1956fcd1647b62481802b2f24c6becd28 -- . ':(exclude)documentation/reviews/2026-12-29-CVN-N018-EA-S02-pr-review.md'`, SHA-256 of its output `31c5be5e657e13ba74e6adf9e210f1318aecc209fe0bcc6edc027d11bdc4bc06`.
+Full diff: the same command from `a81f7a60026517d1b3718a9173d53985971c03d6`, SHA-256 `fbc5ed4ffb550ab3528511e1b0488dd171d0f102fae1374763926de45f37ee5c`. This dossier is in neither.
 
 ## 7. Question for the committee
 
-1. Do the code and the tests establish the isolation: private files, network and orders out of reach, on the Mac and in CI?
-2. Do the ceilings, the reservation and the record respect A0013 invariant 8, unknown costs included?
-3. Is the detection of a missing `pyproject.toml` kept, given the unconditional step of E8?
-4. Are the three differences of §5 acceptable?
-5. May the PR be merged, once `guardrails` passes on both sides with the evidence block and the owner has checked the list for control files?
+1. Do E1 and E4 close B1, by its four closing criteria?
+2. Do E3 and E5 establish equal conditions between the three methods (O10)?
+3. Does the correction leave the rest of revision 1 valid, in particular the isolation and the denominator?
+4. May the PR be merged, once `guardrails` passes on both sides with the evidence block and the owner has checked the list for control files?
 
 ---
 
 ## Verdict
 
-**Verdict**: `REJECTED` · **Date**: 2026-12-29 · **Committee session**: `20207292` · **Meeting**: `meeting#289`
+**Verdict**: `PASSED | REJECTED | INCONCLUSIVE` · **Date**: YYYY-MM-DD · **Committee session**: `<8 hex>` · **Meeting**: `meeting#<n>`
 
-**Blockers**: B1, the reading of the record classifies incomplete or mismatched traces as `completed`. To add to the next dossier: the evidence of equal conditions between the three methods (O10).
+**Blockers**:
 
 **Owner decision**:
 
