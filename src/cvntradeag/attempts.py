@@ -30,6 +30,7 @@ END = {
     "output": (dict, list, str, int, float, bool, type(None)),
 }
 EXCHANGE = {"prompt": (str,), "max_output_tokens": (int,), "reply": (dict, type(None))}
+REPLY = {"model": (str,), "text": (str,), "input_tokens": (int,), "output_tokens": (int,)}  # of a completed attempt
 
 
 class BenchError(Exception):
@@ -99,8 +100,12 @@ def _is_whole(attempt: Attempt, start: Any, end: Any) -> bool:
     exchanges = end["exchanges"]
     if len(exchanges) != end["calls"] or not all(_has_shape(exchange, EXCHANGE) for exchange in exchanges):
         return False
-    if end["outcome"] == COMPLETED and any(exchange["reply"] is None for exchange in exchanges):
-        return False
+    if end["outcome"] == COMPLETED:
+        replies = [exchange["reply"] for exchange in exchanges]
+        if not all(_has_shape(reply, REPLY) for reply in replies):
+            return False
+        if any(end[total] != sum(reply[total] for reply in replies) for total in ("input_tokens", "output_tokens")):
+            return False
     numbers = [end["seconds"], end["input_tokens"], end["output_tokens"]]
     if end["cost"] is not None:
         numbers.append(Decimal(end["cost"]))

@@ -12,7 +12,8 @@ from cvntradeag.attempts import Attempt, BenchError, create_batch, end_attempt, 
 
 ROOT = Path(__file__).resolve().parents[1]
 ATTEMPTS = [Attempt("case-1", "script", n) for n in range(1, 6)]
-EXCHANGE = {"prompt": "p", "max_output_tokens": 2, "reply": {"text": "r"}}
+REPLY = {"model": "m", "text": "r", "input_tokens": 4, "output_tokens": 2}
+EXCHANGE = {"prompt": "p", "max_output_tokens": 2, "reply": REPLY}
 RECORD: dict[str, Any] = {
     "outcome": "completed",
     "seconds": 0.5,
@@ -77,7 +78,11 @@ END = {"attempt": ATTEMPTS[0].id, **RECORD}
         (START, END | {"cost": "NaN"}),
         (START, END | {"exchanges": []}),
         (START, END | {"exchanges": [{}]}),
-        (START, END | {"exchanges": [EXCHANGE | {"reply": None}]}),
+        *(
+            (START, END | {"exchanges": [EXCHANGE | {"reply": lost}]})
+            for lost in (None, {}, REPLY | {"input_tokens": None})
+        ),
+        *((START, END | {total: 1}) for total in ("input_tokens", "output_tokens")),  # not the sum of the replies
     ],
 )
 def test_a_decodable_trace_without_its_evidence_is_lost(tmp_path: Path, start: object, end: object) -> None:
