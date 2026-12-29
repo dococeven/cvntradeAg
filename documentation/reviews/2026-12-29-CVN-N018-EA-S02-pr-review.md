@@ -476,9 +476,9 @@ Full diff: `git diff --no-ext-diff --no-color --full-index a81f7a60026517d1b3718
 
 ## Verdict
 
-**Verdict**: `PASSED | REJECTED | INCONCLUSIVE` · **Date**: YYYY-MM-DD · **Committee session**: `<8 hex>` · **Meeting**: `meeting#<n>`
+**Verdict**: `REJECTED` · **Date**: 2026-12-29 · **Committee session**: `20207292` · **Meeting**: `meeting#289`
 
-**Blockers**:
+**Blockers**: B1, the reading of the record classifies incomplete or mismatched traces as `completed`. To add to the next dossier: the evidence of equal conditions between the three methods (O10).
 
 **Owner decision**:
 
