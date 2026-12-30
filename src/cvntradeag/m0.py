@@ -12,7 +12,7 @@ import os
 import random
 import string
 import sys
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -26,10 +26,10 @@ from cvntradeag.answers import is_right, is_valid
 from cvntradeag.attempts import COMPLETED, Attempt, BenchError, Row, add_correction, read_batch, write_once
 from cvntradeag.bench import (
     OVER_RESERVATION,
+    Client,
     Limits,
     Model,
     ModelError,
-    ModelReply,
     ModelRequest,
     conforms,
     is_in_git,
@@ -37,8 +37,6 @@ from cvntradeag.bench import (
     run_batch,
 )
 from cvntradeag.log import log_event, show_logs
-
-Client = Callable[[ModelRequest], ModelReply]
 
 REPOSITORY = Path(__file__).resolve().parents[2]
 EXAMPLES = REPOSITORY / "tests" / "examples"
@@ -188,7 +186,7 @@ def _new_folder(root: Path, kind: str) -> Path:
 
 
 def measure(root: Path, cases: Path, call: Client) -> int:
-    """The overhead to commit. Stops the Story if one text costs more tokens than its reservation."""
+    """The overhead to commit. Ends as `bound_broken` if one text costs more than its reservation."""
     briefs = [path.read_text(encoding="utf-8") for path in _briefs(cases).values()]
     longest = max((agent.compose("Verification", brief, ("Answer", brief)) for brief in briefs), key=len)
     with locked(root):

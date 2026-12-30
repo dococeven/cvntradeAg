@@ -7,10 +7,9 @@ import pytest
 
 from cvntradeag.agent import main as agent
 from cvntradeag.m0 import EXAMPLES
-from tests.conftest import perfect_answer
+from tests.conftest import KEY, perfect_answer
 
 BRIEF = (EXAMPLES / "example-1.json").read_text(encoding="utf-8")
-KEY = json.loads((EXAMPLES / "answers.json").read_text(encoding="utf-8"))["cases"]
 GOOD = perfect_answer(KEY["example-1"])
 OTHER = GOOD | {"issues": [{"statements": ["s12"], "missing": [], "reason": "r"}]}
 REWORDED = json.loads(json.dumps(GOOD).replace('"text"', '"other words"'))

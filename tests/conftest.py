@@ -1,8 +1,8 @@
 """A throw-away laboratory: a git repository holding stub methods, and a private folder beside it."""
 
+import json
 import shutil
 import subprocess
-from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from pathlib import Path
@@ -11,9 +11,11 @@ from typing import Any
 import pytest
 
 from cvntradeag.attempts import Row, read_batch
-from cvntradeag.bench import Limits, Model, ModelReply, ModelRequest, run_batch
+from cvntradeag.bench import Client, Limits, Model, ModelReply, ModelRequest, run_batch
+from cvntradeag.m0 import EXAMPLES
 
 FIXTURES = Path(__file__).parent / "fixtures"
+KEY = json.loads((EXAMPLES / "answers.json").read_text(encoding="utf-8"))["cases"]
 LIMITS = Limits(
     seconds=30,
     calls=3,
@@ -59,7 +61,7 @@ class Laboratory:
     def run(
         self,
         methods: dict[str, Path],
-        client: Callable[[ModelRequest], ModelReply] = honest_client,
+        client: Client = honest_client,
         repetitions: int = 1,
         seconds: float = LIMITS.seconds,
     ) -> list[Row]:

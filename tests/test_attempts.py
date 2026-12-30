@@ -36,6 +36,13 @@ RECORD: dict[str, Any] = {
 }
 
 
+def assert_never_committed(folder: Path) -> None:
+    """CI refuses to commit any file of a record: the names here and the policy's patterns agree."""
+    policy = tomllib.loads((ROOT / ".github/guardrails/policy.toml").read_text(encoding="utf-8"))
+    patterns = policy["hygiene"]["private_file_patterns"]
+    assert all(any(re.search(p, path.name) for p in patterns) for path in folder.iterdir())
+
+
 def outcomes(folder: Path) -> list[str]:
     return [row.outcome for row in read_batch(folder)]
 
@@ -52,10 +59,7 @@ def test_every_assigned_attempt_has_a_row(tmp_path: Path) -> None:
     assert outcomes(tmp_path) == ["completed", "trace_lost", "interrupted", "not_started", "trace_lost"]
     record = read_batch(tmp_path)[0].record
     assert record is not None and record["cost"] is None  # unknown, and said to be
-    # CI refuses to commit any file of a record: the names here and the policy's patterns agree.
-    policy = tomllib.loads((ROOT / ".github/guardrails/policy.toml").read_text(encoding="utf-8"))
-    patterns = policy["hygiene"]["private_file_patterns"]
-    assert all(any(re.search(p, path.name) for p in patterns) for path in tmp_path.iterdir())
+    assert_never_committed(tmp_path)
 
 
 def test_an_unreadable_trace_stays_in_the_denominator(tmp_path: Path) -> None:
@@ -162,9 +166,7 @@ def test_corrections_are_linked_and_replace_nothing(tmp_path: Path) -> None:
     for answer, reason, code in (("third", "why", "without_change"), ("fourth", " ", "without_reason")):
         with pytest.raises(BenchError, match=code):
             add_correction(tmp_path, attempt, answer, reason, "t3")
-    policy = tomllib.loads((ROOT / ".github/guardrails/policy.toml").read_text(encoding="utf-8"))
-    patterns = policy["hygiene"]["private_file_patterns"]
-    assert all(any(re.search(p, path.name) for p in patterns) for path in tmp_path.iterdir())
+    assert_never_committed(tmp_path)
 
 
 @pytest.mark.parametrize("changed", ["end", "correction-1"])

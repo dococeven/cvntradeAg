@@ -59,7 +59,10 @@ class Limits:
     @property
     def highest_cost(self) -> Decimal:
         """Of one attempt whose calls stay within their reservations."""
-        return self.input_tokens * self.input_price + self.output_tokens * self.output_price
+        return self.price(self.input_tokens, self.output_tokens)
+
+    def price(self, sent: int, received: int) -> Decimal:
+        return sent * self.input_price + received * self.output_price
 
 
 @dataclass(frozen=True)
@@ -83,11 +86,19 @@ class ModelError(Exception):
     """The only failure a client may raise for a call that did not succeed."""
 
 
+Client = Callable[[ModelRequest], ModelReply]
+
+
 @dataclass(frozen=True)
 class Model:
     name: str
     parameters: Mapping[str, Any]
-    client: Callable[[ModelRequest], ModelReply]
+    client: Client
+
+
+def allowed_calls(method: str, limits: Limits) -> int:
+    calls = METHOD_CALLS[method]
+    return limits.calls if calls is None else calls
 
 
 def reserve(prompt: str, limits: Limits) -> int:
@@ -163,7 +174,7 @@ class Broker:
         """None when a usage or its price is unknown: an unknown cost is never zero."""
         if not self.cost_known:
             return None
-        return str(self.input_tokens * self.limits.input_price + self.output_tokens * self.limits.output_price)
+        return str(self.limits.price(self.input_tokens, self.output_tokens))
 
 
 def exchange(source: IO[bytes], sink: IO[bytes], broker: Broker, case: str) -> Any:
@@ -286,8 +297,7 @@ def _attempt(folder: Path, attempt: Attempt, code: Path, case: str, model: Model
     start_attempt(folder, attempt, datetime.now(UTC).isoformat())
     log_event("attempt_started", attempt=attempt.id)
     begin = time.monotonic()
-    calls = METHOD_CALLS[attempt.method]
-    broker = Broker(model, limits, limits.calls if calls is None else calls, begin + limits.seconds)
+    broker = Broker(model, limits, allowed_calls(attempt.method, limits), begin + limits.seconds)
     outcome, output, end = _run(code, case, broker)
     seconds = round(end - begin, 3)
     record = {
@@ -373,8 +383,7 @@ def conforms(batch: Mapping[str, Any], row: Row) -> bool:
     if record is None or record["cost"] is None:
         return False
     limits = read_limits(batch)
-    calls = METHOD_CALLS[attempt.method]
-    if record["calls"] > (limits.calls if calls is None else calls) or record["seconds"] > limits.seconds:
+    if record["calls"] > allowed_calls(attempt.method, limits) or record["seconds"] > limits.seconds:
         return False
     sent = received = 0
     for exchange in record["exchanges"]:
@@ -388,4 +397,4 @@ def conforms(batch: Mapping[str, Any], row: Row) -> bool:
             return False
         sent += reply["input_tokens"]
         received += reply["output_tokens"]
-    return Decimal(record["cost"]) == sent * limits.input_price + received * limits.output_price
+    return Decimal(record["cost"]) == limits.price(sent, received)

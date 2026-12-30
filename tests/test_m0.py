@@ -21,10 +21,9 @@ from cvntradeag.attempts import (
     read_corrections,
     start_attempt,
 )
-from cvntradeag.bench import Limits, ModelError, ModelReply, ModelRequest
-from tests.conftest import Laboratory, perfect_answer
+from cvntradeag.bench import Client, ModelError, ModelReply, ModelRequest
+from tests.conftest import KEY, Laboratory, perfect_answer
 
-KEY = json.loads((m0.EXAMPLES / "answers.json").read_text(encoding="utf-8"))["cases"]
 BRIEFS = {path.stem: path.read_text(encoding="utf-8") for path in m0.EXAMPLES.glob("example-*.json")}
 CASE = "example-1"
 GOOD = perfect_answer(KEY[CASE])
@@ -61,11 +60,10 @@ def write_batch(folder: Path, *records: dict[str, Any] | None, method: str = "ag
     """One attempt per record; None: started and never ended."""
     folder.mkdir(exist_ok=True)
     attempts = [Attempt(CASE, method, number) for number in range(1, len(records) + 1)]
-    limits: Limits = m0.limits()
     conditions = {
         "briefs": BRIEFS,
         "model": {"name": m0.MODEL, "parameters": {}},
-        "limits": {name: str(value) for name, value in asdict(limits).items()},
+        "limits": {name: str(value) for name, value in asdict(m0.limits()).items()},
     }
     create_batch(folder, attempts, conditions)
     for attempt, end in zip(attempts, records, strict=True):
@@ -216,7 +214,7 @@ def test_a_launch_is_refused_before_any_container(
 # --- Measurement ---
 
 
-def billing(count: Callable[[str], int]) -> Callable[[ModelRequest], ModelReply]:
+def billing(count: Callable[[str], int]) -> Client:
     return lambda request: ModelReply(m0.MODEL, "", count(request.prompt), 1)
 
 
@@ -246,7 +244,7 @@ def test_measurement(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         (lambda request: ModelReply("another", "", 1, 1), "measurement_failed", False),
     ],
 )
-def test_a_measurement_that_fails_counts(tmp_path: Path, call: m0.Client, code: str, known: bool) -> None:
+def test_a_measurement_that_fails_counts(tmp_path: Path, call: Client, code: str, known: bool) -> None:
     assert refusal(lambda: m0.measure(tmp_path, m0.EXAMPLES, call)) == code
     spent = m0.read_spent(tmp_path)
     assert spent.imputed == (0 if known else m0.MEASUREMENT_COST) and (spent.known > 0) == known

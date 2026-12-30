@@ -75,7 +75,7 @@ def _matches(issue: Mapping[str, Any], expected: Mapping[str, Any]) -> bool:
     return set(issue["statements"]) in accepted and set(issue["missing"]) == set(expected["missing"])
 
 
-def _is_right(hypothesis: Mapping[str, Any], expected: Mapping[str, Any]) -> bool:
+def _fields_match(hypothesis: Mapping[str, Any], expected: Mapping[str, Any]) -> bool:
     effect = _decimal(hypothesis["expected_effect"]["value"]) - _decimal(expected["expected_effect"])
     return (
         _name(hypothesis["benchmark"]["value"]) == _name(expected["benchmark"])
@@ -97,4 +97,4 @@ def is_right(answer: Mapping[str, Any], key: Mapping[str, Any]) -> bool:
         found = len(issues) == 1 and _matches(issues[0], key["issue"])
     if key["fields"] is None:
         return found and hypothesis is None
-    return found and hypothesis is not None and _is_right(hypothesis, key["fields"])
+    return found and hypothesis is not None and _fields_match(hypothesis, key["fields"])

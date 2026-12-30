@@ -27,7 +27,7 @@ Each Story that adds an event lists it here, with its fields and the invariant i
 | `text_measured`, `overhead_measured` | Measurement of the input tokens of a call | `text` (its number), `bytes`, `input_tokens`; `overhead`, `cost` | A0013 invariant 8 |
 | `attempt_graded`, `batch_graded` | A batch of synthetic M0 files is scored | `attempt`, `status`, `valid`, `right`; counts, `cost_known`, `cost_imputed` | A0013 invariant 8 |
 | `answer_corrected` | A human correction is recorded | `attempt` | A0002 |
-| `m0_refused` | A command of M0 is refused | `code` | A0007 |
+| `m0_refused` | A command of M0 is refused, or stops | `code` | A0007 |
 | `governance_probe` | `make obs-check`, emitted by the owner's tooling, never by the laboratory | `probe_id`, `result` | A0013 |
 
 ## Never in a log field

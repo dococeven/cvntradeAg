@@ -8,12 +8,11 @@ import http.client  # noqa: TID251 -- the only network import of src/ (plan of C
 import json
 import subprocess
 import sys
-from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 from cvntradeag.attempts import BenchError
-from cvntradeag.bench import ModelError, ModelReply, ModelRequest, is_in_git
+from cvntradeag.bench import Client, ModelError, ModelReply, ModelRequest, is_in_git
 from cvntradeag.log import log_event
 
 HOST = "api.anthropic.com"
@@ -30,7 +29,7 @@ def read_key(path: Path) -> str:
     return key
 
 
-def connect(key: str) -> Callable[[ModelRequest], ModelReply]:
+def connect(key: str) -> Client:
     return lambda request: _call(key, request)
 
 

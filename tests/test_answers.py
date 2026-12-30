@@ -4,7 +4,6 @@ import copy
 import hashlib
 import json
 from collections.abc import Callable
-from pathlib import Path
 from typing import Any
 
 import pytest
@@ -12,12 +11,11 @@ import pytest
 from cvntradeag.agent import main as agent
 from cvntradeag.answers import FIELDS, NUMBER_FIELDS, is_right, is_valid
 from cvntradeag.m0 import AGENT, EXAMPLES
-from tests.conftest import perfect_answer
+from tests.conftest import KEY, perfect_answer
 
-KEY = json.loads((EXAMPLES / "answers.json").read_text(encoding="utf-8"))["cases"]
 SOUND, CORRECTABLE, UNUSABLE = "example-1", "example-4", "example-7"
 CONTRADICTION = "example-5"
-IDS = {f"s{n}" for n in range(1, 13)}
+IDS = {f"s{n}" for n in range(1, 14)}
 Change = Callable[[dict[str, Any]], Any]
 
 
@@ -114,10 +112,9 @@ VALID = [
 @pytest.mark.parametrize(("answers", "valid"), [(INVALID, False), (VALID, True)])
 def test_form(answers: list[Any], valid: bool) -> None:
     """The host does not trust the agent's check, but both agree."""
-    ids = IDS | {"s13"}
     for answer in answers:
-        assert is_valid(answer, ids) == valid, answer
-        assert (agent.list_errors(answer, ids) == []) == valid, answer
+        assert is_valid(answer, IDS) == valid, answer
+        assert (agent.list_errors(answer, IDS) == []) == valid, answer
 
 
 ABSTAIN: tuple[Change, Change] = (put("decision", value="abstain"), put("hypothesis", value=None))
@@ -158,7 +155,7 @@ ISSUE = {"statements": ["s1"], "missing": [], "reason": "r"}
 )
 def test_score(case: str, changes: list[Change], right: bool) -> None:
     answer = changed(case, *changes)
-    assert is_valid(answer, IDS | {"s13"}) and is_right(answer, KEY[case]) == right
+    assert is_valid(answer, IDS) and is_right(answer, KEY[case]) == right
 
 
 def test_a_systematic_answer_does_not_pay() -> None:
@@ -173,7 +170,7 @@ def test_a_systematic_answer_does_not_pay() -> None:
 
 
 def test_fields_are_those_of_the_conventions() -> None:
-    text = (Path(AGENT) / "conventions.md").read_text(encoding="utf-8")
+    text = (AGENT / "conventions.md").read_text(encoding="utf-8")
     shape = json.loads(text.split("```json\n")[1].split("```")[0])
     assert shape["hypothesis"].keys() == FIELDS == set(agent.FIELDS)
     assert {name for name, field in shape["hypothesis"].items() if field["value"] == 0} == set(NUMBER_FIELDS)

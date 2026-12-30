@@ -36,7 +36,7 @@ REPLY = {"model": (str,), "text": (str,), "input_tokens": (int,), "output_tokens
 
 
 class BenchError(Exception):
-    """A refusal before launch. The code is stable and quotes no input (A0008 invariant 3)."""
+    """A refusal, or a command that stops. The code is stable and quotes no input (A0008 invariant 3)."""
 
     def __init__(self, code: str) -> None:
         super().__init__(code)
