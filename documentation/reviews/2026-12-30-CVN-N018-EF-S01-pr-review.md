@@ -491,9 +491,9 @@ Full diff: `git diff --no-ext-diff --no-color --full-index d45244a6f1cb71b6ec043
 
 ## Verdict
 
-**Verdict**: `PASSED | REJECTED | INCONCLUSIVE` · **Date**: YYYY-MM-DD · **Committee session**: `<8 hex>` · **Meeting**: `meeting#<n>`
+**Verdict**: `REJECTED` · **Date**: 2026-12-30 · **Committee session**: `2b5ebf42` · **Meeting**: `meeting#295`
 
-**Blockers**:
+**Blockers**: B1, the stop rule of the agent does not use the form NFC of A6; B2, a successful reply that holds the key would be passed on and recorded; B3, a child process that cannot start leaves the client without a `ModelError`
 
 **Owner decision**:
 

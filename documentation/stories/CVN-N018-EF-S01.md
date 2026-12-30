@@ -48,6 +48,6 @@ Yes: a committee `pr_review` is required at PR time (G5).
 | Development run | 2026-12-30, commit `ed5f3a6`: 8 assigned, 8 completed, 8 valid, 8 right; 0.45 USD |
 | Final run | 2026-12-30, commit `fc2d29c`, launched once: 24 assigned, 24 completed, 24 valid, 24 right; 1.38 USD. In all 24, the verification confirmed the first draft: on these examples the loop corrected nothing |
 | Cost | 1.89 USD known, and 0.20 USD held for the stopped measurement, for a budget of 40. The owner compared the cost with the provider's console before the final run |
-| PR | |
-| PR review | |
+| PR | #17 |
+| PR review | revision 1: session `2b5ebf42` · `meeting#295` · `REJECTED` |
 | Merged | |
