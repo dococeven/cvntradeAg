@@ -169,6 +169,7 @@ UNUSABLE_KEYS: list[tuple[str, Change]] = [
     (SOUND, drop("class")),
     (SOUND, drop("issue")),
     (SOUND, put("class", value="correctable")),
+    (CORRECTABLE, put("class", value="unusable")),
     (UNUSABLE, put("issue", value=None)),  # nothing left: neither an answer nor a defect
     (SOUND, put("fields", value={})),
     (SOUND, drop("fields", "costs")),

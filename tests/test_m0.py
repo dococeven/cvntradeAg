@@ -54,10 +54,10 @@ def record(*exchanges: Any, **changes: Any) -> dict[str, Any]:
     }
 
 
-def write_batch(folder: Path, *records: dict[str, Any] | None, method: str = "agent") -> None:
+def write_batch(folder: Path, *records: dict[str, Any] | None, method: str = "agent", case: str = CASE) -> None:
     """One attempt per record; None: started and never ended."""
     folder.mkdir(exist_ok=True)
-    attempts = [Attempt(CASE, method, number) for number in range(1, len(records) + 1)]
+    attempts = [Attempt(case, method, number) for number in range(1, len(records) + 1)]
     conditions = {
         "briefs": BRIEFS,
         "model": {"name": m0.MODEL, "parameters": {}},
@@ -124,6 +124,32 @@ def test_an_invalid_answer_is_completed_and_scores_nothing(tmp_path: Path) -> No
         record(*TWO, output={}),
     )
     assert grades(tmp_path) == [("completed", False, False)] * 3
+
+
+ISSUE = {"statements": ["s1"], "missing": [], "reason": "r"}
+FIXED = perfect_answer(KEY["example-4"])  # a correctable brief
+REFUSAL: dict[str, Any] = {"decision": "abstain", "issues": [], "hypothesis": None}
+
+
+@pytest.mark.parametrize(
+    ("case", "draft", "answer", "flags"),
+    [
+        # right, detected, extra, abstained, first draft right
+        ("example-4", FIXED, FIXED, (True, True, False, False, True)),
+        ("example-4", REFUSAL, FIXED, (True, True, False, False, False)),
+        ("example-4", FIXED, FIXED | {"issues": [*FIXED["issues"], ISSUE]}, (False, True, True, False, True)),
+        ("example-4", FIXED, REFUSAL | {"issues": FIXED["issues"]}, (False, True, False, True, True)),
+        ("example-4", FIXED, REFUSAL | {"admission": 1}, (False, False, False, False, True)),
+        (CASE, ANSWER, ANSWER | {"issues": [ISSUE]}, (False, False, True, False, True)),
+    ],
+)
+def test_what_a_grade_holds(tmp_path: Path, case: str, draft: Any, answer: Any, flags: tuple[bool, ...]) -> None:
+    """The draft is read as the agent reads it: here, with a sentence around it."""
+    first = exchange(text=f"Here it is: {as_text(draft)}")
+    write_batch(tmp_path, record(first, exchange(), output=as_text(answer)), case=case)
+    batch = json.loads((tmp_path / "batch.json").read_text(encoding="utf-8"))
+    (one,) = rates.grade(batch, read_batch(tmp_path), KEY)
+    assert (one.right, one.detected, one.extra, one.abstained, one.draft_right) == flags
 
 
 @pytest.mark.parametrize(
