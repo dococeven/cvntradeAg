@@ -342,9 +342,9 @@ Diff since revision 1: `git diff --no-ext-diff --no-color --full-index 5f5eeb1b5
 
 ## Verdict
 
-**Verdict**: `PASSED | REJECTED | INCONCLUSIVE` · **Date**: YYYY-MM-DD · **Committee session**: `<8 hex>` · **Meeting**: `meeting#<n>`
+**Verdict**: `PASSED` · **Date**: 2026-12-30 · **Committee session**: `b4b2d4d6` · **Meeting**: `meeting#301`
 
-**Blockers**:
+**Blockers**: none
 
 **Owner decision**:
 
