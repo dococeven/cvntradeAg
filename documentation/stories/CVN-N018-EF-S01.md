@@ -31,6 +31,7 @@ Copied from `documentation/process/CLAUDE_CODE_SESSIONS.md`:
 - [ ] Synthetic and hidden files only: no market data, no registry, no economic trial (Need, section 6).
 - [ ] First hidden batch, answers and correction grid prepared independently of the agent and frozen before `CVN-N018-EF-S01` starts, their SHA-256 recorded in its plan dossier. `EF-S01` uses visible examples only. Hidden files and answers stay outside the repository and out of reach of the three methods.
 - [ ] Every attempt recorded before launch and kept in the denominator, with its trace and cost; failures score zero; no positive conclusion if a needed trace or cost is irrecoverable; no telemetry export (A0013 invariant 8).
+- [ ] The scoring compares each `completed` attempt with the conditions of `batch.json` before it counts: model, call right of the method, input reservation and ceilings, cost at the prices of the batch. The reader of `CVN-N018-EA-S02` checks a trace against itself and its assignment only.
 
 ## Sensitive paths expected
 
@@ -42,7 +43,7 @@ Yes: a committee `pr_review` is required at PR time (G5).
 |---|---|
 | Branch | `feat/cvn-n018-ef-s01-refutable-hypothesis` |
 | Plan dossier | `documentation/reviews/2026-12-30-CVN-N018-EF-S01-refutable-hypothesis-plan.md` |
-| Plan review | pending |
+| Plan review | revision 2: session `47e40c22` · `meeting#292` · `REJECTED` |
 | PR | |
 | PR review | |
 | Merged | |

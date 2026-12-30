@@ -1,12 +1,12 @@
 # Plan — `CVN-N018-EF-S01` — A refutable hypothesis from a brief
 
-**Story**: `CVN-N018-EF-S01` (Epic F — Research agents, Story F1) · **wp**: `wp#309` · **Issue**: #11 · **Date**: 2026-12-30 · **Revision**: 2
+**Story**: `CVN-N018-EF-S01` (Epic F — Research agents, Story F1) · **wp**: `wp#309` · **Issue**: #11 · **Date**: 2026-12-30 · **Revision**: 3
 
 > Self-contained and public: nothing that may not be sent to an external model provider (A0012 invariant 4). Examples use `example.invalid`. Every departure is marked **[DEPARTURE Dn]** and listed in §10.
 >
-> **History.** Revision 1: first version, without a recorded review. Revision 2 (same day): records the owner's decisions (§9, §10) and the model of the blind reader (§3.6); the approach is unchanged.
+> **History.** Revision 1: first version, without a recorded review. Revision 2 (same day): records the owner's decisions (§9, §10) and the model of the blind reader (§3.6); the approach is unchanged; `REJECTED` (session `47e40c22`, `meeting#292`). Revision 3 (same day): answers its four blockers and its recommendations; findings and treatment in §12.
 >
-> **Size.** About 5,600 estimated tokens for a budget of 5,000: the Story brings the first real model calls, a key and a budget, and records the freeze of the hidden batch.
+> **Size.** About 7,500 estimated tokens for a budget of 5,000: the plan stays complete and adds §12; the Story brings the first real model calls, a key and a budget, and records the freeze of the hidden batch.
 
 ## 1. Goal and scope
 
@@ -38,6 +38,7 @@
 - [ ] O7. First hidden batch, answers and grid prepared independently and frozen before this Story starts; their SHA-256 recorded here; visible examples only (§3.6).
 - [ ] O8. Every attempt recorded before launch and kept, failures included; no telemetry export (A0013 invariant 8).
 - [ ] O9. From the review of `CVN-N018-EA-S02`: the size of the whole request and the time left are checked with the real client (§3.4, §3.5).
+- [ ] O10. The score compares each `completed` attempt with the conditions of `batch.json` before it counts: model, calls, reservation, ceilings, cost at the prices of the batch (§3.7).
 
 ## 2. Verified facts
 
@@ -49,9 +50,13 @@
 5. [Token counting](https://platform.claude.com/docs/en/build-with-claude/token-counting) is free but is an estimate, and may include tokens that are not billed. The overhead is therefore measured on real calls.
 6. [Errors](https://platform.claude.com/docs/en/api/errors#long-requests): requests without streaming are discouraged above 10 minutes.
 7. With Python 3.14.11 and `http.client` only, a POST to the Messages endpoint with an invalid key returns a JSON error with status 401 in 0.13 s. No library is needed.
+8. A call made in a child process with `subprocess.run(…, timeout=2)` ends after 2.0 s, headers or body arriving one byte every 0.1 s. The same body, read in the process with a socket timeout of 1 s, is still being read after 4 s. Observed with Python 3.14.11 and a local server.
+9. A [workspace](https://platform.claude.com/docs/en/manage-claude/workspaces) can have a monthly spend limit and a key limited to it. Beyond the limit, [requests are refused](https://platform.claude.com/docs/en/api/rate-limits) with status 400. The documentation does not say how quickly the limit takes effect.
+10. `claude-opus-5-6` requires a [30-day retention](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#model-specific-data-retention-requirements) of prompts and replies.
 
 **Assumed (not re-verified):**
 - The response names the model exactly as the request does. The bench refuses any other name, so the first call of §3.5 settles it.
+- One token is at least one byte. The provider does not publish its tokenizer, so this is a well-founded estimate, not a guarantee (§3.5).
 - The typical cost per attempt in §3.7, an estimate from text lengths.
 
 **Could not verify:**
@@ -96,7 +101,7 @@ draft ──► form check ──► verification ──► same decision, issue
 - **Draft**: conventions, instructions and brief give a first answer in JSON.
 - **Form check**: in code, section A5 of the conventions only. No rule of the domain is coded, because C against B must measure the loop, not hidden knowledge.
 - **Verification**: a new prompt with the brief and the draft asks to look for each ground of defect, recompute the net effect and check every source, then to return the complete final answer.
-- **Stop**: two successive valid answers that agree on the graded parts, or four calls, or a refusal of the bench. The result is the last valid answer; without one, the last text, which scores 0 as invalid.
+- **Stop**: two successive valid answers that agree on the graded parts, or four calls, or a refusal of the bench. The result is the last valid answer; without one, the last text, which scores 0 as invalid. This choice exists only while the attempt is running normally: after a model error or a timeout, the bench ends the attempt without a result, and an earlier valid draft is worth nothing (§3.7).
 - Each call is self-contained, so no hidden conversation state exists; prompts and replies are all in the attempt record.
 
 **[DEPARTURE D1]** The Need and the Epic describe agents as skills of a coding agent. As the owner accepted for M0 in `CVN-N018-EA-S02`, C is a loop driven by the bench. Its instructions are a committed Markdown file, written so that a later skill can reuse it. No skill is added to `.claude/skills/`, since nothing would use it in M0.
@@ -111,7 +116,7 @@ draft ──► form check ──► verification ──► same decision, issue
 | Network ban | One `noqa` on the single `import http.client` line, instead of an exemption of the file. A test asserts that it is the only one in `src/` |
 | Key | Read once from a file named on the command line. Refused if the file lies in a git tree or is readable by others (`key_file_not_private`). It is held by the client only: no field of a request, record or log can carry it. `src/` still reads no environment variable |
 | Request | Model, prompt, `max_tokens`, effort, `inference_geo: global` (fact 4). No `tools`, system prompt, cache, fallback model or output schema |
-| Time | The whole call, reading included, is bounded by `ModelRequest.timeout`: the time left is set again before each read |
+| Time | The call runs in a child process, killed when `ModelRequest.timeout` expires. Name lookup, connection, TLS, sending and slow reading are all inside this limit (fact 8). The child receives the key and the request on its standard input, never in its arguments or environment |
 | Failure | Connection error, timeout, status other than 200, unreadable answer or a content block that is neither text nor thinking: `ModelError`, without the provider's text |
 | Retry | None: a hidden second call would escape the ceilings and the record |
 | Usage | A missing count, or any cached token, gives `None`: the price of the batch would not apply |
@@ -123,9 +128,12 @@ A schema imposed by the provider would guarantee the form. It is not used: it ad
 
 `make m0 ARGS="measure …"` sends 12 short texts chosen to be hard on the bound: one character, digits, punctuation, spaces, JSON, accents, non-Latin scripts, emoji, random characters, and the longest prompt that the agent can build on a visible example. For each it stores the bytes sent, the input tokens billed and the model named.
 
-- **Bound**: billed input ≤ bytes of the prompt + overhead, for every text. The overhead is the billed input of the one-character text, plus a margin of 10 tokens.
-- The overhead covers what the request adds around the prompt, so the whole request is bounded, not only the prompt (O9).
+- **Check**: billed input ≤ bytes of the prompt + overhead, for every text. The overhead is the billed input of the one-character text, plus a margin of 10 tokens. It covers what the request adds around the prompt, so the whole request is estimated, not only the prompt (O9).
 - The value is committed as a constant with its date. `run` refuses to start without it (`overhead_not_measured`).
+
+**What this proves.** Twelve texts can refute the bound, not prove it for every later prompt. The input reservation is therefore a **conservative estimate**: ordinary text has several bytes per token. Two limits do not depend on it: `max_tokens`, enforced by the provider on the output, and the spend limit of §3.7.
+
+**If a call still exceeds its reservation**, the bench books the real usage, ends the attempt as `usage_over_reservation`, a failure, and stops the batch. The attempts left are `not_started` and stay in the denominator. The cost remains visible, and no other batch starts before a revised plan.
 
 These calls are not attempts. Their output is limited to 16 tokens each; their total cost is below 0.10 USD.
 
@@ -145,7 +153,9 @@ These calls are not attempts. Their output is limited to 16 tokens each; their t
 - **Script checks**: format, perfect answers, balance and shortcuts were recomputed on the frozen files, without a finding. Three properties are declared by the preparer only: the wrong value of a corrected effect, the decoys and the distance between statements.
 - **What the author of this plan knows**: these hashes and counts, never a case, an answer, the split or a type of defect.
 
-**[DEPARTURE D2]** The validated instructions asked for a separate device or a closed encrypted volume. The owner chose a simpler rule: the batch lies in a folder that the settings of this repository deny to the developing assistant. This is a rule of access, not a technical barrier. The preparer's tool also ran on the same machine and may keep a local history; the assistant does not open it. If a leak is suspected, the batch is replaced.
+**[DEPARTURE D2]** The validated instructions asked for a separate device or a closed encrypted volume. The owner chose a simpler rule: the batch lies in a folder that the settings of this repository deny to the developing assistant. This is a rule of access, not a technical barrier. The preparer's tool also ran on the same machine and may keep a local history; the assistant does not open it. If a leak is suspected, the batch is replaced; attempts already made on it are kept.
+
+**Custody.** Statement submitted to the owner (§9, Q4): from the freeze to this date, the batch was in the denied folder, the owner alone gave access to the preparer and the reader, and the owner knows of no other access. This is a procedural guarantee, not a technical proof that no access took place. `CVN-N018-EF-S02` checks the hashes before the first use of the batch.
 
 **Visible examples**: eight briefs written for this Story from the public conventions: three sound, three correctable, two unusable. They cover the three grounds of defect. They live in `tests/examples/` with their answers, outside the agent's folder, so no container receives an answer.
 
@@ -160,13 +170,28 @@ These calls are not attempts. Their output is limited to 16 tokens each; their t
 | Output tokens | 32,000 in total, 8,000 per call, thinking included |
 | Input tokens | 40,000 |
 | Time | 600 s |
-| Cost that follows | 0.80 USD at most; about 0.25 USD expected |
+| Cost that follows | 0.80 USD, estimated maximum (§3.5); about 0.25 USD expected |
 
-- **Before a batch**, `run` computes its worst case, attempts × 0.80 USD, and refuses to start above the amount given on the command line (`budget_exceeded`).
-- **For the Story: 40 USD.** This pays the measurement, about three development runs (8 examples × 1 repetition, 6.40 USD at worst each) and one final run (8 × 3 repetitions, 19.20 USD at worst). A dedicated workspace with a spend limit at the provider is the second barrier.
-- Every run stays in its own private folder. The PR reports all of them, the final one apart, as aggregates.
+**Status first, then the answer.** For each assigned attempt, in this order:
 
-**Success is measured, not required.** The success rate on visible examples only shows that the agent works: it was tuned on them. The Story requires that at least 22 of the 24 final attempts end with a valid answer. Below that, work stops and the results go to the owner.
+1. The outcome is not `completed` (model error, timeout, lost trace, interruption, not started, usage over the reservation): score 0, not valid, kept in the denominator. No earlier answer is looked up.
+2. The trace does not respect `batch.json` (model, calls allowed to the method, reservation of each call, ceilings, cost recomputed at the prices of the batch): same treatment, `trace_not_conforming`.
+3. Otherwise the output is checked and scored with A5 and A6.
+
+A call refused by the bench at a ceiling is a normal end if the agent then gives its result: the attempt is `completed`. An unknown cost is reported as unknown and forbids any positive conclusion (A0013 invariant 8).
+
+**Budget of the Story: 40 USD, cumulative.** All batches and measurements of the Story lie under one private folder. Before each launch, the command reads their records:
+
+`spent + maximum of this launch + 19.20 USD kept for the final run ≤ 40 USD`, otherwise `budget_exceeded`.
+
+- `spent` adds the known costs. An attempt that started and whose cost is unknown counts for its maximum of 0.80 USD; so does a measurement without a result, for 0.10 USD.
+- The final run uses the 19.20 USD kept for it: 8 examples × 3 repetitions. A development run is 8 × 1, 6.40 USD at most. Three of them always fit; others only if the real costs leave room.
+- One launch at a time. The records remain the only source; no ledger file is added.
+- **Independent limit**: a dedicated workspace and key, with a monthly spend limit of 40 USD set by the owner (fact 9). Its delay is undocumented and it starts again each month, so it backs up the calculation and does not replace it. Before the final run, the owner compares `spent` with the provider's console.
+
+Every run stays in its own private folder. The PR reports all of them, the final one apart, as aggregates: validity, correctness, failures and cost separately.
+
+**Success is measured, not required.** The success rate on visible examples only shows that the agent works: it was tuned on them. The Story requires that at least 22 of the 24 final attempts are `completed`, conforming and valid. Below that, work stops and the results go to the owner.
 
 ### 3.8 Brief, first output and human corrections
 
@@ -175,10 +200,10 @@ All files are in the private folder of the batch, created exclusively and flushe
 | Element | Where |
 |---|---|
 | Brief | Its text is added to `batch.json`, next to its SHA-256, before any launch |
-| First output | The `.end.json` file of the attempt, never rewritten |
+| First output | The final result of the automatic attempt, before any human correction, in its `.end.json` file, never rewritten. The drafts inside the loop are in the same file, as exchanges |
 | Correction *n* | `<attempt>.correction-<n>.json`: the complete corrected answer, the reason, the date, and the SHA-256 of the version it corrects |
 
-`make m0 ARGS="correct …"` writes the next correction from a file that the operator prepared. It refuses an invalid answer, an empty reason and an attempt without a valid first output. The chain of hashes shows any later change of an earlier version. The score reads the first output only, so a human correction never improves a measured result. `policy.toml` gains the pattern of these files, so that they cannot be committed.
+`make m0 ARGS="correct …"` writes the next correction from a file that the operator prepared. It refuses an invalid answer, an empty reason and an attempt without a valid first output. The chain of hashes shows a change of one version; it does not prove that nobody rewrote the whole chain. The score reads the first output only, so a human correction never improves a measured result. `policy.toml` gains the pattern of these files, so that they cannot be committed.
 
 ### 3.9 File list
 
@@ -188,7 +213,7 @@ All files are in the private folder of the batch, created exclusively and flushe
 | `src/cvntradeag/answers.py` | Check and score of an answer |
 | `src/cvntradeag/client.py` | §3.4 |
 | `src/cvntradeag/m0.py` | Commands `measure`, `run`, `correct`; model, ceilings and prices as constants |
-| `src/cvntradeag/bench.py`, `attempts.py` | Brief text in `batch.json`; corrections |
+| `src/cvntradeag/bench.py`, `attempts.py` | Brief text in `batch.json`; stop after a usage over the reservation; corrections |
 | `tests/examples/` | Eight briefs and their answers |
 | `tests/test_agent.py`, `test_answers.py`, `test_client.py`, `test_m0.py`, and changes to existing tests | §7 |
 | `.github/guardrails/policy.toml`, `scripts/tests/test_hygiene.py` | Pattern of the correction files |
@@ -210,11 +235,12 @@ None. The provider's library would add a runtime dependency and its own dependen
 |---|---|---|
 | R1 | The hidden batch may be too easy: a reader solved it entirely. B and C could then both succeed and not be separated | `CVN-N018-EF-S02` reports it; the second batch, for the comparison, can be harder. The first one is not changed |
 | R2 | The agent is tuned to its eight examples | They are few, public and never used as evidence; the hidden batch measures |
-| R3 | A rate limit or an outage ends an attempt with an unknown cost, and A0013 invariant 8 then forbids a positive conclusion | Sequential calls. No retry in this Story. The rate of such failures is reported, so that `CVN-N018-EF-S02` can plan for it |
+| R3 | A rate limit or an outage ends an attempt with an unknown cost, and A0013 invariant 8 then forbids a positive conclusion | Sequential calls. No retry in this Story. It counts for its maximum in the budget. The rate of such failures is reported, so that `CVN-N018-EF-S02` can plan for it |
 | R4 | The key leaks | Rules of §3.4, sentinel test, spend limit, a dedicated key that can be revoked |
-| R5 | The provider keeps the prompts, up to 30 days for this model | Synthetic content only |
+| R5 | The provider keeps the prompts, for 30 days (fact 10) | Synthetic content only |
 | R6 | The model changes behind its name | The returned name is checked; dates are recorded; a comparison runs its methods in the same batch |
-| R7 | A call outlives its attempt | The call has its own deadline (§3.4); the bench records the attempt as `timeout` |
+| R7 | A call is cut at its deadline but still billed | The attempt fails, its cost is unknown and counts for its maximum (§3.7) |
+| R8 | The input estimate is wrong and a call costs more than reserved | Booked, failure, batch stopped; calls are sequential, so one call at most is concerned; independent limit at the provider |
 
 **Rollback.** Revert the squash commit and revoke the key: nothing is deployed.
 
@@ -225,18 +251,19 @@ No test calls a model, reads market data or needs a real key.
 1. **Answers**: each rule of A5 has one invalid answer; each row of the A6 table has one success and one failure; bounds of the tolerance of 0.05, included and just above; "always abstain" scores 0 on every sound and correctable example, "always propose" without an issue scores 0 on every defective one. The key of every visible example scores 1.
 2. **Agent**, with scripted replies: agreement stops it at two calls; a disagreement leads to a third; an invalid draft is repaired; four calls at most; a refusal of the bench returns the last valid answer; an added admission key is invalid. One end-to-end run in the real container with a stub model.
 3. **Agent's folder**: `conventions.md` has the hash of §3.6; the folder holds no example and no answer.
-4. **Client**, against a local stub server: nominal answer; each failure of §3.4 gives `ModelError`; a slow body stops at the deadline; missing or cached usage gives `None`; the request holds exactly the fields of §3.4, and no `tools`.
+4. **Client**, against a local stub server: nominal answer; each failure of §3.4 gives `ModelError`; a silent server, headers and a body sent byte by byte beyond the deadline, all stop at the deadline and leave no child process; missing or cached usage gives `None`; the request holds exactly the fields of §3.4, and no `tools`.
 5. **Key**: a sentinel key appears in no log, record, container command or error, on success and on each failure; a key file in a git tree or readable by others is refused.
-6. **Commands**: `run` refuses without a measured overhead and above the budget, before any container starts; `measure` fails when one text breaks the bound.
-7. **Preservation**: brief, first output and two corrections are read back and linked; a second write, an empty reason and an invalid correction are refused; the score is the same before and after a correction; a changed version is detected.
-8. **Hygiene**: a committed correction file is refused.
-9. **One-shot proofs, in the PR**: the measurement; the final run in aggregates; the total cost, compared with the provider's console by the owner.
+6. **Status before answer**: a valid draft followed by a model error, and one followed by a timeout, score 0, do not count as valid and stay in the denominator; so does each trace that is coherent in itself but breaks one condition of `batch.json` (model, number of calls, reservation, ceiling, cost). Positive control: a refusal at a ceiling followed by a valid result counts.
+7. **Budget and commands**: a series of launches is refused at the first one that would pass 40 USD, and accepted exactly at 40; an unknown cost counts for its maximum; the amount kept for the final run is protected; all before any container starts. `run` refuses without a measured overhead; `measure` fails when one text breaks the bound; a usage over the reservation stops the batch and keeps the cost.
+8. **Preservation**: brief, first output and two corrections are read back and linked; a second write, an empty reason and an invalid correction are refused; the score is the same before and after a correction; a changed version is detected.
+9. **Hygiene**: a committed correction file is refused.
+10. **One-shot proofs, in the PR**: the measurement; the text of A5 and A6 with the tests of their bounds; the final run in aggregates; the total cost, compared with the provider's console by the owner.
 
 ## 8. Success criteria
 
-- O1 to O9 each have a named test or proof in the PR.
-- The bound holds on the 12 texts and the overhead is committed.
-- At least 22 of the 24 final attempts end with a valid answer, and the total cost stays within the budget.
+- O1 to O10 each have a named test or proof in the PR.
+- The check holds on the 12 texts and the overhead is committed.
+- At least 22 of the 24 final attempts are `completed`, conforming and valid, and `spent` stays within 40 USD.
 - `guardrails`, `repo-hygiene` and `qa` pass; `src/` has no runtime dependency.
 
 **Sensitive paths**: yes. The PR needs a committee `pr_review` and the `committee_review` evidence block (G5).
@@ -248,21 +275,40 @@ No test calls a model, reads market data or needs a real key.
 | Q1 | Which model for methods B and C? | `claude-opus-5-6` accepted; it neither wrote nor solved the hidden cases. Effort `medium` is this plan's choice |
 | Q2 | Accept a ceiling of 40 USD for this Story? | Accepted. The key is needed at step 3 only; the dedicated workspace and its spend limit are set before that step |
 | Q3 | Accept D1 for this Story, and D2? | Both accepted |
+| Q4 | Confirm the custody statement of §3.6? | Awaiting the owner |
+| Q5 | Accept that the 40 USD are controlled by a conservative estimate, backed by a separate spend limit at the provider, and not by a mathematical guarantee? | Awaiting the owner |
 
 ## 10. Departures
 
 | # | Departure | Where |
 |---|---|---|
-| D1 | For M0 only, the agent is a loop driven by the bench, not a skill of a coding agent. C against B measures what the loop adds; it shows neither the autonomy of a coding-agent session nor K5. Accepted by the owner on 2026-12-29 for M0, and on 2026-12-30 for this Story | §3.3 |
+| D1 | For M0 only, the agent is a loop driven by the bench, not a skill of a coding agent. C against B measures the whole loop: verification, repair, successive answers and stop rule; it shows neither the autonomy of a coding-agent session nor K5. Accepted by the owner on 2026-12-29 for M0, and on 2026-12-30 for this Story | §3.3 |
 | D2 | The hidden batch is protected by a denied folder, not by a separate device or a closed encrypted volume. Accepted by the owner on 2026-12-30 | §3.6 |
 
 ## 11. Question for the committee
 
-1. Do §3.6 and D2 give enough evidence that the batch was frozen beforehand and is unknown to the developer of the agent?
-2. Does the loop of §3.3 leave C against B interpretable as the effect of verification alone?
-3. Are the key, the destination and the cost under control (§3.4, §3.5, §3.7)?
-4. Do the brief, the first output and the corrections stay distinguishable and out of the score (§3.8)?
+Does revision 3 resolve B1 to B4 of session `47e40c22` (§12), without a new blocker? In particular:
+
+1. Does the child process give an absolute deadline to the whole call (§3.4, fact 8)?
+2. Are the estimate, its limits and the treatment of an excess clear, with an independent limit accepted by the owner (§3.5, §3.7, Q5)?
+3. Does the check before each launch control the cumulative 40 USD, unknown costs included (§3.7)?
+4. Does the order "status, conformity, answer" prevent a failed attempt from scoring (§3.7)?
 5. May the plan be implemented?
+
+## 12. Previous session: findings and treatment
+
+**Committee session `47e40c22`** (`meeting#292`, manual, 2026-12-30, revision 2): `REJECTED`. Digest of the dossier reviewed: `1314b6d0593b0b01dc66f75ac30ad90dbbd2a642d5af385e23bace181e3779ba`. Accepted: the architecture, D1, D2, no dependency, the separation of brief, first output and corrections.
+
+| Finding | Treatment |
+|---|---|
+| B1: no absolute deadline for a call | The call runs in a child process killed at the deadline; observed on slow headers and a slow body (§3.4, fact 8, §7 item 4) |
+| B2: the bound is not a guarantee | Named an estimate; its two independent limits, and the treatment of an excess, are stated; the owner decides on Q5 (§3.5, R8) |
+| B3: the 40 USD are not controlled across launches | Checked before each launch from the existing records, unknown costs at their maximum, final run protected (§3.7, §7 item 7) |
+| B4: a failed attempt could score through an earlier valid answer | Status, then conformity to `batch.json`, then answer (§3.7, §7 item 6) |
+| Outside the verdict: obligation of `CVN-N018-EA-S02` on `batch.json` | Added as O10, with one negative test per condition |
+| Comparison of B and C | Carried to `CVN-N018-EG-S01`: same information and instructions, the same total ceilings, so that B may use the 32,000 output tokens in its one call; real usage reported; the case is the unit; the conclusion bears on the whole loop |
+| Custody of the hidden batch | Statement and hash check (§3.6, Q4) |
+| Chain of corrections; A5/A6 in the PR review; separate indicators; retention | §3.8; §7 item 10; §3.7; fact 10 |
 
 ---
 
