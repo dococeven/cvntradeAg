@@ -17,6 +17,7 @@ import threading
 import time
 import uuid
 from collections.abc import Callable, Mapping
+from contextlib import suppress
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -24,7 +25,16 @@ from itertools import product
 from pathlib import Path
 from typing import IO, Any
 
-from cvntradeag.attempts import COMPLETED, Attempt, BenchError, Row, create_batch, end_attempt, start_attempt
+from cvntradeag.attempts import (
+    COMPLETED,
+    Attempt,
+    BenchError,
+    Row,
+    create_batch,
+    end_attempt,
+    is_booked,
+    start_attempt,
+)
 from cvntradeag.log import log_event
 
 IMAGE = "python:3.14.11-slim-trixie@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0"
@@ -288,6 +298,8 @@ def _run(code: Path, case: str, broker: Broker) -> tuple[str, Any, float]:
             end = time.monotonic()
             timer.cancel()
             kill()
+            with suppress(BrokenPipeError):  # a reply that the method did not live to read is still in the buffer
+                process.stdin.close()
     # An excess of usage keeps its name, even late: it must stop the batch.
     if outcome != OVER_RESERVATION and (expired.is_set() or end >= broker.deadline):
         return "timeout", None, end
@@ -386,18 +398,23 @@ def read_limits(batch: Mapping[str, Any]) -> Limits:
 
 
 def conforms(batch: Mapping[str, Any], row: Row) -> bool:
-    """A completed trace respects the conditions of its batch. `read_batch` checked it against itself only."""
+    """A trace, whatever its outcome, respects the conditions of its batch, and its totals are those of its calls.
+
+    The duration of a timeout may pass the limit: the bench stops an attempt just after its deadline.
+    """
     record, attempt = row.record, row.attempt
     if record is None or record["cost"] is None:
         return False
     limits = read_limits(batch)
-    if record["calls"] > allowed_calls(attempt.method, limits) or record["seconds"] > limits.seconds:
+    late = record["seconds"] > limits.seconds and row.outcome != "timeout"
+    if late or record["calls"] > allowed_calls(attempt.method, limits):
         return False
     sent = received = 0
     for exchange in record["exchanges"]:
         reply, reserved = exchange["reply"], reserve(exchange["prompt"], limits)
         if (
-            reply["model"] != batch["model"]["name"]
+            not is_booked(exchange)
+            or reply["model"] != batch["model"]["name"]
             or reply["input_tokens"] > reserved
             or sent + reserved > limits.input_tokens
             or received + exchange["max_output_tokens"] > limits.output_tokens
@@ -405,4 +422,5 @@ def conforms(batch: Mapping[str, Any], row: Row) -> bool:
             return False
         sent += reply["input_tokens"]
         received += reply["output_tokens"]
-    return Decimal(record["cost"]) == limits.price(sent, received)
+    totals = (record["input_tokens"], record["output_tokens"], Decimal(record["cost"]))
+    return totals == (sent, received, limits.price(sent, received))

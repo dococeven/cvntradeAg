@@ -37,11 +37,15 @@ class Grade:
 
 
 def _grade_row(batch: Mapping[str, Any], row: Row, entry: Mapping[str, Any]) -> Grade:
-    """Status, then conformity, then answer: a failed attempt has none, whatever it wrote before."""
-    if row.outcome != COMPLETED or row.record is None:
+    """Conformity, then status, then answer: a failed attempt has none, whatever it wrote before."""
+    failed = row.outcome != COMPLETED
+    # Such a failure makes the result unusable under its own name.
+    if row.record is None or (failed and (row.record["cost"] is None or row.outcome == OVER_RESERVATION)):
         return Grade(row, entry["class"], row.outcome)
     if not conforms(batch, row):
         return Grade(row, entry["class"], NOT_CONFORMING)
+    if failed:
+        return Grade(row, entry["class"], row.outcome)
     ids = statement_ids(batch["briefs"][row.attempt.case])
 
     def scores(answer: Any) -> bool:

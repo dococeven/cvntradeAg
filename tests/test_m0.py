@@ -7,6 +7,7 @@ import shutil
 from collections.abc import Callable
 from dataclasses import asdict
 from decimal import Decimal
+from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
@@ -114,6 +115,67 @@ def test_a_trace_that_breaks_its_batch_scores_nothing(tmp_path: Path, end: dict[
     write_batch(tmp_path, end, method=method)
     assert [row.outcome for row in read_batch(tmp_path)] == ["completed"]  # coherent in itself
     assert grades(tmp_path) == [("trace_not_conforming", False, False)]
+
+
+FREE: dict[str, Any] = {"input_tokens": 0, "output_tokens": 0, "cost": "0"}
+NO_REPLY = exchange() | {"reply": None}
+NO_USAGE = exchange() | {"reply": exchange()["reply"] | {"input_tokens": None}}
+FAILED: dict[str, Any] = {"outcome": "method_error"}
+LATE: dict[str, Any] = {"outcome": "timeout", "seconds": 600.01}
+# The calls of an attempt, and what its record says against them or against its batch.
+CONTRADICTIONS: list[tuple[Any, dict[str, Any]]] = [
+    ((), {"cost": "0.01"}),
+    (TWO, {"cost": "0"}),
+    (TWO, {"input_tokens": 19}),
+    (TWO, {"output_tokens": 0}),
+    ((), FREE | {"calls": 1, "exchanges": [NO_REPLY]}),
+    ((), FREE | {"calls": 1, "exchanges": [NO_USAGE]}),
+    ((exchange(model="another"),), {}),
+    ((exchange(sent=22),), {}),
+    ((exchange(reserved=99),), {}),
+    ((exchange(), exchange(reserved=31_901)), {}),
+    ([exchange()] * 5, {}),
+]
+
+
+@pytest.mark.parametrize(
+    ("failure", "status", "reading"),
+    [
+        # A whole trace at a known cost: it scores 0 and the reading is given.
+        (record(outcome="method_error"), "method_error", "sufficient"),
+        (record(*TWO, outcome="invalid_output"), "invalid_output", "sufficient"),
+        (record(**LATE), "timeout", "sufficient"),
+        (record(*TWO, **LATE), "timeout", "sufficient"),
+        # The same failures, when the trace contradicts itself or its batch.
+        *(
+            (record(*exchanges, **(kind | changes)), "trace_not_conforming", "unusable")
+            for kind in (FAILED, LATE)
+            for exchanges, changes in CONTRADICTIONS
+        ),
+        (record(outcome="method_error", seconds=600.01), "trace_not_conforming", "unusable"),
+        # Unusable under their own name.
+        (record(*TWO, **LATE, cost=None), "timeout", "unusable"),
+        (record(exchange(sent=22), outcome="usage_over_reservation"), "usage_over_reservation", "unusable"),
+        (
+            record(exchange(sent=22), **LATE | {"outcome": "usage_over_reservation"}),
+            "usage_over_reservation",
+            "unusable",
+        ),
+    ],
+)
+def test_a_failure_keeps_the_reading_only_if_its_trace_conforms(
+    tmp_path: Path, failure: dict[str, Any], status: str, reading: str
+) -> None:
+    """From the files to the reading: ten attempts for one case of each class, and one of them fails."""
+    graded: list[rates.Grade] = []
+    for case in ("example-7", "example-4", CASE):
+        right = record(*TWO, output=as_text(perfect_answer(KEY[case])))
+        write_batch(tmp_path / case, *[right] * 9, failure if case == CASE else right, case=case)
+        batch = json.loads((tmp_path / case / "batch.json").read_text(encoding="utf-8"))
+        graded += rates.grade(batch, read_batch(tmp_path / case), KEY)
+    assert (graded[-1].status, graded[-1].valid, graded[-1].right) == (status, False, False)
+    assert rates.rate(graded[-10:], lambda one: one.right) == Fraction(9, 10)
+    assert rates.read_result(graded) == reading
 
 
 def test_an_invalid_answer_is_completed_and_scores_nothing(tmp_path: Path) -> None:

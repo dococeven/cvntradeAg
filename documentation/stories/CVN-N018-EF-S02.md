@@ -42,8 +42,8 @@ Yes: a committee `pr_review` is required for the PR that brings the code (G5).
 | Branch | `feat/cvn-n018-ef-s02-hidden-files` |
 | Plan dossier | `documentation/reviews/2026-12-30-CVN-N018-EF-S02-hidden-files-plan.md` |
 | Plan review | `00b976f2` (`meeting#297`): `REJECTED` on revision 2, five blockers; `1112dff6` (`meeting#298`): `REJECTED` on revision 3, two blockers; `2dbb9c51` (`meeting#299`): `PASSED` on revision 4 |
-| PR | |
-| PR review | |
+| PR | #18 |
+| PR review | revision 1: session `2b512e25` · `meeting#300` · `INCONCLUSIVE`, one missing proof (P1) |
 | Hidden run | |
 | Cost | |
 | Merged | |

@@ -78,6 +78,9 @@ class Laboratory:
         run_batch(self.repository, methods, cases, repetitions, model, limits, self.private, fits_budget)
         return read_batch(self.private)
 
+    def read_conditions(self) -> Any:
+        return json.loads((self.private / "batch.json").read_text(encoding="utf-8"))
+
 
 @pytest.fixture
 def laboratory(tmp_path: Path) -> Laboratory:
