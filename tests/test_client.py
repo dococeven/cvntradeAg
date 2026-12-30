@@ -15,10 +15,11 @@ from typing import Any
 
 import pytest
 
-from cvntradeag import client
+from cvntradeag import bench, client
 from cvntradeag.attempts import BenchError
 from cvntradeag.bench import ModelError, ModelReply, ModelRequest
 from cvntradeag.m0 import PARAMETERS
+from tests.conftest import Laboratory
 
 KEY = "SENTINEL-KEY"
 REQUEST = ModelRequest("m", PARAMETERS, "SENTINEL-PROMPT é", max_output_tokens=7, timeout=20)
@@ -133,6 +134,28 @@ def test_every_failure_is_a_model_error(
         client.connect(KEY)(REQUEST)
     assert caplog.messages == [f"event=model_call_failed code={code}"]
     assert str(error.value) == code and (error.value.__context__ is None or error.value.__suppress_context__)
+
+
+@pytest.mark.parametrize(
+    ("handler", "outcome"),
+    [(message(model="stub-model"), "completed"), (once(response(401, b'{"error": "SENTINEL-KEY"}')), "model_error")],
+)
+def test_the_key_stays_out_of_containers_and_records(
+    serve: Any, handler: Handler, outcome: str, laboratory: Laboratory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    commands: list[list[str]] = []
+    original = bench._container
+
+    def observed(*arguments: Any) -> list[str]:
+        commands.append(original(*arguments))
+        return commands[-1]
+
+    monkeypatch.setattr(bench, "_container", observed)
+    received = serve(handler)
+    (row,) = laboratory.run({"single": laboratory.method("single", "honest")}, client.connect(KEY))
+    assert row.outcome == outcome and KEY.encode() in received[0]  # the real client was used
+    files = [path.read_text(encoding="utf-8") for path in laboratory.private.iterdir()]
+    assert len(files) == 3 and len(commands) == 1 and KEY not in str((files, commands))
 
 
 def trickle(start: bytes, byte: bytes) -> Handler:
