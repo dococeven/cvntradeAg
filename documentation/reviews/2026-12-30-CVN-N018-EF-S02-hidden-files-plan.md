@@ -1,10 +1,10 @@
 # Plan — `CVN-N018-EF-S02` — The agent tested on hidden files
 
-**Story**: `CVN-N018-EF-S02` (Epic F — Research agents, Story F2) · **wp**: `wp#310` · **Issue**: #12 · **Date**: 2026-12-30 · **Revision**: 1
+**Story**: `CVN-N018-EF-S02` (Epic F — Research agents, Story F2) · **wp**: `wp#310` · **Issue**: #12 · **Date**: 2026-12-30 · **Revision**: 2
 
 > Self-contained and public: nothing that may not be sent to an external model provider (A0012 invariant 4). Examples use `example.invalid`. Every departure is marked **[DEPARTURE Dn]** and listed in §10.
 >
-> **History.** Revision 1: first version.
+> **History.** Revision 1: first version, not reviewed by the committee. Revision 2, after the owner's reading: a budget of 20 USD checked before each attempt instead of a reservation of 64 USD; the checks of the batch before any paid call, in one command; the agent unchanged until `CVN-N018-EG-S01`, whatever the result.
 
 ## 1. Goal and scope
 
@@ -42,7 +42,7 @@
 3. The public instructions asked for at least 7 cases of each class, sound, correctable and unusable, and for at least six pairs of near-identical cases ("twins"). The split is not known to the author of this plan.
 4. A blind reader, a third provider's model, agreed with the key on 24 cases out of 24.
 5. In the final run of `CVN-N018-EF-S01`, an attempt cost 0.057 USD on average and 0.073 at most, took 20 s at most, and none of the 24 failed.
-6. Its highest possible cost under the ceilings is 0.88 USD. The key belongs to a dedicated workspace whose monthly limit at the provider is 40 USD.
+6. Its highest possible cost under the ceilings is 0.88 USD. The key belongs to a dedicated workspace whose monthly limit at the provider is 40 USD. The limit of the whole organisation, which other uses share, left less than that when the owner last read it, and more than 20 USD.
 7. The bench refuses a private folder that lies in a git tree. The commands print outcomes, counts and costs, never a brief or an answer.
 
 **Assumed (not re-verified):**
@@ -57,7 +57,7 @@
 
 1. Code of §3.6 on the branch `feat/cvn-n018-ef-s02-hidden-files`, tested on the visible examples with a stub model.
 2. First PR (`Refs #12`), with its committee `pr_review`. The owner merges it.
-3. **The owner launches the run** from the merged commit, in their own terminal: a measurement, then the hidden run.
+3. **The owner launches the run** from the merged commit, in their own terminal: one command, which checks the batch, then measures, then runs (§3.2).
 4. The owner gives the assistant the lines that start with `event=`, and nothing else.
 5. Second PR (`Closes #12`), documents only: aggregates, reading by the rule of §3.5, cost.
 
@@ -67,17 +67,20 @@ The code is reviewed before it touches the batch, because a batch serves once.
 
 `make m0 ARGS="run --cases <batch folder> --root <private folder> --key <key file>"` does, in this order, and stops with a code at the first refusal:
 
-| Step | Refusal |
-|---|---|
-| The SHA-256 of `MANIFEST.sha256` is the constant committed in the code; the folder holds exactly the files that it lists; each has its hash | `batch_changed` |
-| Every case has an entry in the key and the reverse; for each entry, the answer that the key describes is valid and scores 1, and "always abstain" and "always propose" without an issue score as §3.4 says | `key_unusable` |
-| No earlier hidden run exists under the private folder | `hidden_run_exists` |
-| A measurement that kept the bound exists under it: it proves on the same day that key, network, model name and token bound still hold | `not_measured` |
-| The budget of §3.7 holds | `budget_exceeded` |
+| # | Step | Paid | Refusal |
+|---|---|---|---|
+| 1 | The SHA-256 of `MANIFEST.sha256` is the constant committed in the code; the folder holds exactly the files that it lists; each has its hash | No | `batch_changed` |
+| 2 | Every case has an entry in the key and the reverse; for each entry, the answer that the key describes is valid and scores 1, and "always abstain" and "always propose" without an issue score as §3.4 says | No | `key_unusable` |
+| 3 | No earlier hidden run exists under the private folder | No | `hidden_run_exists` |
+| 4 | The spending recorded under the private folder, plus a measurement, fits in the budget of §3.7 | No | `budget_exceeded` |
+| 5 | The measurement of `CVN-N018-EF-S01`: 18 real calls, on visible or generated texts only, with the same key and model. Each must succeed and stay within the reservation committed in the code | At most 0.20 USD | `measurement_failed`, `bound_broken` |
+| 6 | The batch is assigned, 72 attempts written before the first call, then run | §3.7 | |
 
-Only then is the batch assigned: 72 attempts, written before the first call. Model `claude-opus-5-6`, effort `medium`, 4 calls, 60,000 input and 32,000 output tokens, 600 s: the ceilings of `CVN-N018-EF-S01`.
+A stop at steps 1 to 5 leaves the batch unused. After `measurement_failed`, the owner repairs the cause and launches the command again; `batch_changed`, `key_unusable` and `bound_broken` bring this plan back. Nothing is paid before the batch and its key are known to be good. The separate command `measure` disappears.
 
-**One run, whatever happens.** An attempt that fails, or that an interruption leaves unstarted, scores 0 and stays in the denominator. Nothing is relaunched or resumed. The first refusals above leave the batch unused.
+Model `claude-opus-5-6`, effort `medium`, 4 calls, 60,000 input and 32,000 output tokens, 600 s: the ceilings of `CVN-N018-EF-S01`.
+
+**One run, whatever happens.** An attempt that fails, or that an interruption or the budget leaves unstarted, scores 0 and stays in the denominator. Once step 6 has begun, nothing is relaunched or resumed.
 
 **The score can be computed again.** `make m0 ARGS="score --cases … --batch …"` reads the records and calls no model. `run` ends with the same function. If the score itself proves wrong after the run, a correction goes through a `pr_review`, and both results are published.
 
@@ -95,7 +98,7 @@ Only then is the batch assigned: 72 attempts, written before the first call. Mod
 - **[DEPARTURE D1]** As for the batch itself (accepted for `CVN-N018-EF-S01`), this is a rule of access on one machine, not a technical barrier. An unexpected error may also print a fragment of a case: this is why only the `event=` lines are passed on.
 - These lines give, per attempt, the number of the case, the outcome, the time and the number of calls. The line that says whether an attempt is right is removed: results appear by class only, after the last attempt.
 - The owner confirms the custody of the batch just before the run. If a leak is suspected before the end of the run, the batch is replaced and the attempts made are kept.
-- **After the run**, the records and the batch stay closed to the assistant until the owner decides on the reading of §3.5.
+- **After the run**, the records and the batch stay closed to the assistant until the comparison of `CVN-N018-EG-S01` is closed (§3.5).
 
 ### 3.4 What is measured
 
@@ -134,16 +137,17 @@ Twins make the cases less independent than this supposes, so the bounds are indi
 
 ### 3.5 Reading of the result, fixed before the run
 
-**Is the measurement usable?** If at least one attempt has no complete trace or has an unknown cost, no positive conclusion is drawn (A0013 invariant 8). The rates are published with these attempts at 0, and the owner decides on the next step with a revised plan.
+**Is the measurement usable?** If at least one attempt has no complete trace, has an unknown cost or was never started, the budget being one possible cause, no positive conclusion is drawn (A0013 invariant 8). The rates are published with these attempts at 0, and none of the three readings below is given.
 
 **Then, one of three readings:**
 
 | Reading | Condition | Consequence |
 |---|---|---|
-| **Sufficient** | Success at least 80% in each class **and** false alarm at most 10% | The agent goes unchanged to `CVN-N018-EG-S01` |
-| **Too easy to separate** | Sufficient, **and** every class at 95% or more | Same, and the instructions of the second batch ask for harder cases: this one could not separate two good methods |
-| **Insufficient** | Any other result | The owner chooses: open batch 1 to improve the agent before the second batch, or compare it as it is. Batch 1 is then a visible development set and never measures again |
+| **Sufficient** | Success at least 80% in each class **and** false alarm at most 10% | The level expected on synthetic briefs is reached |
+| **Too easy to separate** | Sufficient, **and** every class at 95% or more | A ceiling effect is suspected: the instructions of the second batch ask for harder cases, because this one could not separate two good methods |
+| **Insufficient** | Any other result | Published as such |
 
+- **In every case, the agent goes unchanged to `CVN-N018-EG-S01`**, even after a bad or unusable result. The value of the loop against a script and a single call is measured before anyone improves it. Batch 1 opens only afterwards; it is then a development set and never measures again.
 - The levels are decision thresholds on the observed rates, chosen before the run. They are not a statistical test: with 7 to 10 cases per class, one more wrong case can change the reading.
 - With the usual 8 cases in a class, 80% means at most 4 wrong attempts out of 24, and 10% of false alarms at most 2.
 - No reading says that the agent adds value, or that K5 holds.
@@ -152,16 +156,17 @@ Twins make the cases less independent than this supposes, so the bounds are indi
 
 | File | Content |
 |---|---|
-| `src/cvntradeag/m0.py` | `run` takes the folder of cases and does §3.2; `score`; rates and counts. The development run and the option `--final`, whose use ended with `CVN-N018-EF-S01`, are removed |
+| `src/cvntradeag/m0.py` | `run` takes the folder of cases and does §3.2; `score`; rates and counts. The development run, the option `--final` and the command `measure` are removed: `run` does the measurement itself |
+| `src/cvntradeag/bench.py` | `run_batch` asks its caller, before each attempt, whether the attempt may start; if not, it stops the batch as it does today when a reservation is exceeded |
 | `src/cvntradeag/answers.py` | The answer that a key describes, moved from the test helpers because §3.2 needs it; detection and extra issue |
-| `tests/test_m0.py`, `tests/test_answers.py`, `tests/conftest.py` | §7 |
+| `tests/test_m0.py`, `tests/test_answers.py`, `tests/test_bench.py`, `tests/conftest.py` | §7 |
 | `.claude/settings.json` | Two deny rules for the name `m0-hidden` (§3.3) |
 | `CLAUDE.md`, `observability/README.md`, `COMMITTEE_CONTEXT.md` | Commands, events, state |
 | `documentation/stories/`, this dossier, `CLAUDE_CODE_SESSIONS.md` | Records; obligations of the next Story |
 
 `m0.py` has about 350 lines, for a review threshold of 400. If the rates take it above, they go to a module of their own.
 
-**Unchanged**: `src/cvntradeag/agent/`, `bench.py`, `attempts.py`, `client.py`, the examples. A test already ties the conventions to their hash; the PR shows that the git tree of the agent is that of commit `372455d`.
+**Unchanged**: `src/cvntradeag/agent/`, `attempts.py`, `client.py`, the examples. A test already ties the conventions to their hash; the PR shows that the git tree of the agent is that of commit `372455d`.
 
 ### 3.7 Budget
 
@@ -170,11 +175,12 @@ Twins make the cases less independent than this supposes, so the bounds are indi
 | Measurement, at most | 0.20 |
 | Hidden run, expected: 72 × 0.057 | 4.1 |
 | Hidden run, if every attempt costs the highest seen: 72 × 0.073 | 5.3 |
-| Hidden run, theoretical maximum: 72 × 0.88 | 63.36 |
-| **Budget of the Story, in the code** | **64** |
+| **Budget of the Story, in the code, measurement included** | **20** |
+| For information, theoretical maximum of the run: 72 × 0.88 | 63.36 |
 
-- The command reserves the theoretical maximum before the launch, as in `CVN-N018-EF-S01`. The first Story's 40 USD would refuse three repetitions.
-- **The real barrier is the limit of 40 USD per month at the provider**, which does not change. If it were reached, the calls left would fail and score 0.
+- **Before each attempt**, the program adds what the records say was spent, an unknown cost counting for its maximum, and the highest cost of an attempt, 0.88 USD. Above 20 USD, the attempt does not start: the batch stops with `budget_exhausted`, every record is kept, the attempts left score 0, and no positive conclusion is drawn (§3.5).
+- The budget is therefore held by our own code, not by the provider's limits. It allows about 0.26 USD per attempt on average, more than three times the highest cost seen. The theoretical maximum is not reserved: stopping early is an accepted, unlikely outcome.
+- **Just before the launch, the owner reads in the console what the workspace and the organisation may still spend.** If either is below 20 USD, the run waits. The program cannot read these amounts with its key. No limit at the provider changes.
 - The run needs about 15 minutes; the limit is 600 s per attempt.
 - The budget is counted in the new private folder. The spending of `CVN-N018-EF-S01` (1.89 USD) belongs to its own budget.
 
@@ -191,13 +197,14 @@ None.
 
 | # | Risk | Mitigation |
 |---|---|---|
-| R1 | A bad key, no network or an exhausted limit burns the whole batch in a minute | The measurement just before the run makes 18 real calls with the same key and model |
+| R1 | A bad key, no network or an exhausted limit burns the whole batch in a minute | The measurement just before the run makes 18 real calls with the same key and model; the owner has read what may still be spent (§3.7) |
 | R2 | The machine sleeps or loses the network during the run | The owner keeps it awake and connected; the attempts concerned score 0 and §3.5 forbids a positive conclusion |
 | R3 | The assistant sees a case through a record, an error or a message | §3.3; the author of the agent changes nothing between the freeze of the code and the end of the run |
 | R4 | The shape of the key is not the expected one | Checked before any call; the code that says so names no case |
 | R5 | A perfect score is read as a proof | §3.4 gives the bounds; §3.5 calls it "too easy to separate" |
 | R6 | The thresholds are discussed after the result | They are in this plan, reviewed before the run |
 | R7 | The model changes behind its name since the visible run | The returned name is checked at each call; the measurement checks the token bound again |
+| R8 | Attempts cost far more than the visible ones and the budget stops the run | More than three times the highest cost seen is allowed on average; a stop is recorded and forbids a positive conclusion |
 
 **Rollback.** Revert the code. A run cannot be undone: its records are kept and the batch has served.
 
@@ -207,18 +214,19 @@ No test calls a model, reads the hidden batch or needs a real key. A synthetic b
 
 1. **Frozen batch**: accepted when intact; refused, before any container, if one brief, the key or the manifest changes, or if a file is missing or added.
 2. **Key**: refused if an entry is missing, added or misshapen (wrong type, absent field, `required` outside `allowed`), or if refusing everything would score; the log then holds the code only.
-3. **Order**: a refusal at any step leaves the private folder as it was; a second hidden run is refused; a run without a measurement is refused; the budget is exact at its limit.
-4. **Rates**: a hand-computed table of attempts covers each row of A7, with classes of unequal size, a case that is right once out of three, invalid answers and each kind of failure. A case with failures keeps its denominator of 3.
-5. **Two rules that do not read**: their rates on the visible examples are those of §3.4.
-6. **Loop counts**: draft wrong then right, right then wrong, both right; an attempt that failed after a right draft counts nowhere.
-7. **Reading**: `Sufficient`, `Too easy to separate` and `Insufficient`, at each threshold and just beside it; an unknown cost or a lost trace gives none of the three.
-8. **Output**: a run of the real agent in its container, with a stub model, prints no text of a brief, of an answer or of the key.
-9. **One-shot proofs**: the git tree of the agent in the first PR; in the second, the aggregates, the commit of the run and the cost seen in the provider's console.
+3. **Order**: a refusal at steps 1 to 4 calls no model and leaves the private folder as it was; a failed measurement or a broken bound assigns no batch and leaves a later launch possible; a second hidden run is refused.
+4. **Budget**: an attempt that fits exactly starts, one that passes by the smallest amount does not; an unknown cost counts for its maximum; the measurements count; after a stop, the records are intact and the attempts left are `not_started`, in the denominator.
+5. **Rates**: a hand-computed table of attempts covers each row of A7, with classes of unequal size, a case that is right once out of three, invalid answers and each kind of failure. A case with failures keeps its denominator of 3.
+6. **Two rules that do not read**: their rates on the visible examples are those of §3.4.
+7. **Loop counts**: draft wrong then right, right then wrong, both right; an attempt that failed after a right draft counts nowhere.
+8. **Reading**: `Sufficient`, `Too easy to separate` and `Insufficient`, at each threshold and just beside it; an unknown cost, a lost trace or an attempt never started gives none of the three.
+9. **Output**: a run of the real agent in its container, with a stub model, prints no text of a brief, of an answer or of the key.
+10. **One-shot proofs**: the git tree of the agent in the first PR; in the second, the aggregates, the commit of the run and the cost seen in the provider's console.
 
 ## 8. Success criteria
 
 - The run was launched once, on the frozen batch, from the merged commit.
-- The rates of §3.4 are published for the 72 attempts, with the reading of §3.5, whatever it is.
+- The rates of §3.4 are published for the 72 attempts, with the reading of §3.5 or its absence, whatever it is.
 - Refusing everything scores 0 on the sound and correctable cases.
 - O1 to O7 each have a named test or proof. `guardrails`, `repo-hygiene` and `qa` pass.
 
@@ -226,14 +234,16 @@ No test calls a model, reads the hidden batch or needs a real key. A synthetic b
 
 **Sensitive paths**: yes, for the first PR: committee `pr_review` and evidence block (G5). The second PR changes documents only.
 
-## 9. Questions for the owner
+## 9. Decisions of the owner (2026-12-30)
 
-| # | Question | Recommendation |
+| # | Subject | Decision |
 |---|---|---|
-| Q1 | Accept 3 repetitions, about 4 USD expected, with a theoretical reservation of 64 USD in the code and the provider's limit kept at 40 USD per month? | Yes |
-| Q2 | Accept the thresholds of §3.5: 80% of success in each class, 10% of false alarms at most, and 95% for "too easy"? | Yes; the owner may choose others, before the review only |
-| Q3 | Launch the commands yourself and pass on only the `event=` lines? | Yes |
-| Q4 | Accept D1 for the records, as for the batch? | Yes |
+| Q1 | Budget | Revision 1 changed: 72 attempts kept, 20 USD in the code, checked before each attempt, subject to what may still be spent at the launch; the provider's limits stay as they are |
+| Q2 | Thresholds of §3.5: 80% of success in each class, 10% of false alarms at most, 95% for "too easy" | Accepted, as operational thresholds and not as a statistical proof |
+| Q3 | The owner launches the command once, from the merged commit, and passes on only the `event=` lines | Accepted |
+| Q4 | D1 for the records, as for the batch | Accepted for M0, with its residual risk |
+| Q5 | The batch is checked before the paid measurement | Asked by the owner (§3.2) |
+| Q6 | The agent stays unchanged until `CVN-N018-EG-S01`, even after a bad result | Asked by the owner (§3.5) |
 
 ## 10. Departures
 
@@ -248,7 +258,7 @@ No test calls a model, reads the hidden batch or needs a real key. A synthetic b
 3. Are the measures and the uncertainty of §3.4 faithful to A7, and is the effect of the loop kept apart?
 4. Are the reading rule and its thresholds (§3.5) clear enough to leave no choice after the result?
 5. Is the order "review and merge the code, run, then publish" (§3.1) right?
-6. Is the budget acceptable, with a reservation above the provider's limit (§3.7)?
+6. Is a budget of 20 USD, checked before each attempt and below the theoretical maximum, acceptable with the consequence given to an early stop (§3.5, §3.7)?
 
 ---
 
