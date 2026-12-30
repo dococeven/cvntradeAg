@@ -232,6 +232,7 @@ def test_measurement(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         return billing(bill)(request)
 
     assert m0.measure(tmp_path, m0.EXAMPLES, call) == 18  # 8 for one character, and the margin
+    assert all(request.prompt.strip() for request in sent)  # the provider refuses spaces alone
     assert len({request.prompt for request in sent}) == 12 and {request.max_output_tokens for request in sent} == {16}
     highest = sum(len(r.prompt.encode()) + 60 for r in sent) * m0.INPUT_PRICE + 12 * 16 * m0.OUTPUT_PRICE
     assert m0.read_spent(tmp_path).known < highest < m0.MEASUREMENT_COST

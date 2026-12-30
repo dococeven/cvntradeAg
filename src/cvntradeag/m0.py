@@ -56,7 +56,7 @@ TEXTS = (
     "a",
     "7305918264" * 20,
     "!?;:,.()[]{}<>/\\|@#$%^&*~`'\"" * 8,
-    " \t\n  \n\t " * 25,
+    "." + " \t\n  \n\t " * 25,  # the provider refuses a text made of spaces only
     '{"a":[{"b":null},{"c":-1.5e-7}],"d":{"e":[[],{}]}}' * 4,
     "éàüñçøßœÅłžğ" * 15,
     "Гипотеза должна быть опровергаемой. " * 5,
@@ -176,7 +176,7 @@ def measure(root: Path, cases: Path, call: Client) -> int:
         write_once(folder / "measurement.start.json", {"started_at": _now()}, "measurement_exists")
         counts: list[tuple[int, int]] = []  # bytes sent, tokens billed
         cost = Decimal(0)
-        for text in (*TEXTS, longest):
+        for number, text in enumerate((*TEXTS, longest), 1):
             try:
                 reply = call(ModelRequest(MODEL, PARAMETERS, text, max_output_tokens=16, timeout=60))
             except ModelError:
@@ -184,12 +184,11 @@ def measure(root: Path, cases: Path, call: Client) -> int:
             if reply.input_tokens is None or reply.output_tokens is None or reply.model != MODEL:
                 raise BenchError("measurement_failed")
             counts.append((len(text.encode()), reply.input_tokens))
+            log_event("text_measured", text=number, bytes=counts[-1][0], input_tokens=reply.input_tokens)
             cost += reply.input_tokens * INPUT_PRICE + reply.output_tokens * OUTPUT_PRICE
         record = {"model": MODEL, "counts": counts, "cost": str(cost), "ended_at": _now()}
         write_once(folder / "measurement.end.json", record, "measurement_exists")
     overhead = counts[0][1] + MARGIN_TOKENS
-    for number, (size, tokens) in enumerate(counts, 1):
-        log_event("text_measured", text=number, bytes=size, input_tokens=tokens)
     if any(tokens > size + overhead for size, tokens in counts):
         raise BenchError("bound_broken")
     log_event("overhead_measured", overhead=overhead, cost=str(cost))
