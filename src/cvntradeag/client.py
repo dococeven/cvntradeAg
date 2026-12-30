@@ -60,7 +60,7 @@ def _call(key: str, request: ModelRequest) -> ModelReply:
         raise _failure(f"http_{int(status)}")
     try:
         return _read(json.loads(content))
-    except ValueError, KeyError, TypeError, RecursionError:
+    except ValueError, KeyError, TypeError, AttributeError, RecursionError:
         raise _failure("unreadable") from None
 
 

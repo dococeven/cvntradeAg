@@ -264,7 +264,13 @@ def run(root: Path, cases: Path, call: Client, final: bool) -> list[Grade]:
             raise BenchError("final_run_exists")
         check_budget(root, ceilings.highest_cost * len(briefs) * repetitions, final)
         folder = _new_folder(root, "final" if final else "development")
-        run_batch(REPOSITORY, {"agent": AGENT}, briefs, repetitions, Model(MODEL, PARAMETERS, call), ceilings, folder)
+        try:
+            run_batch(
+                REPOSITORY, {"agent": AGENT}, briefs, repetitions, Model(MODEL, PARAMETERS, call), ceilings, folder
+            )
+        finally:
+            if not any(folder.iterdir()):
+                folder.rmdir()  # refused before the batch was written: a final run is still possible
     grades = grade(folder, key)
     for one in grades:
         log_event("attempt_graded", attempt=one.attempt.id, status=one.status, valid=one.valid, right=one.right)
@@ -330,6 +336,9 @@ def main(arguments: list[str]) -> int:
                 run(options.root, EXAMPLES, call, options.final)
     except BenchError as error:
         log_event("m0_refused", code=error.code)
+        return 2
+    except (OSError, ValueError) as error:  # a missing or malformed file: its path stays out of the log
+        log_event("m0_refused", code=type(error).__name__)
         return 2
     return 0
 

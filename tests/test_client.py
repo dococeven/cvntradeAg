@@ -120,6 +120,7 @@ def test_usage_is_never_invented(serve: Any, changes: dict[str, Any], tokens: tu
         (message(content=[{"type": "tool_use"}]), "unreadable"),
         (message(usage=USAGE | {"input_tokens": "5"}), "unreadable"),
         (message(model=None), "unreadable"),
+        (message(content=[], usage=None), "unreadable"),
         (once(response(200, b"{", length=100)), "connection"),
         (once(b""), "connection"),
     ],

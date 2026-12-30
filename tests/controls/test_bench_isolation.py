@@ -11,6 +11,7 @@ import os
 import signal
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -132,6 +133,15 @@ def test_a_silent_method_is_stopped_at_the_deadline(laboratory: Laboratory, laun
     (name,) = launches
     command = ["docker", "ps", "--all", "--quiet", "--filter", f"name={name}"]
     assert subprocess.run(command, capture_output=True, text=True, check=True).stdout == ""
+
+
+def test_a_late_excess_of_usage_keeps_its_name(laboratory: Laboratory) -> None:
+    def late_and_greedy(request: ModelRequest) -> ModelReply:
+        time.sleep(request.timeout + 0.2)
+        return ModelReply(request.model, "text", input_tokens=1000, output_tokens=2)
+
+    rows = laboratory.run({"agent": laboratory.method("agent", "honest")}, late_and_greedy, repetitions=2, seconds=2)
+    assert [row.outcome for row in rows] == ["usage_over_reservation", "not_started"]
 
 
 def test_a_missing_entry_point_is_the_methods_failure(laboratory: Laboratory) -> None:

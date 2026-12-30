@@ -288,7 +288,8 @@ def _run(code: Path, case: str, broker: Broker) -> tuple[str, Any, float]:
             end = time.monotonic()
             timer.cancel()
             kill()
-    if expired.is_set() or end >= broker.deadline:
+    # An excess of usage keeps its name, even late: it must stop the batch.
+    if outcome != OVER_RESERVATION and (expired.is_set() or end >= broker.deadline):
         return "timeout", None, end
     return outcome, output, end
 

@@ -211,6 +211,24 @@ def test_a_launch_is_refused_before_any_container(
     assert list(laboratory.private.iterdir()) == []
 
 
+def test_a_refusal_before_the_batch_leaves_the_final_run_possible(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refuse(*arguments: object) -> None:
+        raise BenchError("image_unavailable")
+
+    monkeypatch.setattr(m0, "run_batch", refuse)
+    for _ in range(2):
+        assert refusal(lambda: m0.run(tmp_path, m0.EXAMPLES, no_call, final=True)) == "image_unavailable"
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_a_missing_file_is_refused_without_its_path(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    with caplog.at_level(logging.INFO):
+        assert m0.main(["run", "--root", str(tmp_path), "--key", str(tmp_path / "SENTINEL")]) == 2
+    assert caplog.messages == ["event=m0_refused code=FileNotFoundError"]
+
+
 # --- Measurement ---
 
 

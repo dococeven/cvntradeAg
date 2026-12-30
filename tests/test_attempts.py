@@ -179,3 +179,19 @@ def test_a_changed_version_is_detected(tmp_path: Path, changed: str) -> None:
     path.write_text(path.read_text(encoding="utf-8") + " ", encoding="utf-8")
     with pytest.raises(BenchError, match="correction_chain_broken"):
         read_corrections(tmp_path, attempt)
+
+
+@pytest.mark.parametrize("content", [None, "{", "[]", "{}"])
+def test_a_missing_or_unreadable_correction_breaks_the_chain(tmp_path: Path, content: str | None) -> None:
+    attempt = ATTEMPTS[0]
+    end_attempt(tmp_path, attempt, RECORD | {"output": "first"})
+    add_correction(tmp_path, attempt, "second", "why", "t1")
+    add_correction(tmp_path, attempt, "third", "why", "t2")
+    path = tmp_path / f"{attempt.id}.correction-1.json"
+    path.unlink()
+    if content is not None:
+        path.write_text(content, encoding="utf-8")
+    files = set(tmp_path.iterdir())
+    with pytest.raises(BenchError, match="correction_chain_broken"):
+        add_correction(tmp_path, attempt, "fourth", "why", "t3")
+    assert set(tmp_path.iterdir()) == files

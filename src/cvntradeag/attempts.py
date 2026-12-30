@@ -149,14 +149,20 @@ def _version(folder: Path, attempt: Attempt, number: int) -> Path:
 
 
 def read_corrections(folder: Path, attempt: Attempt) -> list[dict[str, Any]]:
-    """In order. Refuses a chain in which a version is not the one that the next correction names."""
+    """In order. Refuses a chain with a missing or unreadable version, or one that the next does not name."""
     corrections: list[dict[str, Any]] = []
     while (path := _version(folder, attempt, len(corrections) + 1)).exists():
-        correction = json.loads(path.read_text(encoding="utf-8"))
         corrected = _version(folder, attempt, len(corrections)).read_bytes()
-        if correction["corrects"] != hashlib.sha256(corrected).hexdigest():
+        try:
+            correction = json.loads(path.read_text(encoding="utf-8"))
+            linked = correction["corrects"] == hashlib.sha256(corrected).hexdigest()
+        except ValueError, KeyError, TypeError:
+            linked = False
+        if not linked:
             raise BenchError("correction_chain_broken")
         corrections.append(correction)
+    if len(list(folder.glob(f"{attempt.id}.correction-*.json"))) != len(corrections):
+        raise BenchError("correction_chain_broken")
     return corrections
 
 
