@@ -1,10 +1,10 @@
 # Plan — `CVN-N018-EF-S02` — The agent tested on hidden files
 
-**Story**: `CVN-N018-EF-S02` (Epic F — Research agents, Story F2) · **wp**: `wp#310` · **Issue**: #12 · **Date**: 2026-12-30 · **Revision**: 3
+**Story**: `CVN-N018-EF-S02` (Epic F — Research agents, Story F2) · **wp**: `wp#310` · **Issue**: #12 · **Date**: 2026-12-30 · **Revision**: 4
 
 > Self-contained and public: nothing that may not be sent to an external model provider (A0012 invariant 4). Examples use `example.invalid`. Every departure is marked **[DEPARTURE Dn]** and listed in §10.
 >
-> **History.** Revision 1: first version, not reviewed by the committee. Revision 2, after the owner's reading: a budget of 20 USD checked before each attempt instead of a reservation of 64 USD; the checks of the batch before any paid call, in one command; the agent unchanged until `CVN-N018-EG-S01`, whatever the result. Revision 3 corrects the five blockers of session `00b976f2` and nothing else (§12).
+> **History.** Revision 1: first version, not reviewed by the committee. Revision 2, after the owner's reading: a budget of 20 USD checked before each attempt instead of a reservation of 64 USD; the checks of the batch before any paid call, in one command; the agent unchanged until `CVN-N018-EG-S01`, whatever the result. Revision 3 corrects the five blockers of session `00b976f2` and nothing else (§12). Revision 4 corrects two statements on a leak, after session `1112dff6` (§13).
 
 ## 1. Goal and scope
 
@@ -101,7 +101,8 @@ Model `claude-opus-5-6`, effort `medium`, 4 calls, 60,000 input and 32,000 outpu
 - These lines give, per attempt, the number of the case, the outcome, the time and the number of calls. The line that says whether an attempt is right is removed: results appear by class only, after the last attempt.
 - The owner confirms the custody of the batch just before the launch, and again when they pass on the lines of the run.
 - **A leak is suspected before the assignment** (step 8): the command is not launched, or is stopped. The batch is replaced; the new manifest and its hash come through a revised plan.
-- **A leak is suspected after the assignment**, even during the last attempt or after the end, if it may have happened before the last attempt ended: the owner stops the run if it is still going. The 72 assignments, the records and the cost are kept and published, no reading of §3.5 is given even if the 72 traces are complete, and nothing is resumed. Another batch would need a new documented decision of the owner and a revised plan; it never erases this run.
+- **A leak is suspected after the assignment**, and may have happened before the last attempt ended, or its time is uncertain: the owner stops the run if it is still active. All 72 assignments, the individual records and the detail of the costs are kept, in private. The second PR publishes only the approved aggregates, the number of assignments, the total cost, a notice of the incident that identifies no case, and the sole official status `Unusable`. No brief, answer, individual assignment or trace is published. The run is never resumed or repeated. Another batch needs a new documented decision of the owner and a revised plan; the original records stay.
+- **An incident is known to have happened only after the last attempt ended**: it is documented under the custody rules until the comparison of `CVN-N018-EG-S01` is closed. It does not invalidate the finished measurement.
 - **After the run**, the records and the batch stay closed to the assistant until the comparison of `CVN-N018-EG-S01` is closed (§3.5).
 
 ### 3.4 What is measured
@@ -149,13 +150,13 @@ The rates are compared without rounding. The first line whose condition holds gi
 
 | Order | Reading | Condition | Meaning |
 |---|---|---|---|
-| 1 | **Unusable** | At least one attempt was never started, has no complete trace that conforms to `batch.json`, or has an unknown cost; or a leak is suspected (§3.3) | No conclusion, positive or negative (A0013 invariant 8). The rates are published, with these attempts at 0 |
+| 1 | **Unusable** | At least one attempt was never started, has no complete trace that conforms to `batch.json`, or has an unknown cost; or a leak that may affect the run is suspected (§3.3) | No conclusion on performance, positive or negative (A0013 invariant 8). The rates are published; attempts that failed, are missing or do not conform score 0, the others keep their score |
 | 2 | **Too easy to separate** | Success at least 95% in each class, and false alarm at most 10% | The level expected is reached, but a ceiling effect is suspected: the instructions of the second batch ask for harder cases |
 | 3 | **Sufficient** | Success at least 80% in each class, and false alarm at most 10% | The level expected on synthetic briefs is reached |
 | 4 | **Insufficient** | Any other result | Published as such |
 
 - **A failure alone does not make the result unusable.** With a complete trace and a known cost, for example a timeout between two calls, it scores 0 and the reading is given. A call that fails, by a network cut for example, has no known cost: the client cannot tell whether the provider billed it. The result is then unusable.
-- The code computes this reading. A suspected leak is declared by the owner and written in the second PR, where it replaces the reading.
+- The code computes this reading, except for a leak, which only the owner can declare. A suspected leak under §3.3 overrides any automatic reading, even one already computed: the only official status is then `Unusable`, even if the 72 traces are complete and every cost is known.
 - **In every case, the agent goes unchanged to `CVN-N018-EG-S01`**, even after an insufficient or unusable result. The value of the loop against a script and a single call is measured before anyone improves it. Batch 1 opens only afterwards; it is then a development set and never measures again.
 - The levels are decision thresholds on the observed rates, chosen before the run. They are not a statistical test: with 7 to 10 cases per class, one more wrong case can change the reading.
 - With the usual 8 cases in a class, 80% means at most 4 wrong attempts out of 24, and 10% of false alarms at most 2.
@@ -215,7 +216,7 @@ None.
 | R7 | The model changes behind its name since the visible run | The returned name is checked at each call; the measurement checks the token bound again |
 | R8 | Attempts cost far more than the visible ones and the budget stops the run | More than three times the highest cost seen is allowed on average; a stop is recorded and makes the result unusable |
 | R9 | The batch delivered does not have the three classes that were asked for | Checked before any call (§3.2, step 3) |
-| R10 | A leak is suspected once the batch is assigned | The run is kept, without a reading, and is not resumed (§3.3) |
+| R10 | A leak is suspected once the batch is assigned | Private records kept, approved aggregates only, sole official status `Unusable`, no conclusion on performance, no resumption (§3.3) |
 
 **Rollback.** Revert the code. A run cannot be undone: its records are kept and the batch has served.
 
@@ -237,7 +238,7 @@ No test calls a model, reads the hidden batch or needs a real key. A synthetic b
 ## 8. Success criteria
 
 - The run was launched once, on the frozen batch, from the merged commit.
-- The rates of §3.4 are published for the 72 attempts, with the one reading of §3.5, whatever it is.
+- The rates of §3.4 are published for the 72 attempts, with the one official status of §3.5, whatever it is. If a leak is declared, even after the result is computed, the second PR gives `Unusable` only.
 - Refusing everything scores 0 on the sound and correctable cases.
 - O1 to O7 each have a named test or proof. `guardrails`, `repo-hygiene` and `qa` pass.
 
@@ -264,12 +265,10 @@ No test calls a model, reads the hidden batch or needs a real key. A synthetic b
 
 ## 11. Question for the committee
 
-Differential review: do the changes listed in §12 close the five blockers of session `00b976f2`, without creating another?
+Differential review, limited to the changes listed in §13:
 
-1. B1 and B2: can the batch still be consumed without the three classes, or without one attempt able to start (§3.2)?
-2. B3: is the rule complete for each moment at which a leak may be suspected (§3.3)?
-3. B4: does §3.5 give exactly one reading for any result, consistent with R2?
-4. B5: are the reference and the derivation enough, and claimed no further than they hold (§3.3, §3.4)?
+1. B3: after a leak, does everything that holds a brief, an answer or a trace stay private (§3.3)?
+2. B4: is `Unusable` the only official status after such a leak, in §3.3, §3.5, R10, §8 and §12?
 
 ## 12. Session `00b976f2`: findings and treatment
 
@@ -279,10 +278,20 @@ Differential review: do the changes listed in §12 close the five blockers of se
 |---|---|
 | B1. Composition not checked before the batch is consumed | Step 3 of §3.2: 24 cases, at least 7 of each class; test 2 |
 | B2. Assignment possible although no attempt can start | Steps 5 and 7 of §3.2: a measurement and an attempt must fit before any payment, and an attempt again before the assignment; test 4 |
-| B3. Leak after the assignment | §3.3: two periods, one rule for each; after the assignment, no reading and no resumption; R10 |
+| B3. Leak after the assignment | §3.3: two periods, one rule for each; after the assignment, private records kept, approved aggregates only, sole official status `Unusable`, no resumption (wording of revision 4); R10 |
 | B4. Readings that overlap, contradiction with R2 | §3.5: four exclusive readings in a fixed order, on rates that are not rounded; a failure with a known cost keeps the reading, a call that failed does not; R2 says the same; test 8 |
 | B5. Facts without a dated reference | §3.3: the provider's page, its date and the date of reading. §3.4: the figures are derived from pⁿ = 0.05 under stated suppositions, and no coverage is claimed for this batch |
 | Recommendations: same private folder; class of `not_started`; A7 compared and `score` on the right batch | §3.2; §3.4; §3.2, tests 3 and 5 |
+
+## 13. Session `1112dff6`: findings and treatment
+
+`REJECTED` on revision 3 (`2dc3111`, `meeting#298`, 2026-12-30T15:57:25Z). B1, B2 and B5 are closed. The protocol, the budget, the thresholds and the files do not change.
+
+| Finding | Treatment |
+|---|---|
+| B3. After a leak, the plan asked to publish the records, which hold briefs and answers | §3.3: they stay private; the second PR publishes approved aggregates, the number of assignments, the total cost and a notice |
+| B4. After a leak, "no reading" in §3.3 and `Unusable` in §3.5 | `Unusable` is the only official status and overrides an automatic reading: §3.3, §3.5, R10, §8, §12 |
+| Recommendation: an incident known to be later than the last attempt | §3.3: it does not invalidate the measurement; if the time is uncertain, the rule of a leak during the run applies |
 
 ---
 
