@@ -4,7 +4,7 @@
 
 > Self-contained and public: nothing that may not be sent to an external model provider (A0012 invariant 4). Every figure of the dummy charter and of the reference table is invented.
 >
-> **History.** Revision 1: first version.
+> **History.** Revision 1: first version, with the owner's answer on the pilot (§3.4).
 
 ## 1. Goal and scope
 
@@ -16,7 +16,7 @@
 - A strict reader of a charter, and one dummy charter for M1.
 - A reference table of synthetic cases, with their expected verdicts.
 - The CI check of the founding ADRs (A0002, A0003, A0004).
-- The outcome of the pilot of 2026-12-26: replayed, or its gap recorded.
+- The gap of the pilot of 2026-12-26, recorded (§3.4): it cannot be replayed.
 - In the Need, the entry of `CVN-N018-EG-S08` (milestone M1b), asked for by the owner on 2026-12-31.
 
 **Exit** (Epic A). CI checks the founding ADRs and the versioned charter; the pilot's twelve research verdicts replayed on authorised private fixtures, or the gap recorded and a distinct synthetic case used; the pilot's confirmation never reopened.
@@ -45,7 +45,7 @@
 - That the four other research verdicts of the pilot were rejections. Nothing here depends on it.
 
 **Could not verify:**
-- Whether the pilot's inputs still exist in full. Only the owner can say. **Stop rule**: §3.4 decides from the owner's answer, and an unknown item counts as missing.
+- Three of the four items that a replay of the pilot needs (§3.4). The owner looked for them and could not confirm them. **Stop rule**: no replay.
 
 ## 3. Approach
 
@@ -55,7 +55,7 @@
 2. The reference table, committed **alone and first**.
 3. The charter and its reader, with their tests.
 4. The check of the founding ADRs.
-5. The outcome of the pilot, `CLAUDE.md`, `COMMITTEE_CONTEXT.md`; then the PR.
+5. The gap of the pilot in the Story, `CLAUDE.md`, `COMMITTEE_CONTEXT.md`; then the PR.
 
 ### 3.2 File list
 
@@ -136,19 +136,23 @@ This is the schema of M1. The charter of M3 may need more, for example the split
 
 ### 3.4 The pilot
 
-The replay takes place only if the owner confirms the four items:
+A replay needs four items. The owner's answer of 2026-12-31:
 
-1. the pilot's judge, in the version that gave the twelve verdicts;
-2. the exact research data, with checksums from that time;
-3. the twelve recorded verdicts;
-4. the right to keep and use these data.
-
-| Owner's answer | What is done |
+| Item | State |
 |---|---|
-| All four | The owner replays the pilot with **its own** judge, on their machine. The assistant reads neither data nor results. The Story records only the number of verdicts reproduced out of twelve and the SHA-256 of the recorded list. The confirmation files stay outside the replay. A difference is recorded as it is, and nothing is adjusted |
-| One missing or unknown | The gap is recorded: which items are missing. The pilot is not rebuilt from fresh data (Epic A, risks) |
+| 1. The pilot's judge, in the version that gave the twelve verdicts | Not found with certainty |
+| 2. The exact research data, with checksums from that time | Not verified |
+| 3. The twelve recorded verdicts | Found, in the original report of 2026-12-26 |
+| 4. The right to keep and use these data | Not established |
 
-**In both cases, the reference of the new judge is the synthetic table of §3.5.** The pilot's verdicts cannot be its reference: A0004 changed the rules after the pilot (admission, comparison with `E_min`, `KILL` instead of a rejection for lack of significance).
+An unknown item counts as missing. **The pilot is therefore not replayed, and the gap is recorded** in the Story: items 1, 2 and 4.
+
+- The pilot is not rebuilt, neither from fresh data nor from the archives of another experiment that the owner keeps: those have another judge and other data.
+- Its confirmation is never reopened.
+- The twelve verdicts stay in the owner's report. Only the aggregates already published by the ADRs appear here (§2, item 3).
+- If the missing items are found later, a replay is a new decision, with its own plan.
+
+**The reference of the new judge is the synthetic table of §3.5.** The pilot's verdicts could not have been its reference, even replayed: A0004 changed the rules after the pilot (admission, comparison with `E_min`, `KILL` instead of a rejection for lack of significance).
 
 ### 3.5 The reference table
 
@@ -196,9 +200,9 @@ None.
 |---|---|---|
 | R1 | The table carries an error, and the judge is built to reproduce it | Each case cites its rule; the committee judges the interpretations; four cases come from A0004 |
 | R2 | A dummy charter is taken for a real one | Its id is `dry-run`, its names say "dummy", and no anchor is written: the judge will refuse an unanchored charter |
-| R3 | The replay of the pilot exposes candidate results | The owner runs it; one number and one hash are published |
+| R3 | The recorded gap is read as a proof about the pilot | The Story says that nothing was replayed: its verdicts are neither confirmed nor contradicted |
 | R4 | The schema is too rich for M1 | Each field comes from section 2 of the Need or from A0004; the rest is left out |
-| R5 | A replay touches the pilot's confirmation | Its files stay outside the replay; the Story says so when it closes |
+| R5 | The pilot is rebuilt later from other data | Excluded by §3.4; a replay needs a new decision |
 
 **Rollback.** Revert the PR: no other code reads these files yet.
 
@@ -215,7 +219,7 @@ No test reads real market data or sealed data, calls the network or needs a real
 
 ## 8. Success criteria
 
-- The exit of §1 is met, and the outcome of the pilot is recorded with the owner's answer.
+- The exit of §1 is met, by its second branch: the gap of the pilot is recorded and a distinct synthetic case is used.
 - The reference table is in the history before any line of the judge.
 - `make lint typecheck test`, the script tests and `pre-commit` pass.
 
@@ -225,8 +229,8 @@ No test reads real market data or sealed data, calls the network or needs a real
 
 | # | Question | Recommendation |
 |---|---|---|
-| Q1 | Do the four items of §3.4 still exist? | Answer before the committee. If one is missing or unknown, record the gap |
-| Q2 | Are the four cases of A0004 completed by the seven others of §3.5? | Yes |
+| Q1 | Do the four items of §3.4 still exist? | **Answered on 2026-12-31**: only the list of verdicts is found. The gap is recorded, the pilot is not rebuilt, its confirmation is not reopened |
+| Q2 | Are the four cases of A0004 completed by the seven others of §3.5? | **Answered on 2026-12-31**: yes, the work goes on with the eleven cases |
 
 ## 10. Departures
 
@@ -235,7 +239,7 @@ None. M1b is an addition to the Need asked for by the owner, not a departure fro
 ## 11. Question for the committee
 
 1. Are the limits of the table right: a bound equal to `E_min` is `INCONCLUSIVE` (R09, R10), and an expected effect above the cap is `INFEASIBLE` (R04)?
-2. Is it right that the pilot's verdicts are not the reference of the new judge, even if they can be replayed?
+2. Is the gap of the pilot well recorded, and is it right that its verdicts are not the reference of the new judge?
 3. Does the schema of the charter hold what M1 needs, and nothing more?
 4. Is the rule on agent Stories (§3.7) sound, in particular the comparison with several independent calls?
 

@@ -10,7 +10,7 @@ Fix, before any judge is written, the rules that it will read (a campaign charte
 
 ## Scope
 
-- In: the strict reader of a charter, a dummy charter for M1, the reference table, the CI check of the founding ADRs, the outcome of the pilot's replay; the entry of `CVN-N018-EG-S08` in the Need.
+- In: the strict reader of a charter, a dummy charter for M1, the reference table, the CI check of the founding ADRs, the recorded gap of the pilot; the entry of `CVN-N018-EG-S08` in the Need.
 - Out: admission (`CVN-N018-EC-S01`), verdicts (`CVN-N018-EC-S02`), registry, anchors and refusal of an unanchored charter (`CVN-N018-ED-S01`), the charter of a real campaign (M3).
 
 ## Acceptance criteria
@@ -24,6 +24,10 @@ Fix, before any judge is written, the rules that it will read (a campaign charte
 Copied from `documentation/process/CLAUDE_CODE_SESSIONS.md`, "After M0":
 
 - [ ] `CLAUDE.md` and `documentation/process/COMMITTEE_CONTEXT.md` say that M0 is over, and that the script and the single call are not on `main`.
+
+## Gap of the pilot
+
+The twelve verdicts of the pilot of 2026-12-26 are **not replayed**. The owner confirmed on 2026-12-31 that the recorded verdicts exist, in the original report, but could not confirm the exact version of the judge, the exact data with their checksums, nor the right to keep and use them. The verdicts are therefore neither confirmed nor contradicted here. The pilot is not rebuilt, and its confirmation is not reopened. The eleven synthetic cases of the plan (§3.5) are used instead.
 
 ## Sensitive paths expected
 
