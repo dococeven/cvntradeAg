@@ -47,7 +47,7 @@ MODEL = "claude-opus-5-6"
 PARAMETERS = {"output_config": {"effort": "medium"}, "inference_geo": "global"}
 INPUT_PRICE, OUTPUT_PRICE = Decimal("0.000004"), Decimal("0.00002")  # USD per token, 2026-12-30
 TOKENS_PER_BYTE = 2  # the worst text of the first measurement billed 1.25, overhead included
-OVERHEAD_TOKENS: int | None = None  # input tokens per call on top of the prompt; set from `measure`, with its date
+OVERHEAD_TOKENS: int | None = 19  # per call, on top of the prompt; measured on 2026-12-30
 MARGIN_TOKENS = 10  # added to the measured overhead
 
 BUDGET = Decimal(40)  # USD, for the whole Story
