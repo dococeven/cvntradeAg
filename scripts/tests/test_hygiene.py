@@ -62,12 +62,16 @@ class ActionsAndPublishTest(TempTree):
 class AdrIndexTest(TempTree):
     def setUp(self) -> None:
         super().setUp()
-        self.write("documentation/adr/A0001-one.md", "# A0001\n")
-        self.write("documentation/adr/A0002-two.md", "# A0002\n")
-        self.index("A0001-one.md", "A0002-two.md")
+        self.adrs = ("A0001-one.md", "A0002-two.md", "A0003-three.md", "A0004-four.md")
+        for name in self.adrs:
+            self.adr(name)
+        self.index(*self.adrs)
 
-    def index(self, *names: str) -> None:
-        rows = "\n".join(f"| [{n[:5]}]({n}) | t | draft |" for n in names)
+    def adr(self, name: str, status: str = "draft") -> None:
+        self.write(f"documentation/adr/{name}", f"# {name[:5]}\n\n**Status**: {status}\n")
+
+    def index(self, *names: str, status: str = "draft") -> None:
+        rows = "\n".join(f"| [{n[:5]}]({n}) | t | {status} |" for n in names)
         self.write("documentation/adr/index.md", f"| ADR | Title | Status |\n|---|---|---|\n{rows}\n")
 
     def problems(self) -> list[str]:
@@ -77,16 +81,32 @@ class AdrIndexTest(TempTree):
         self.assertEqual(self.problems(), [])
 
     def test_addition_not_indexed(self) -> None:
-        self.write("documentation/adr/A0003-three.md", "# A0003\n")
-        self.assertEqual(self.problems(), ["not in index: A0003-three.md"])
+        self.adr("A0006-six.md")
+        self.assertEqual(self.problems(), ["not in index: A0006-six.md"])
 
     def test_rename_not_indexed(self) -> None:
         (self.root / "documentation/adr/A0002-two.md").rename(self.root / "documentation/adr/A0002-renamed.md")
         self.assertEqual(len(self.problems()), 2)
 
     def test_deletion_still_indexed(self) -> None:
-        (self.root / "documentation/adr/A0002-two.md").unlink()
-        self.assertEqual(self.problems(), ["listed but missing: A0002-two.md"])
+        (self.root / "documentation/adr/A0001-one.md").unlink()
+        self.assertEqual(self.problems(), ["listed but missing: A0001-one.md"])
+
+    def test_founding_adr_deleted_with_its_index_line(self) -> None:
+        for founding in self.adrs[1:]:
+            with self.subTest(founding=founding):
+                (self.root / "documentation/adr" / founding).unlink()
+                self.index(*(name for name in self.adrs if name != founding))
+                self.assertEqual(self.problems(), [f"founding ADR missing: {founding[:5]}"])
+                self.adr(founding)
+
+    def test_status_is_that_of_the_index(self) -> None:
+        self.index(*self.adrs, status="draft, amended 2026-12-30 (`X`)")
+        self.assertEqual(self.problems(), [])
+        for status in ("active", "unknown", ""):
+            with self.subTest(status=status):
+                self.adr("A0002-two.md", status)
+                self.assertEqual(self.problems(), ["status missing, unknown or not that of the index: A0002-two.md"])
 
     def test_repository_index_passes(self) -> None:
         files = [str(p.relative_to(ROOT)) for p in (ROOT / "documentation/adr").iterdir()]

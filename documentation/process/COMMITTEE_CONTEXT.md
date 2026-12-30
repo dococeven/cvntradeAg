@@ -1,6 +1,6 @@
 # cvntradeAg — committee review context
 
-**Context**: `cvntradeag` · **Version**: 7 · **Date**: 2026-12-30 · **Source**: Need `CVN-N018`, ADRs A0001–A0013, plans of `CVN-N018-EA-S01`, `CVN-N018-EA-S02`, `CVN-N018-EF-S01` and `CVN-N018-EF-S02`
+**Context**: `cvntradeag` · **Version**: 8 · **Date**: 2026-12-31 · **Source**: Need `CVN-N018`, ADRs A0001–A0013, plans of `CVN-N018-EA-S01`, `CVN-N018-EA-S02`, `CVN-N018-EF-S01`, `CVN-N018-EF-S02`, `CVN-N018-EG-S01` and `CVN-N018-EA-S03`
 
 > **What this file is.** The review context of the cvntradeAg repository: everything a committee expert needs to judge a cvntradeAg dossier, in one self-contained file. It is given to the committee ahead of each dossier and depends on no file of another repository. It is public, like the dossiers (A0012 invariant 4): no market data, no registry content, no result.
 >
@@ -38,7 +38,7 @@ The project follows a pilot of 2026-12-26: twelve pre-registered hypotheses, non
 | Data | Free spot archives: one venue for research, a second as cross-venue control, within the periods qualified by the dated data audit. A purchase needs an approved feasibility case with verified retention and replay rights |
 | Fresh evidence | Dates before 2026-05-01 were inspected and never serve confirmation. Sealed data is absent from the machine until its authorised opening |
 | Authority | One operator holds every human role, so independence is mechanical; the sealed-data residual risk is recorded. The committee challenges protocols and never changes a verdict |
-| Delivery | One Need, seven Epics (A to G), milestones M0 to M4. No new economic trial before M2 is complete |
+| Delivery | One Need, seven Epics (A to G), milestones M0, M1, M1b, M2, M3 and M4. No new economic trial before M2 is complete |
 | Gated paths | All of `src/cvntradeag/`, the contract and control tests, the control files, the governance skills (`.claude/skills/`) and `anchors/anchors.txt` are sensitive (G5) |
 
 ### Status
@@ -46,7 +46,9 @@ The project follows a pilot of 2026-12-26: twelve pre-registered hypotheses, non
 - Story `CVN-N018-EA-S01` brings the governance layer, the ADRs and the founding documents, with **no application code**. It is merged.
 - Story `CVN-N018-EA-S02` brings the first code: `log_event`, the isolated bench of M0 (`src/cvntradeag/bench.py`) and its attempt record (`attempts.py`). It is merged.
 - Story `CVN-N018-EF-S01` brings the agent of M0 (`agent/`), the check and score of an answer (`answers.py`), the real model client (`client.py`) and the commands of M0 (`m0.py`). It is merged.
-- Story `CVN-N018-EF-S02` brings the one run of the agent on the first hidden batch: its checks and budget (`run` and `score` in `m0.py`), the rates and the reading fixed before the run (`rates.py`). The owner launches it. The agent stays unchanged until the comparison of `CVN-N018-EG-S01`, which brings the two other methods. There is no runtime dependency.
+- Story `CVN-N018-EF-S02` brings the one run of the agent on the first hidden batch: its checks and budget (`run` and `score` in `m0.py`), the rates and the reading fixed before the run (`rates.py`). It is merged; every attempt was right, so the batch could not separate methods.
+- Story `CVN-N018-EG-S01` ended before the comparison, under the stop rule of its plan: a single model call was right on almost every visible example, even made harder. **M0 is over; the added value of the agent is not demonstrated.** The single call is the provisional reference, without comparative validation. The script and the single call are not on `main`.
+- Story `CVN-N018-EA-S03` opens M1: the strict reader of a campaign charter (`charter.py`), a dummy charter, and eleven reference verdicts frozen before any judge is written (`tests/controls/`). The pilot is not replayed: its judge, its data and the right to use them could not be established. There is no runtime dependency.
 - All ADRs are `draft`.
 
 ### Roadmap
@@ -57,6 +59,7 @@ Seven permanent Epics: A governance; B data; C statistical feasibility; D judge 
 |---|---|---|
 | M0 — Agentic MVP | Does an agent add value when it prepares and checks a hypothesis? | Governance layer; no real order, no private data; an isolated bench for the three methods, with cost tracing; a hypothesis from a brief; the agent tested on hidden files, then compared with a script and a single model call on separate hidden files. Synthetic files only |
 | M1 — Minimal laboratory | The judge works on dummy data | Charter, baseline; admission filter; four verdicts; trial reservation; replay; the dry run |
+| M1b — Contribution of the agent | Does an agent that iterates do better than a single call? | One Story, `CVN-N018-EG-S08`: one call, several independent calls and an agent with feedback, at the same total budget, on synthetic worlds with known true effects. No new agent Story starts before the owner's written decision that follows it |
 | M2 — Scientific qualification | Data, simulation and statistics qualified | Dated universe, exposed periods; causal simulation, costs; the judge qualified (K1); confirmation control (K4) |
 | M3 — First campaign | One independent economic verdict | Agents limited and budgeted; the K1–K4 gate; the campaign; its conclusions |
 | M4 — Enrichment | Comparative extensions | Kept only on a measured gain |
