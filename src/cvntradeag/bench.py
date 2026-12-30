@@ -102,7 +102,7 @@ def allowed_calls(method: str, limits: Limits) -> int:
 
 
 def reserve(prompt: str, limits: Limits) -> int:
-    """Input tokens reserved for a call: an estimate, checked on the chosen model by `m0 measure`."""
+    """Input tokens reserved for a call: an estimate, checked on the chosen model by the measurement of `m0 run`."""
     return len(prompt.encode(errors="surrogatepass")) * limits.tokens_per_byte + limits.overhead_tokens
 
 
@@ -327,8 +327,12 @@ def run_batch(
     model: Model,
     limits: Limits,
     folder: Path,
+    fits_budget: Callable[[], bool],
 ) -> None:
-    """Assign every case x repetition x method, then run each once. `folder` is private and holds the record."""
+    """Assign every case x repetition x method, then run each once. `folder` is private and holds the record.
+
+    `fits_budget` is asked before each attempt, once the records of the earlier ones are written.
+    """
     repository, folder = repository.resolve(), folder.resolve()
     methods = {name: path.resolve() for name, path in methods.items()}
     if (
@@ -358,6 +362,9 @@ def run_batch(
         }
         create_batch(folder, attempts, conditions)
         for attempt in attempts:
+            if not fits_budget():  # the rest stays `not_started`
+                log_event("batch_stopped", code="budget_exhausted")
+                break
             outcome = _attempt(folder, attempt, exports[attempt.method], texts[attempt.case], model, limits)
             if outcome == OVER_RESERVATION:  # the ceilings no longer hold: the rest stays `not_started`
                 log_event("batch_stopped", code=outcome)

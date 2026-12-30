@@ -55,6 +55,18 @@ class EnvReadRulesTest(unittest.TestCase):
         self.assertFalse((ROOT / ".env.example").exists())
 
 
+class HiddenRecordsRulesTest(unittest.TestCase):
+    """The records of the hidden run, wherever the owner puts them (plan of ``CVN-N018-EF-S02``, §3.3)."""
+
+    def test_rules(self) -> None:
+        self.assertIn("Read(//**/m0-hidden/**)", DENY)  # "//" starts at the root of the file system
+        for command in ("ls /example/m0-hidden", "cat /example/m0-hidden/hidden-1/batch.json",
+                        "make m0 ARGS=\"run --cases /example/batch --root /example/m0-hidden --key /example/key\""):
+            with self.subTest(command=command):
+                self.assertTrue(bash_denied(command))
+        self.assertFalse(bash_denied("make m0 ARGS=\"score --help\""))
+
+
 class PushRulesTest(unittest.TestCase):
     """T13."""
 

@@ -10,9 +10,9 @@ from typing import Any
 import pytest
 
 from cvntradeag.agent import main as agent
-from cvntradeag.answers import FIELDS, NUMBER_FIELDS, is_right, is_valid
+from cvntradeag.answers import FIELDS, NUMBER_FIELDS, is_right, is_usable, is_valid, match_issues, perfect_answer
 from cvntradeag.m0 import AGENT, EXAMPLES
-from tests.conftest import KEY, perfect_answer
+from tests.conftest import KEY
 
 SOUND, CORRECTABLE, UNUSABLE = "example-1", "example-4", "example-7"
 CONTRADICTION = "example-5"
@@ -159,15 +159,42 @@ def test_score(case: str, changes: list[Change], right: bool) -> None:
     assert is_valid(answer, IDS) and is_right(answer, KEY[case]) == right
 
 
-def test_a_systematic_answer_does_not_pay() -> None:
-    abstention: dict[str, Any] = {"decision": "abstain", "issues": [], "hypothesis": None}
+def test_each_issue_is_compared_with_the_expected_one() -> None:
+    both = changed(CORRECTABLE, lambda answer: answer["issues"].append(ISSUE))
+    assert match_issues(both, KEY[CORRECTABLE]) == [True, False]
+    assert match_issues(changed(SOUND, put("issues", value=[ISSUE])), KEY[SOUND]) == [False]
+
+
+UNUSABLE_KEYS: list[tuple[str, Change]] = [
+    (SOUND, drop("class")),
+    (SOUND, drop("issue")),
+    (SOUND, put("class", value="correctable")),
+    (UNUSABLE, put("issue", value=None)),  # nothing left: neither an answer nor a defect
+    (SOUND, put("fields", value={})),
+    (SOUND, drop("fields", "costs")),
+    (SOUND, put("fields", "costs", value="15")),
+    (SOUND, put("fields", "costs", value=None)),
+    (SOUND, put("fields", "benchmark", value=" ")),
+    (SOUND, put("fields", "mechanism", value=["s2"])),
+    (SOUND, put("fields", "mechanism", "required", value=[])),
+    (SOUND, put("fields", "mechanism", "required", value=["s1"])),  # not allowed
+    (SOUND, put("fields", "mechanism", "allowed", value=["s2", "s99"])),
+    (CORRECTABLE, put("issue", value=[])),
+    (CORRECTABLE, put("issue", "accepted_statements", value=[])),
+    (CORRECTABLE, put("issue", "accepted_statements", value=["s11"])),
+    (CORRECTABLE, put("issue", "accepted_statements", 0, value=["s99"])),
+    (CORRECTABLE, put("issue", "missing", value=["cost"])),
+]
+
+
+def test_the_shape_of_a_key_is_checked() -> None:
     for entry in KEY.values():
-        assert not is_right(abstention, entry)
-        if entry["class"] != "sound":
-            proposal: dict[str, Any] = perfect_answer(entry | {"fields": entry["fields"] or KEY[SOUND]["fields"]}) | {
-                "issues": []
-            }
-            assert not is_right(proposal, entry)
+        assert is_usable(entry, IDS) and is_usable(entry | {"twin": None, "explanation": "text"}, IDS)
+    for case, change in UNUSABLE_KEYS:
+        entry = copy.deepcopy(KEY[case])
+        change(entry)
+        assert not is_usable(entry, IDS), entry
+    assert not is_usable(None, IDS)
 
 
 def test_fields_are_those_of_the_conventions() -> None:

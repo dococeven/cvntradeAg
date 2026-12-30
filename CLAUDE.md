@@ -8,7 +8,7 @@ The repository is public. Market data, the trial registry and access logs are pr
 
 ## Status
 
-**First code: the bench and the agent of M0.** `src/cvntradeag/` holds `log_event`, the bench (`bench.py`) and its attempt record (`attempts.py`), from Story `CVN-N018-EA-S02`; the agent (`agent/`), the check and score of an answer (`answers.py`), the model client (`client.py`) and the commands (`m0.py`), from `CVN-N018-EF-S01`. No judge, registry or data reader exists yet. The committee review context is `documentation/process/COMMITTEE_CONTEXT.md`.
+**First code: the bench and the agent of M0.** `src/cvntradeag/` holds `log_event`, the bench (`bench.py`) and its attempt record (`attempts.py`), from Story `CVN-N018-EA-S02`; the agent (`agent/`), the check and score of an answer (`answers.py`), the rates of a batch (`rates.py`, from `CVN-N018-EF-S02`), the model client (`client.py`) and the commands (`m0.py`), from `CVN-N018-EF-S01`. No judge, registry or data reader exists yet. The committee review context is `documentation/process/COMMITTEE_CONTEXT.md`.
 
 ## Simplicity
 
@@ -54,7 +54,7 @@ The repository is public. Market data, the trial registry and access logs are pr
 | `make obs-check` | Observability probe of the governance tooling, from the path set in the git-ignored `.governance.mk`. Every governance skill starts with it |
 | `make lint`, `make typecheck`, `make test` | Ruff, `mypy --strict`, pytest through `uv run --locked`. `make test` needs a running Docker daemon; the isolation tests fail without it and are never skipped |
 | `make bench-image` | Pulls the bench's container image, pinned by digest in `bench.py`; once before `make test` |
-| `make m0` | Commands of M0 (`ARGS="measure …"`, `"run …"`, `"correct …"`). `measure` and `run` call the real model with the owner's key and cost money: only within the budget of the Story, never in a test |
+| `make m0` | Commands of M0 (`ARGS="run …"`, `"score …"`, `"correct …"`). `run` calls the real model with the owner's key, costs money and uses the hidden batch, once: only the owner launches it, never a test. `score` reads the records again, without any call |
 | `make policy-render` | Regenerates the path-instruction blocks of `.coderabbit.yaml` from `.github/guardrails/policy.toml`; CI fails with `policy_render_stale` if they differ |
 | `make script-tests` | Tests of the repository scripts: `python3 -m unittest discover -s scripts/tests -t .` |
 | `make committee`, `make meeting`, `make story-create`, `make story-import`, `make story-sync`, `make story-state` | Governance capabilities through `scripts/gov.sh` and `.governance.mk` (`ARGS="..."`); they refuse with `event=gov_refused` when a capability is not wired |

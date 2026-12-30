@@ -6,8 +6,9 @@ from typing import Any
 import pytest
 
 from cvntradeag.agent import main as agent
+from cvntradeag.answers import perfect_answer
 from cvntradeag.m0 import EXAMPLES
-from tests.conftest import KEY, as_text, perfect_answer
+from tests.conftest import KEY, as_text
 
 BRIEF = (EXAMPLES / "example-1.json").read_text(encoding="utf-8")
 GOOD = perfect_answer(KEY["example-1"])

@@ -297,9 +297,9 @@ Differential review, limited to the changes listed in §13:
 
 ## Verdict
 
-**Verdict**: `PASSED | REJECTED | INCONCLUSIVE` · **Date**: YYYY-MM-DD · **Committee session**: `<8 hex>` · **Meeting**: `meeting#<n>`
+**Verdict**: `PASSED` · **Date**: 2026-12-30 · **Committee session**: `2dbb9c51` · **Meeting**: `meeting#299`
 
-**Blockers**:
+**Blockers**: none
 
 **Owner decision**:
 

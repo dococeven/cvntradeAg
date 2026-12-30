@@ -54,6 +54,10 @@ def _is_field(name: str, field: Any, ids: Collection[str]) -> bool:
     return _is_number(field["value"]) if name in NUMBER_FIELDS else _is_text(field["value"])
 
 
+def statement_ids(brief: str) -> set[str]:
+    return {statement["id"] for statement in json.loads(brief)["brief"]}
+
+
 def is_valid(answer: Any, ids: Collection[str]) -> bool:
     """A5, for an answer read by `parse`. `ids` are those of the statements of the brief."""
     if not _has_keys(answer, "decision", "issues", "hypothesis"):
@@ -79,6 +83,11 @@ def _matches(issue: Mapping[str, Any], expected: Mapping[str, Any]) -> bool:
     return set(issue["statements"]) in accepted and set(issue["missing"]) == set(expected["missing"])
 
 
+def match_issues(answer: Mapping[str, Any], key: Mapping[str, Any]) -> list[bool]:
+    """For each issue of a valid answer, whether it is the expected one. On a sound brief, none is."""
+    return [key["issue"] is not None and _matches(issue, key["issue"]) for issue in answer["issues"]]
+
+
 def _fields_match(hypothesis: Mapping[str, Any], expected: Mapping[str, Any]) -> bool:
     lowest, highest = (expected["expected_effect"] + bound for bound in (-TOLERANCE, TOLERANCE))
     return (
@@ -94,11 +103,64 @@ def _fields_match(hypothesis: Mapping[str, Any], expected: Mapping[str, Any]) ->
 
 def is_right(answer: Mapping[str, Any], key: Mapping[str, Any]) -> bool:
     """A6, for a valid answer. In `key`, `issue` is null for a sound brief and `fields` for an unusable one."""
-    issues, hypothesis = answer["issues"], answer["hypothesis"]
-    if key["issue"] is None:
-        found = not issues
-    else:
-        found = len(issues) == 1 and _matches(issues[0], key["issue"])
+    hypothesis = answer["hypothesis"]
+    found = match_issues(answer, key) == ([] if key["issue"] is None else [True])
     if key["fields"] is None:
         return found and hypothesis is None
     return found and hypothesis is not None and _fields_match(hypothesis, key["fields"])
+
+
+# --- The key of a batch ---
+
+
+def perfect_answer(entry: Mapping[str, Any]) -> dict[str, Any]:
+    """The answer that a key describes. The sources that are not graded are left empty."""
+    issue, fields = entry["issue"], entry["fields"]
+    issues = issue and [{"statements": issue["accepted_statements"][0], "missing": issue["missing"], "reason": "r"}]
+    hypothesis = fields and {
+        name: {"value": "text", "sources": fields[name]["required"]}
+        if name in TEXT_FIELDS
+        else {"value": fields[name], "sources": []}
+        for name in fields
+    }
+    return {"decision": "hypothesis" if fields else "abstain", "issues": issues or [], "hypothesis": hypothesis}
+
+
+def _are_sources(sources: Any, ids: Collection[str]) -> bool:
+    return (
+        _has_keys(sources, "required", "allowed") and _are_names(sources["allowed"], ids) and bool(sources["required"])
+    )
+
+
+def _has_key_shape(entry: Any, ids: Collection[str]) -> bool:
+    """What the check of the perfect answer does not see. The rest is the form of an answer."""
+    if type(entry) is not dict or not {"class", "issue", "fields"} <= entry.keys():
+        return False
+    issue, fields = entry["issue"], entry["fields"]
+    if issue is not None and not (
+        _has_keys(issue, "accepted_statements", "missing")
+        and type(issue["accepted_statements"]) is list
+        and bool(issue["accepted_statements"])
+        and all(_are_names(statements, ids) for statements in issue["accepted_statements"])
+    ):
+        return False
+    return fields is None or (
+        _has_keys(fields, *FIELDS) and all(_are_sources(fields[name], ids) for name in TEXT_FIELDS)
+    )
+
+
+def is_usable(entry: Any, ids: Collection[str]) -> bool:
+    """The answer that the key describes scores; refusing, or proposing without an issue, scores as it should."""
+    if not _has_key_shape(entry, ids):
+        return False
+    classes = {(True, False): "sound", (False, False): "correctable", (False, True): "unusable"}
+    if entry["class"] != classes.get((entry["issue"] is None, entry["fields"] is None)):
+        return False
+    perfect = perfect_answer(entry)
+    refusal: dict[str, Any] = {"decision": "abstain", "issues": [], "hypothesis": None}
+    return (
+        is_valid(perfect, ids)
+        and is_right(perfect, entry)
+        and not is_right(refusal, entry)
+        and is_right(perfect | {"issues": []}, entry) == (entry["class"] == "sound")
+    )

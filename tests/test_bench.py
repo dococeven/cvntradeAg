@@ -223,3 +223,13 @@ def test_export_holds_the_commit_and_nothing_later(laboratory: Laboratory, tmp_p
 def test_unknown_method_or_case_is_refused(laboratory: Laboratory) -> None:
     with pytest.raises(BenchError, match="assignment_invalid"):
         laboratory.run({"another": laboratory.method("a", "honest")})
+
+
+def test_no_attempt_starts_beyond_the_budget(laboratory: Laboratory) -> None:
+    """Asked before each attempt; the attempts left stay in the record, never started."""
+    answers = iter((True, False))
+    rows = laboratory.run(
+        {"single": laboratory.method("single", "honest")}, repetitions=3, fits_budget=lambda: next(answers)
+    )
+    assert [row.outcome for row in rows] == ["completed", "not_started", "not_started"]
+    assert len(laboratory.requests) == 1

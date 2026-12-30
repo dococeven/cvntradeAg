@@ -1,6 +1,6 @@
 # Story `CVN-N018-EF-S02` — The agent tested on hidden files
 
-**Epic**: `CVN-N018-EF` — Research agents · **wp**: `wp#310` · **Issue**: #12 · **State**: In specification
+**Epic**: `CVN-N018-EF` — Research agents · **wp**: `wp#310` · **Issue**: #12 · **State**: In progress
 
 > Identifiers only (A0011): no tracker address or link. States and their criteria: `documentation/process/STORY_WORKFLOW.md`.
 
@@ -41,7 +41,7 @@ Yes: a committee `pr_review` is required for the PR that brings the code (G5).
 |---|---|
 | Branch | `feat/cvn-n018-ef-s02-hidden-files` |
 | Plan dossier | `documentation/reviews/2026-12-30-CVN-N018-EF-S02-hidden-files-plan.md` |
-| Plan review | `00b976f2` (`meeting#297`): `REJECTED` on revision 2, five blockers; `1112dff6` (`meeting#298`): `REJECTED` on revision 3, two blockers |
+| Plan review | `00b976f2` (`meeting#297`): `REJECTED` on revision 2, five blockers; `1112dff6` (`meeting#298`): `REJECTED` on revision 3, two blockers; `2dbb9c51` (`meeting#299`): `PASSED` on revision 4 |
 | PR | |
 | PR review | |
 | Hidden run | |

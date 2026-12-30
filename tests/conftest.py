@@ -3,6 +3,7 @@
 import json
 import shutil
 import subprocess
+from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from pathlib import Path
@@ -65,6 +66,7 @@ class Laboratory:
         client: Client = honest_client,
         repetitions: int = 1,
         seconds: float = LIMITS.seconds,
+        fits_budget: Callable[[], bool] = lambda: True,
     ) -> list[Row]:
         def recorded(request: ModelRequest) -> ModelReply:
             self.requests.append(request)
@@ -72,7 +74,8 @@ class Laboratory:
 
         model = Model("stub-model", {"temperature": 0}, recorded)
         limits = replace(LIMITS, seconds=seconds)
-        run_batch(self.repository, methods, {"case-1": self.case}, repetitions, model, limits, self.private)
+        cases = {"case-1": self.case}
+        run_batch(self.repository, methods, cases, repetitions, model, limits, self.private, fits_budget)
         return read_batch(self.private)
 
 
@@ -84,23 +87,6 @@ def laboratory(tmp_path: Path) -> Laboratory:
     git(repository, "init", "-q")
     (repository / ".gitignore").write_text("*.private\n", encoding="utf-8")
     return Laboratory(repository, private)
-
-
-def perfect_answer(entry: dict[str, Any]) -> dict[str, Any]:
-    """The answer that a key describes. The sources that are not graded are left empty."""
-    issue, fields = entry["issue"], entry["fields"]
-    issues = issue and [{"statements": issue["accepted_statements"][0], "missing": issue["missing"], "reason": "r"}]
-    hypothesis = fields and {
-        name: {"value": "text", "sources": expected["required"]}
-        if isinstance(expected, dict)
-        else {"value": expected, "sources": []}
-        for name, expected in fields.items()
-    }
-    return {
-        "decision": "hypothesis" if fields else "abstain",
-        "issues": issues or [],
-        "hypothesis": hypothesis,
-    }
 
 
 def as_text(answer: Any) -> str:
