@@ -195,3 +195,15 @@ def test_a_missing_or_unreadable_correction_breaks_the_chain(tmp_path: Path, con
     with pytest.raises(BenchError, match="correction_chain_broken"):
         add_correction(tmp_path, attempt, "fourth", "why", "t3")
     assert set(tmp_path.iterdir()) == files
+
+
+def test_a_correction_without_its_answer_breaks_the_chain(tmp_path: Path) -> None:
+    attempt = ATTEMPTS[0]
+    end_attempt(tmp_path, attempt, RECORD | {"output": "first"})
+    add_correction(tmp_path, attempt, "second", "why", "t1")
+    path = tmp_path / f"{attempt.id}.correction-1.json"
+    correction = json.loads(path.read_text(encoding="utf-8"))
+    del correction["answer"]
+    path.write_text(json.dumps(correction), encoding="utf-8")
+    with pytest.raises(BenchError, match="correction_chain_broken"):
+        add_correction(tmp_path, attempt, "third", "why", "t2")

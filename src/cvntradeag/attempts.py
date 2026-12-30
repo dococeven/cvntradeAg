@@ -155,7 +155,7 @@ def read_corrections(folder: Path, attempt: Attempt) -> list[dict[str, Any]]:
         corrected = _version(folder, attempt, len(corrections)).read_bytes()
         try:
             correction = json.loads(path.read_text(encoding="utf-8"))
-            linked = correction["corrects"] == hashlib.sha256(corrected).hexdigest()
+            linked = "answer" in correction and correction["corrects"] == hashlib.sha256(corrected).hexdigest()
         except ValueError, KeyError, TypeError:
             linked = False
         if not linked:
