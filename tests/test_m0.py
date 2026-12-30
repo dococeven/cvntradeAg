@@ -79,7 +79,7 @@ TWO = (exchange(), exchange())
 
 @pytest.mark.parametrize(
     "end",
-    [record(*TWO), record(*[exchange()] * 4), record(*TWO, refusals=["limit_exceeded"]), record(exchange(sent=21))],
+    [record(*TWO), record(*[exchange()] * 4), record(*TWO, refusals=["limit_exceeded"]), record(exchange(sent=22))],
 )
 def test_a_conforming_answer_scores(tmp_path: Path, end: dict[str, Any]) -> None:
     write_batch(tmp_path, end)
@@ -102,8 +102,8 @@ def test_a_failure_scores_nothing_whatever_came_before(tmp_path: Path, outcome: 
         (record(*[exchange()] * 5), "agent"),
         (record(*TWO), "single"),
         (record(exchange()), "script"),
-        (record(exchange(sent=22)), "agent"),  # 1 byte + 20 of overhead reserved
-        (record(exchange(prompt="p" * 39_981)), "agent"),
+        (record(exchange(sent=23)), "agent"),  # 2 for one byte + 20 of overhead reserved
+        (record(exchange(prompt="p" * 29_991)), "agent"),
         (record(exchange(), exchange(reserved=31_901)), "agent"),
         (record(*TWO, seconds=600.001), "agent"),
         (record(*TWO, cost="0.004"), "agent"),
@@ -139,16 +139,16 @@ def refusal(action: Callable[[], object]) -> str | None:
 @pytest.mark.parametrize(
     ("cost", "final", "code"),
     [
-        ("14.40", False, None),  # 14.40 + 6.40 + 19.20 kept = 40
-        ("14.41", False, "budget_exceeded"),
-        ("20.80", True, None),  # 20.80 + 19.20: the final run consumes its reserve
-        ("20.81", True, "budget_exceeded"),
+        ("11.84", False, None),  # 11.84 + 7.04 + 21.12 kept = 40
+        ("11.85", False, "budget_exceeded"),
+        ("18.88", True, None),  # 18.88 + 21.12: the final run consumes its reserve
+        ("18.89", True, "budget_exceeded"),
     ],
 )
 def test_the_budget_is_exact(tmp_path: Path, cost: str, final: bool, code: str | None) -> None:
     spend(tmp_path, "development-1", cost)
     highest = m0.limits().highest_cost * 8 * (3 if final else 1)
-    assert highest == (m0.FINAL_RESERVE if final else Decimal("6.40"))
+    assert highest == (m0.FINAL_RESERVE if final else Decimal("7.04"))
     assert refusal(lambda: m0.check_budget(tmp_path, highest, final)) == code
 
 
@@ -160,9 +160,9 @@ def test_unknown_costs_count_for_their_maximum(tmp_path: Path) -> None:
     (tmp_path / "measurement-1").mkdir()
     (tmp_path / "measurement-1" / "measurement.start.json").write_text("{}", encoding="utf-8")
     (tmp_path / "development-2").mkdir()  # stopped before its batch was written
-    assert m0.read_spent(tmp_path) == m0.Spent(Decimal("0.3"), Decimal("1.70"))
+    assert m0.read_spent(tmp_path) == m0.Spent(Decimal("0.3"), Decimal("1.96"))
     lost.write_text("{", encoding="utf-8")
-    assert m0.read_spent(tmp_path) == m0.Spent(Decimal(0), Decimal("2.50"))
+    assert m0.read_spent(tmp_path) == m0.Spent(Decimal(0), Decimal("2.84"))
     (tmp_path / "development-1" / "batch.json").unlink()
     assert refusal(lambda: m0.read_spent(tmp_path)) == "record_unreadable"
 
@@ -177,7 +177,7 @@ def no_call(request: ModelRequest) -> ModelReply:
 
 
 def test_a_series_of_launches(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """At the highest cost, the budget holds three development runs, then the final one, once."""
+    """At the highest cost, the budget holds two development runs, then the final one, once."""
 
     def all_unknown(*arguments: Any) -> None:
         cases, repetitions, folder = arguments[2], arguments[3], arguments[6]
@@ -188,13 +188,13 @@ def test_a_series_of_launches(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
     def launch(final: bool) -> str | None:
         return refusal(lambda: m0.run(tmp_path, m0.EXAMPLES, no_call, final))
 
-    assert [launch(final) for final in (False, False, False, False, True, True)] == [
-        *[None] * 3,
+    assert [launch(final) for final in (False, False, False, True, True)] == [
+        *[None] * 2,
         "budget_exceeded",
         None,
         "final_run_exists",
     ]
-    assert m0.read_spent(tmp_path).imputed == Decimal("38.40")
+    assert m0.read_spent(tmp_path).imputed == Decimal("35.20")
 
 
 def test_a_launch_is_refused_before_any_container(
@@ -233,15 +233,15 @@ def test_measurement(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
     assert m0.measure(tmp_path, m0.EXAMPLES, call) == 18  # 8 for one character, and the margin
     assert all(request.prompt.strip() for request in sent)  # the provider refuses spaces alone
-    assert len({request.prompt for request in sent}) == 12 and {request.max_output_tokens for request in sent} == {16}
-    highest = sum(len(r.prompt.encode()) + 60 for r in sent) * m0.INPUT_PRICE + 12 * 16 * m0.OUTPUT_PRICE
+    assert len({request.prompt for request in sent}) == 18 and {request.max_output_tokens for request in sent} == {16}
+    highest = sum(2 * len(r.prompt.encode()) + 60 for r in sent) * m0.INPUT_PRICE + 18 * 16 * m0.OUTPUT_PRICE
     assert m0.read_spent(tmp_path).known < highest < m0.MEASUREMENT_COST
 
 
 @pytest.mark.parametrize(
     ("call", "code", "known"),
     [
-        (billing(lambda prompt: 8 if len(prompt) == 1 else len(prompt.encode()) + 19), "bound_broken", True),
+        (billing(lambda prompt: 8 if len(prompt) == 1 else 2 * len(prompt.encode()) + 19), "bound_broken", True),
         (lambda request: ModelReply(m0.MODEL, "", None, 1), "measurement_failed", False),
         (lambda request: ModelReply("another", "", 1, 1), "measurement_failed", False),
     ],
@@ -306,4 +306,4 @@ def test_the_agent_runs_on_the_examples(
     }
     assert calls == {**dict.fromkeys(KEY, 2), CASE: 3}  # one repair
     assert "assigned=8 completed=7 valid=7 right=7" in caplog.text and "SENTINEL" not in caplog.text
-    assert "Orlane" not in caplog.text and "cost_imputed=0.80" in caplog.text
+    assert "Orlane" not in caplog.text and "cost_imputed=0.88" in caplog.text

@@ -19,6 +19,7 @@ LIMITS = Limits(
     calls=3,
     input_tokens=1000,
     output_tokens=100,
+    tokens_per_byte=1,
     overhead_tokens=5,
     input_price=Decimal("0.001"),
     output_price=Decimal("0.01"),

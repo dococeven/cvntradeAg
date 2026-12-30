@@ -5,9 +5,12 @@ One private folder, the root, holds every launch of the Story: `measurement-<n>`
 """
 
 import argparse
+import base64
 import fcntl
 import json
 import os
+import random
+import string
 import sys
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
@@ -43,15 +46,16 @@ AGENT = REPOSITORY / "src" / "cvntradeag" / "agent"
 MODEL = "claude-opus-5-6"
 PARAMETERS = {"output_config": {"effort": "medium"}, "inference_geo": "global"}
 INPUT_PRICE, OUTPUT_PRICE = Decimal("0.000004"), Decimal("0.00002")  # USD per token, 2026-12-30
+TOKENS_PER_BYTE = 2  # the worst text of the first measurement billed 1.25, overhead included
 OVERHEAD_TOKENS: int | None = None  # input tokens per call on top of the prompt; set from `measure`, with its date
 MARGIN_TOKENS = 10  # added to the measured overhead
 
 BUDGET = Decimal(40)  # USD, for the whole Story
-FINAL_RESERVE = Decimal("19.20")  # 8 examples x 3 repetitions, at the highest cost of an attempt
-MEASUREMENT_COST = Decimal("0.10")  # highest cost of a measurement
+FINAL_RESERVE = Decimal("21.12")  # 8 examples x 3 repetitions, at the highest cost of an attempt
+MEASUREMENT_COST = Decimal("0.20")  # highest cost of a measurement
 FINAL_REPETITIONS = 3
 
-# Chosen to be hard on the bound "one token is at least one byte". The first one gives the overhead.
+# Hard on the bound. The first text gives the overhead; the eleventh refuted one token per byte.
 TEXTS = (
     "a",
     "7305918264" * 20,
@@ -67,14 +71,31 @@ TEXTS = (
 )
 
 
+def new_texts() -> list[str]:
+    """Six texts that did not serve to choose TOKENS_PER_BYTE. The seed was committed before they were sent."""
+    draw = random.Random(20261230)
+    printable = string.ascii_letters + string.digits + string.punctuation
+    rare = [chr(point) for first in (0x12000, 0x10330, 0x1680) for point in range(first, first + 26)]
+    marks = [chr(point) for point in range(0x300, 0x370)]
+    return [
+        "".join(draw.choices(printable, k=200)),
+        "".join(draw.choices(string.ascii_uppercase, k=200)),
+        "".join(draw.choices(string.ascii_letters + string.digits, k=200)),
+        base64.b64encode(draw.randbytes(150)).decode(),
+        "".join(draw.choices(rare, k=60)),
+        "".join(letter + "".join(draw.choices(marks, k=5)) for letter in "hypothesisrefuted"),
+    ]
+
+
 def limits() -> Limits:
     if OVERHEAD_TOKENS is None:
         raise BenchError("overhead_not_measured")
     return Limits(
         seconds=600,
         calls=agent.CALLS,
-        input_tokens=40_000,
+        input_tokens=60_000,
         output_tokens=agent.CALLS * agent.OUTPUT_TOKENS,
+        tokens_per_byte=TOKENS_PER_BYTE,
         overhead_tokens=OVERHEAD_TOKENS,
         input_price=INPUT_PRICE,
         output_price=OUTPUT_PRICE,
@@ -167,7 +188,7 @@ def _new_folder(root: Path, kind: str) -> Path:
 
 
 def measure(root: Path, cases: Path, call: Client) -> int:
-    """The overhead to commit. Stops the Story if one text costs more tokens than its bytes plus this overhead."""
+    """The overhead to commit. Stops the Story if one text costs more tokens than its reservation."""
     briefs = [path.read_text(encoding="utf-8") for path in _briefs(cases).values()]
     longest = max((agent.compose("Verification", brief, ("Answer", brief)) for brief in briefs), key=len)
     with locked(root):
@@ -176,7 +197,7 @@ def measure(root: Path, cases: Path, call: Client) -> int:
         write_once(folder / "measurement.start.json", {"started_at": _now()}, "measurement_exists")
         counts: list[tuple[int, int]] = []  # bytes sent, tokens billed
         cost = Decimal(0)
-        for number, text in enumerate((*TEXTS, longest), 1):
+        for number, text in enumerate((*TEXTS, longest, *new_texts()), 1):
             try:
                 reply = call(ModelRequest(MODEL, PARAMETERS, text, max_output_tokens=16, timeout=60))
             except ModelError:
@@ -189,7 +210,7 @@ def measure(root: Path, cases: Path, call: Client) -> int:
         record = {"model": MODEL, "counts": counts, "cost": str(cost), "ended_at": _now()}
         write_once(folder / "measurement.end.json", record, "measurement_exists")
     overhead = counts[0][1] + MARGIN_TOKENS
-    if any(tokens > size + overhead for size, tokens in counts):
+    if any(tokens > size * TOKENS_PER_BYTE + overhead for size, tokens in counts):
         raise BenchError("bound_broken")
     log_event("overhead_measured", overhead=overhead, cost=str(cost))
     return overhead

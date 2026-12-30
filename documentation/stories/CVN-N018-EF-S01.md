@@ -1,6 +1,6 @@
 # Story `CVN-N018-EF-S01` — A refutable hypothesis from a brief
 
-**Epic**: `CVN-N018-EF` — Research agents · **wp**: `wp#309` · **Issue**: #11 · **State**: In progress (plan back in review since 2026-12-30: no implementation before revision 4 is `PASSED`; the tracker has no transition back to `In specification`)
+**Epic**: `CVN-N018-EF` — Research agents · **wp**: `wp#309` · **Issue**: #11 · **State**: In progress
 
 > Identifiers only (A0011): no tracker address or link. States and their criteria: `documentation/process/STORY_WORKFLOW.md`.
 
@@ -43,7 +43,7 @@ Yes: a committee `pr_review` is required at PR time (G5).
 |---|---|
 | Branch | `feat/cvn-n018-ef-s01-refutable-hypothesis` |
 | Plan dossier | `documentation/reviews/2026-12-30-CVN-N018-EF-S01-refutable-hypothesis-plan.md` |
-| Plan review | revision 2: session `47e40c22` · `meeting#292` · `REJECTED`; revision 3: session `98e8a12a` · `meeting#293` · `PASSED`; revision 4 (bound broken by the measurement): pending |
+| Plan review | revision 2: session `47e40c22` · `meeting#292` · `REJECTED`; revision 3: session `98e8a12a` · `meeting#293` · `PASSED`; revision 4 (bound broken by the measurement): session `09b96107` · `meeting#294` · `PASSED` |
 | PR | |
 | PR review | |
 | Merged | |

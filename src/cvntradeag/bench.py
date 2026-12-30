@@ -43,6 +43,7 @@ class Limits:
     calls: int
     input_tokens: int
     output_tokens: int
+    tokens_per_byte: int  # input tokens reserved for each byte of a prompt
     overhead_tokens: int  # fixed input tokens per call, on top of the prompt
     input_price: Decimal  # per token
     output_price: Decimal
@@ -50,7 +51,7 @@ class Limits:
     def __post_init__(self) -> None:
         if not all(math.isfinite(value) for value in (self.seconds, self.input_price, self.output_price)):
             raise BenchError("limits_invalid")
-        if min(self.seconds, self.calls, self.input_tokens, self.output_tokens) <= 0:
+        if min(self.seconds, self.calls, self.input_tokens, self.output_tokens, self.tokens_per_byte) <= 0:
             raise BenchError("limits_invalid")
         if self.overhead_tokens < 0 or min(self.input_price, self.output_price) < 0:
             raise BenchError("limits_invalid")
@@ -90,8 +91,8 @@ class Model:
 
 
 def reserve(prompt: str, limits: Limits) -> int:
-    """Input tokens reserved for a call. A token is at least one byte: an estimate, measured on the chosen model."""
-    return len(prompt.encode(errors="surrogatepass")) + limits.overhead_tokens
+    """Input tokens reserved for a call: an estimate, checked on the chosen model by `m0 measure`."""
+    return len(prompt.encode(errors="surrogatepass")) * limits.tokens_per_byte + limits.overhead_tokens
 
 
 class AttemptEnded(Exception):
@@ -359,6 +360,7 @@ def read_limits(batch: Mapping[str, Any]) -> Limits:
         calls=int(limits["calls"]),
         input_tokens=int(limits["input_tokens"]),
         output_tokens=int(limits["output_tokens"]),
+        tokens_per_byte=int(limits["tokens_per_byte"]),
         overhead_tokens=int(limits["overhead_tokens"]),
         input_price=Decimal(limits["input_price"]),
         output_price=Decimal(limits["output_price"]),

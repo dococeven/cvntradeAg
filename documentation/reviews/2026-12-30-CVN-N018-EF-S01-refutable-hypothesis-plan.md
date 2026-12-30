@@ -337,9 +337,9 @@ Steps 1 and 2 of §3.1 are done and tested with a stub model and a local server:
 
 ## Verdict
 
-**Verdict**: `PASSED | REJECTED | INCONCLUSIVE` · **Date**: YYYY-MM-DD · **Committee session**: `<8 hex>` · **Meeting**: `meeting#<n>`
+**Verdict**: `PASSED` · **Date**: 2026-12-30 · **Committee session**: `09b96107` · **Meeting**: `meeting#294`
 
-**Blockers**:
+**Blockers**: none
 
 **Owner decision**:
 
