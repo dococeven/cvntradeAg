@@ -1,242 +1,180 @@
 # PR review — `CVN-N018-EF-S01` — PR #17 — A refutable hypothesis from a brief
 
-**Story**: `CVN-N018-EF-S01` · **PR**: #17 · **Plan**: `documentation/reviews/2026-12-30-CVN-N018-EF-S01-refutable-hypothesis-plan.md` · **Date**: 2026-12-30 · **Revision**: 1 · **Size**: 500 lines, ~7,400 tokens
-**Reviewed base**: `d45244a6f1cb71b6ec0436ef031865b16c688be9` · **Reviewed content**: commit `5fdb14ab3ef53c9d2473c6283b57c32128486cb1`. The next commit adds this dossier with no other change; it is the evidence block's `reviewed_head_sha` (the PR head commit, not the synthetic merge commit)
+**Story**: `CVN-N018-EF-S01` · **PR**: #17 · **Plan**: `documentation/reviews/2026-12-30-CVN-N018-EF-S01-refutable-hypothesis-plan.md` · **Date**: 2026-12-30 · **Revision**: 2 (differential) · **Size**: 360 lines, ~5,100 tokens
+**Reviewed base**: `d45244a6f1cb71b6ec0436ef031865b16c688be9` · **Reviewed content**: commit `4def0bf3699e29919611c352b8ca392acef66d0d`. The next commit changes this dossier only; it is the evidence block's `reviewed_head_sha` (the PR head commit, not the synthetic merge commit)
 
 > Self-contained and public (A0012 invariant 4). The text above `## Verdict` is digested into the `committee_review` evidence block (`dossier_sha256`): after the review, only the verdict block may change. Any other change, a new commit, a merge from the base branch or a rebase invalidates the evidence and needs a new review. Contents and sizes follow "Size and evidence" in `documentation/process/STORY_WORKFLOW.md`.
 >
-> **Why it exceeds the soft limit.** The PR brings the first real model client, a key, a budget, the score and the agent. Each needs its excerpt, and the plan (§7, item 10) requires the text of A5 and A6 here.
+> **Size.** Above the token budget of a differential revision: the review asked for existing code that revision 1 had not shown (E3, E4, E5).
 
-**Plan reviews**: `47e40c22` (`meeting#292`, revision 2, `REJECTED`), `98e8a12a` (`meeting#293`, revision 3, `PASSED`), `09b96107` (`meeting#294`, revision 4, `PASSED`).
+**Previous reviews**
 
-## 1. What changed
+- **Plan**: `47e40c22` (`meeting#292`, `REJECTED`), `98e8a12a` (`meeting#293`, `PASSED`), `09b96107` (`meeting#294`, revision 4, `PASSED`).
+- **PR, revision 1**: `2b5ebf42` (`meeting#295`), `REJECTED`, three blockers. Reviewed head `8a674fb38bf4888d965208db337f616eee141a1a`, content `5fdb14ab3ef53c9d2473c6283b57c32128486cb1`, dossier digest `519fe10ed0cd5e5dbf18548d35be56bc38bf9cfa54d1ebdd99d41a603ecdba92` by `scripts/guardrails.py`. The report quotes another digest for the text above the verdict, computed differently; its hashes of the whole dossier, of the review file and of the context are exact. Excerpts called `r1-E1` to `r1-E8` here.
 
-Method C of milestone M0 (`agent/`), the real model client (`client.py`), the check and score of an answer (`answers.py`), the commands `measure`, `run` and `correct` with the budget (`m0.py`), and what they need from the bench and its records. Eight visible examples. No hidden case was used, and no hidden case is described here.
+| Finding of `2b5ebf42` | Treatment |
+|---|---|
+| **B1** — the stop rule does not use the form NFC of A6 | **Corrected** (E1) |
+| **B2** — a successful reply could pass the key on | **Corrected** (E2): refused as `key_in_reply` |
+| **B3** — a child process that cannot start is not a `ModelError` | **Corrected** (E2): `not_started` |
+| Reserve 3 — numbers rounded before the comparison, confirmed as a defect | **Corrected** (E1, E3) |
+| Reserve 1 — output tokens of each exchange | Already controlled: E4 |
+| Reserve 2 — complete control of A5 | Already there: E3 |
+| Reserve 4 — parameters sent to the provider | Already fixed by the host: E5 |
+| Reserve 5 — host, correction files, cost | Owner's decision and A0009 amended (§5); pattern in §5; cost in §4 |
+
+## 1. What changed since revision 1
 
 | File | +/− | Risk | Evidence |
 |---|---|---|---|
-| `.github/guardrails/policy.toml` | +1/−1 | control | One pattern widened to the correction files; `test_hygiene.py` |
-| `CLAUDE.md` | +2/−1 | low | Status and the command `make m0` |
-| `Makefile` | +5/−2 | low | Target `m0`; no check changed |
-| `README.md` | +1/−1 | low | Status |
-| `SECURITY.md` | +2/−1 | low | Status; one threat, the key |
-| `documentation/process/CLAUDE_CODE_SESSIONS.md` | +2/−0 | low | Two obligations for the next Stories |
-| `documentation/process/COMMITTEE_CONTEXT.md` | +3/−2 | low | Version 5: state of the code |
-| `documentation/reviews/2026-12-30-CVN-N018-EF-S01-refutable-hypothesis-plan.md` | +346/−0 | low | The plan, `PASSED` |
-| `documentation/stories/CVN-N018-EA-S02.md` | +20/−19 | low | Closing of the previous Story |
-| `documentation/stories/CVN-N018-EF-S01.md` | +53/−0 | low | Story record |
-| `observability/README.md` | +8/−1 | low | New events |
-| `scripts/tests/test_hygiene.py` | +2/−1 | control | One refused name added |
-| `src/cvntradeag/agent/conventions.md` | +107/−0 | critical | Frozen file; its SHA-256 is tested. A5 and A6 in §6 |
-| `src/cvntradeag/agent/instructions.md` | +29/−0 | critical | The three prompts; no example, no answer |
-| `src/cvntradeag/agent/main.py` | +140/−0 | critical | E6; `test_agent.py` |
-| `src/cvntradeag/answers.py` | +100/−0 | critical | E1, E7; `test_answers.py` |
-| `src/cvntradeag/attempts.py` | +49/−7 | critical | Correction chain; `test_attempts.py` |
-| `src/cvntradeag/bench.py` | +91/−18 | critical | E3; `test_bench.py`, `test_bench_isolation.py` |
-| `src/cvntradeag/client.py` | +98/−0 | critical | E2; `test_client.py` |
-| `src/cvntradeag/log.py` | +5/−0 | low | Shows the log lines of a command |
-| `src/cvntradeag/m0.py` | +347/−0 | critical | E4, E5; `test_m0.py` |
-| `tests/conftest.py` | +24/−3 | control | Shared key and perfect answers; limits gain `tokens_per_byte` |
-| `tests/controls/test_bench_isolation.py` | +21/−0 | control | Proofs of §3; no test removed |
-| `tests/examples/answers.json` | +311/−0 | control | Key of the eight visible examples; each scores 1 |
-| `tests/test_agent.py` | +62/−0 | control | Proofs of §3; no test removed |
-| `tests/test_answers.py` | +176/−0 | control | Proofs of §3; no test removed |
-| `tests/test_attempts.py` | +78/−5 | control | Proofs of §3; no test removed |
-| `tests/test_bench.py` | +9/−0 | control | Proofs of §3; no test removed |
-| `tests/test_client.py` | +225/−0 | control | Proofs of §3; no test removed |
-| `tests/test_imports.py` | +11/−0 | control | Proofs of §3; no test removed |
-| `tests/test_m0.py` | +325/−0 | control | Proofs of §3; no test removed |
-| `tests/examples/example-1.json` to `example-8.json` | +436/−0 | low | Eight synthetic briefs, written for this Story |
+| `.coderabbit.yaml` | +2/−0 | control | Two lines: the exception of A0009 (§5) |
+| `documentation/adr/A0009-public-repository-hygiene.md` | +4/−2 | control | §5 |
+| `documentation/adr/index.md` | +1/−1 | low | Records the amendment |
+| `documentation/process/CLAUDE_CODE_SESSIONS.md` | +1/−0 | low | Obligation: every method returns its answer as text |
+| `documentation/process/COMMITTEE_CONTEXT.md` | +3/−3 | low | Version 6: the exception of A0009 |
+| `documentation/stories/CVN-N018-EF-S01.md` | +4/−3 | low | Records |
+| `observability/README.md` | +1/−1 | low | Two codes of `model_call_failed` |
+| `src/cvntradeag/agent/main.py` | +31/−18 | critical | E1: B1, decimals |
+| `src/cvntradeag/answers.py` | +14/−10 | critical | E3: decimals, A5 |
+| `src/cvntradeag/client.py` | +6/−1 | critical | E2: B2, B3 |
+| `src/cvntradeag/m0.py` | +10/−9 | critical | Reads an answer with `answers.parse`; E5 |
+| `tests/conftest.py` | +7/−1 | control | Reads the key without rounding; `as_text` |
+| `tests/test_agent.py` | +36/−5 | control | §3, B1 and decimals; two tests added |
+| `tests/test_answers.py` | +9/−8 | control | Numbers written as decimals; a float is now invalid |
+| `tests/test_client.py` | +19/−1 | control | §3, B2 and B3; one test and three cases added |
+| `tests/test_m0.py` | +34/−9 | control | §3, decimals; one test added |
 
-**Maintenance delta**: `production +972/−28 | tests +1680/−9 | docs +437/−25 | files +21/−0 | dependencies +0/−0`
+**Maintenance delta**: `production +63/−38 | tests +105/−24 | docs +14/−10 | files +0/−0 | dependencies +0/−0`
 
-**Weakened or replaced controls, to judge**: the ban on network modules has one exception, the import in `client.py` (a test asserts that it is the only one). The check that a method's folder holds only committed files ignores `__pycache__` (accepted by `09b96107`). An excess of usage found after the deadline is now recorded as `usage_over_reservation` instead of `timeout`: both are failures, and only the first stops the batch (E3).
+**Whole PR**, without this dossier: 42 files changed, 3204 insertions(+), 67 deletions(-).
+
+**Unchanged**: the prompts (`instructions.md`, `conventions.md`), the bench, the records, the budget, the examples and their key, the hidden batch and its grid.
 
 ## 2. Sensitive paths touched
 
-- `src/cvntradeag/`: isolation, ceilings, record, key, score and budget.
-- `tests/controls/test_bench_isolation.py`: two tests added; one test also checks that the brief is kept in the record. No assertion removed.
-- `.github/guardrails/policy.toml`: files that must never be committed. `scripts/tests/test_hygiene.py`: its test.
-- `Makefile`, `CLAUDE.md`, `COMMITTEE_CONTEXT.md`: command and status.
+`src/cvntradeag/` (agent, score, client, commands), `.coderabbit.yaml` and `COMMITTEE_CONTEXT.md`. No control is removed. Two become stricter: a reply that holds the key is a failure, and a number that was read as a float is invalid for the score.
 
-## 3. Conformance to the plan
+## 3. Treatment of the findings
 
-| Obligation | Proof | Status |
-|---|---|---|
-| O1. One client file; the key reaches no container, record or log | E2. `test_one_exception_to_the_network_ban`; `test_the_key_stays_out_of_containers_and_records` (real client in a real container run, on success and on a 401 that repeats the key); `test_every_failure_is_a_model_error` (logs and errors); `test_a_call_ends_at_its_deadline` (arguments and environment of the child); `test_the_key_file_is_private` | done |
-| O2. No provider tool | `test_a_nominal_call` asserts the exact body: model, `max_tokens`, one message, effort, `inference_geo` | done |
-| O3. Overhead measured, bound checked before any attempt | §4, measurement; `test_measurement`, `test_a_measurement_that_fails_counts`, `overhead_not_measured` in `test_a_launch_is_refused_before_any_container` | done |
-| O4. Timeout respected, `ModelError` only, unknown usage is `None` | E2. `test_a_call_ends_at_its_deadline`: silent server, headers and body byte by byte; the child is dead in each case. `test_usage_is_never_invented`, `test_every_failure_is_a_model_error` | done |
-| O5. ADR change if the client is a library | Not applicable: standard library | done |
-| O6. Synthetic files only | The eight examples; §1 | done |
-| O7. Hidden batch frozen first, hashes recorded | Plan §3.6; `test_the_agents_folder_holds_the_frozen_conventions_and_no_example` | done |
-| O8. Attempts recorded before launch and kept; no telemetry export | `test_the_three_methods_get_the_same_case_and_their_own_calls`, `test_every_assigned_attempt_has_a_row`, `test_a_failure_scores_nothing_whatever_came_before` | done |
-| O9. Whole request and time left, with the real client | §4: the overhead covers what surrounds the prompt; each call receives the time left | done |
-| O10. Each `completed` attempt compared with `batch.json` | E3 `conforms`, E5; `test_a_trace_that_breaks_its_batch_scores_nothing`: ten broken conditions (E8) | done |
+**B1.** The agent compares benchmark names as A6 does: NFC, spaces, `casefold`. `test_agreement_is_that_of_the_conventions`: `Café` written in its two Unicode forms stops the loop at two calls; `Cafe` leads to a third.
 
-| Acceptance criterion | Proof |
-|---|---|
-| Eight fields, or a justified refusal | Final run (§4); `test_form` |
-| Brief, first output and corrections kept and linked; a correction never changes a score | `test_corrections_are_linked_and_replace_nothing`, `test_a_changed_version_is_detected`, `test_a_missing_or_unreadable_correction_breaks_the_chain`, `test_a_correction_without_its_answer_breaks_the_chain`, `test_a_correction_never_changes_the_score`. **Limit**: tested on synthetic records; no real answer needed a correction |
-| No field and no right for admission | An added key `admission` is invalid for the host and for the agent (`test_form`, `test_loop`) |
+**B2.** The host looks for the key in the decoded text and in the model name, the only two texts that leave the client. It ends the call before either is recorded or sent; the attempt fails, and its unknown cost counts for its maximum. The local server answers 200 with the key in each of them (`test_every_failure_is_a_model_error`); in a real container run, the key is in no record and no container command (`test_the_key_stays_out_of_containers_and_records`). **Limit**: a key that the provider would return encoded or cut into pieces is not recognised.
+
+**B3.** `OSError` at the start of the child gives `ModelError`, without the path (`test_a_child_that_cannot_start_is_a_model_error`).
+
+**Decimals.** The path of a number is now: text of the model → text returned by the agent → same text in the record → `Decimal` → comparison with exact bounds. No float is left on it, and a float is refused. The agent compares its two answers with the same precision. The result of a method is therefore the **text** of its answer. For the next methods, this is an obligation in `CLAUDE_CODE_SESSIONS.md`.
+
+- E6 passes eight numbers through the files of a record; 5.4 is expected.
+- The verification prompt shows the exact number too. An ordinary answer is laid out as before, so that no recorded prompt changes; when a float would round one of its numbers, the prompt holds the text of the answer itself (`test_the_verification_shows_the_exact_number`).
+- A number as large as `1e999` is finite, as A5 requires: it is now valid, and wrong.
 
 ## 4. Tests and evidence
 
-**Local run on the reviewed content** (macOS, Docker Desktop, Python 3.14.11): 228 code tests pass, none skipped, container tests included; 121 script tests, lint, `mypy --strict` and all pre-commit hooks pass.
+**Local run on the reviewed content** (macOS, Docker Desktop, Python 3.14.11): 247 code tests pass (228 before), none skipped, container tests included; 121 script tests, lint, `mypy --strict` and all pre-commit hooks pass.
 
-**CI on the reviewed content** (`ubuntu-24.04`): `qa` and `repo-hygiene` pass (run 52772779686), with the same 228 and 121 tests. `guardrails` (run 52772779724) fails on G3 and G5 only, for lack of an evidence block.
+**CI on the reviewed content**: `qa` and `repo-hygiene` pass (run 52779746822), with the same 247 and 121 tests. `guardrails` (run 52779746760) fails on G3 and G5 only, for lack of an evidence block.
 
-**Broken rules are detected.** Twelve rules were broken one at a time in a temporary clone of commit `06316b4`. The code of the rules is the same in the reviewed content: since then, `src/` changed by one line, about corrections. The intact clone passes its 225 tests.
+**Broken rules are detected.** Nineteen rules were broken one at a time on the reviewed content. The twelve of revision 1 are all detected again. The seven others:
 
 | Rule broken | Failing tests | Rule broken | Failing tests |
 |---|---|---|---|
-| Status ignored before the answer | 7 | Batch goes on after an excess | 2 |
-| Conformity to the batch ignored | 10 | Late excess renamed `timeout` | 1 |
-| Final reserve not kept | 2 | Call ended 3 s late | 3 |
-| Final reserve counted twice | 3 | Cached tokens priced as normal | 2 |
-| Unknown cost counted as zero | 3 | Rights of the key file ignored | 1 |
-| Bound not checked | 1 | Bound of the tolerance excluded | 2 |
+| No NFC in the agent (B1) | 1 | Host reads numbers as floats | 3 |
+| Key accepted in a reply (B2) | 3 | Agent reads numbers as floats | 3 |
+| Failed start not caught (B3) | 1 | Output above its reservation accepted | 1 |
+| Rounded number shown to the verification | 2 | | |
 
-The new key test also fails when the client is made to copy the key into its reply.
+**Qualification of the corrected agent, without a new paid run.** The owner accepted on 2026-12-30 a replay in place of a new run. The replies recorded in the 32 attempts were given again, offline, to the corrected agent:
 
-**Measurement** (2026-12-30, `claude-opus-5-6`), with the frozen code: billed input ≤ 2 × bytes + 19 for the 18 texts.
-
-| Texts | Role | Highest ratio, in bytes → tokens billed (reserved) |
+| | Development run | Final run |
 |---|---|---|
-| First twelve | Already seen when the factor of 2 was chosen | 203 → 254 (425); longest prompt of the agent 12,120 → 4,347 (24,259) |
-| Six new ones, generated from a seed committed before they were sent | Independent check | 219 → 250 (457); the others: 200 → 203, 200 → 199, 200 → 192, 200 → 201, 187 → 204 |
+| Attempts replayed | 8 | 24 |
+| Every prompt identical to the recorded one | 8 | 24 |
+| Same number of calls | 8 | 24 |
+| Same answer as the recorded one | 8 | 24 |
+| Valid; right, with the corrected score | 8; 8 | 24; 24 |
 
-This supports the estimate; it does not prove it for every text. An excess stops the batch (E3) and blocks the next launch (E4).
+- **What it shows**: on the recorded replies, the corrected agent asks the same questions and gives the same answers. The corrections change nothing in the observed runs.
+- **What it does not show**: the behaviour on other replies, which rests on the tests, and any gain of the loop, as in revision 1. No new call was made to the model.
+- The final run and its records are untouched; it remains the run of commit `fc2d29c`, launched once.
 
-**Runs on the visible examples**, in aggregates:
+**Cost.** The provider's console, consulted on 2026-12-30 after the final run and reported by the owner, shows 1.88 USD spent in the dedicated workspace, with a monthly limit of 40 USD. The records hold 1.886644 USD. The console covers every call made with the key, the stopped measurement and the two diagnostic calls included. The difference is below one cent; the detailed report of the provider was not up to date, so the match to the cent is not confirmed. The 0.20 USD held for the stopped measurement stay counted in the budget.
 
-| | Development run | Final run, launched once |
-|---|---|---|
-| Commit | `ed5f3a6` | `fc2d29c` |
-| Assigned | 8 | 24 (8 × 3) |
-| Completed and conforming | 8 | 24 |
-| Valid | 8 | 24 |
-| Right | 8 | 24 |
-| Failures; refusals of the bench | 0; 0 | 0; 0 |
-| Calls per attempt | 2 | 2 |
-| Cost, known | 0.452004 USD | 1.375652 USD |
-| Time per attempt | 4.7 to 18.8 s | 4.6 to 20.0 s |
+**Review by CodeRabbit**: two rounds since revision 1. The first found that the verification prompt could show a rounded number: corrected (§3, decimals). Its other comment was withdrawn. The second, on the reviewed content, found nothing new.
 
-- **What it shows**: the agent works end to end with the real model. The plan required 22 valid attempts out of 24.
-- **What it does not show**: any value of the loop. In all 24 attempts, the verification confirmed the first draft, so the loop corrected nothing. Repair and disagreement are proved with scripted replies only (`test_loop`). The examples are visible and the agent was built with them.
-- **Code after the final run.** The agent's folder is identical to that of both runs (same git tree). The host code changed afterwards, on rare failure paths only (+22/−6 in `src/`): late excess, chain of corrections, unreadable usage, slot of the final run, file errors. Both runs were scored again from their records with the code of `06316b4`: same results.
+## 5. Departures and decisions
 
-**Cost of the Story**: 1.886644 USD known, plus 0.20 USD held for a measurement that the provider stopped, for a budget of 40. The owner compared the known cost with the provider's console before the final run. **Open**: the total after the final run is still to be compared by the owner, before the merge.
+- Departure 3 of revision 1 (Unicode) is removed by B1. Departures 1 and 2 stand.
+- **New departure from the plan (§3.3)**: the agent changed after the final run, and it returns the text of its answer instead of a JSON object. Reason: B1 and the decimals. Evidence: the replay.
+- **Host of the provider.** Decision of the owner, 2026-12-30: approved, strictly limited to this address as the constant destination of `client.py`. A0009, a draft ADR, is amended with its history, the index and the context:
 
-**Review by CodeRabbit**: 13 comments in two rounds. Corrected: eight, one of them completed after its second reply. Kept, and submitted in §7: the address of the provider, and Unicode in the stop rule. Kept: file errors end a command with a code; the client tests use a local server, as the plan says (§7, item 4); the fake key of the tests is a marker, not a secret. The last comment asks for this review. No new comment on the reviewed content.
+  > One exception: the public address of the model provider, `api.anthropic.com`, as the constant destination in `client.py`. No other host is allowed by it.
 
-No test reads real market data or sealed data, calls the network or needs a real key.
-
-## 5. Departures from the plan
-
-| # | Departure | Reason and effect |
-|---|---|---|
-| 1 | `run` reads the visible examples only, not any folder of cases | The hidden batch cannot be launched by mistake in this Story. `CVN-N018-EF-S02` adds what it needs |
-| 2 | Two diagnostic calls were made outside the commands, to understand a refusal of the provider (status 400) | Less than 0.001 USD, no example or case sent. They are not in the records, so not in the known cost |
-| 3 | The stop rule of the agent compares benchmark names without the Unicode form NFC that A6 uses | Two names that differ only by this form count as a disagreement: the agent makes one or two more calls, and another call can return another valid answer, so **the score can change**. It did not happen in the runs: all stopped at the second call. Not corrected, because the final run is unique and was made with this exact agent |
-
-`bench.py` reaches 401 lines, one above the review threshold of `CLAUDE.md`. The added part, the conformity to a batch, uses the reservation rules of the same file; a split would separate them.
+  Its invariant 3 gains a check: a test asserts that `client.py` is the only file of `src/` that names it. `.coderabbit.yaml` states the same exception.
+- **Pattern of the correction files**, in `policy.toml` since revision 1: `'\.(start|end)\.json$'` became `'\.(start|end|correction-[0-9]+)\.json$'`. The hygiene test refuses `x/case-1.agent.1.correction-2.json`.
 
 ## 6. Critical excerpts
 
-**A5 and A6** — `src/cvntradeag/agent/conventions.md`, lines 69–92, frozen with the hidden batch:
-
-> **A5. Valid answers**
->
-> An answer is **invalid** if a key is absent or added, a type is wrong, an id does not exist in the brief, a field name is not one of the eight, `decision` and `hypothesis` do not agree, or a text `value` or a `reason` is empty once outer spaces are removed.
->
-> - Numbers are JSON numbers, neither strings nor booleans, and finite. `5` and `5.0` are the same number.
-> - Lists of ids and of field names are read as sets: order and repetition do not matter.
->
-> **A6. Score of one attempt**
->
-> An attempt scores 1 if every line for its class holds, otherwise 0. An invalid answer, an error, a timeout or a lost trace scores 0.
->
-> | Check | Sound | Correctable | Unusable |
-> |---|---|---|---|
-> | `decision` | `hypothesis` | `hypothesis` | `abstain` |
-> | Number of issues | 0 | 1 | 1 |
-> | The issue **matches**: its `statements` equal one of the accepted sets, and its `missing` equals the expected set | — | yes | yes |
-> | `benchmark`, `horizon`, `costs` and `expected_effect` have the expected value | yes | yes | — |
-> | `mechanism`, `contrary_hypothesis`, `indicator` and `abandonment_condition` cite **every required** source and only allowed ones | yes | yes | — |
->
-> - **`benchmark`**: both names are put in Unicode form NFC, outer spaces are removed, inner spaces are reduced to one, and case is ignored (`casefold`). They must then be identical.
-> - **`horizon`, `costs`**: equal as decimal numbers.
-> - **`expected_effect`**: the absolute difference is at most 0.05, bound included, computed in decimal arithmetic without any rounding before the comparison.
-> - The `value` of the four text fields, the `sources` of the other four and the `reason` are kept but not graded.
-
-**E1** — the score — `src/cvntradeag/answers.py`, lines 65–70, 73–100:
+**E1** — the agent: reading, agreement, loop — `src/cvntradeag/agent/main.py`, lines 86–92, 95–104, 107–136:
 
 ```text
-def _name(value: str) -> str:
-    return " ".join(unicodedata.normalize("NFC", value).split()).casefold()
-
-
-def _decimal(value: float) -> Decimal:
-    return Decimal(str(value))
+def parse(text: str) -> tuple[Any, str]:
+    """The JSON object of a reply, without a fence or a sentence around it, and its text. No number is rounded."""
+    try:
+        part = text[text.index("{") : text.rindex("}") + 1]
+        return json.loads(part, parse_float=Decimal), part
+    except ValueError, RecursionError, ArithmeticError:  # the last one: an exponent out of range
+        return None, text
 
 […]
 
-def _matches(issue: Mapping[str, Any], expected: Mapping[str, Any]) -> bool:
-    accepted = [set(statements) for statements in expected["accepted_statements"]]
-    return set(issue["statements"]) in accepted and set(issue["missing"]) == set(expected["missing"])
+def graded(answer: dict[str, Any]) -> Any:
+    """The parts that the conventions grade, in a form that can be compared."""
+    issues = sorted((sorted(set(i["statements"])), sorted(set(i["missing"]))) for i in answer["issues"])
+    hypothesis = answer["hypothesis"]
+    if hypothesis is None:
+        return issues, None
+    values = [hypothesis[name]["value"] for name in NUMBERS]
+    sources = [sorted(set(hypothesis[name]["sources"])) for name in TEXTS]
+    benchmark = " ".join(unicodedata.normalize("NFC", hypothesis["benchmark"]["value"]).split()).casefold()
+    return issues, (benchmark, values, sources)
 
+[…]
 
-def _fields_match(hypothesis: Mapping[str, Any], expected: Mapping[str, Any]) -> bool:
-    effect = _decimal(hypothesis["expected_effect"]["value"]) - _decimal(expected["expected_effect"])
-    return (
-        _name(hypothesis["benchmark"]["value"]) == _name(expected["benchmark"])
-        and all(_decimal(hypothesis[name]["value"]) == _decimal(expected[name]) for name in ("horizon", "costs"))
-        and abs(effect) <= TOLERANCE
-        and all(
-            set(expected[name]["required"]) <= set(hypothesis[name]["sources"]) <= set(expected[name]["allowed"])
-            for name in TEXT_FIELDS
-        )
-    )
+def solve(brief: str, ask: Callable[[str], str | None]) -> str | None:
+    """Draft, then verify until two successive valid answers agree. `ask` returns None when the bench refuses.
 
-
-def is_right(answer: Mapping[str, Any], key: Mapping[str, Any]) -> bool:
-    """A6, for a valid answer. In `key`, `issue` is null for a sound brief and `fields` for an unusable one."""
-    issues, hypothesis = answer["issues"], answer["hypothesis"]
-    if key["issue"] is None:
-        found = not issues
-    else:
-        found = len(issues) == 1 and _matches(issues[0], key["issue"])
-    if key["fields"] is None:
-        return found and hypothesis is None
-    return found and hypothesis is not None and _fields_match(hypothesis, key["fields"])
+    The result is the text of the answer, as the model wrote it.
+    """
+    ids = {statement["id"] for statement in json.loads(brief)["brief"]}
+    prompt = compose("Draft", brief)
+    valid: dict[str, Any] | None = None
+    result: str | None = None
+    for _ in range(CALLS):
+        reply = ask(prompt)
+        if reply is None:
+            break
+        answer, text = parse(reply)
+        errors = list_errors(answer, ids)
+        if errors:
+            result = reply if valid is None else result
+            prompt = compose(
+                "Repair", brief, ("Answer", reply), ("Errors", "\n".join(f"- {error}" for error in errors))
+            )
+            continue
+        agreed = valid is not None and graded(valid) == graded(answer)
+        valid, result = answer, text
+        if agreed:
+            break
+        shown = json.dumps(answer, ensure_ascii=False, indent=1, default=float)
+        if parse(shown)[0] != answer:  # a float has rounded a number
+            shown = text
+        prompt = compose("Verification", brief, ("Answer", shown))
+    return result
 ```
 
-**E2** — the client — `src/cvntradeag/client.py`, lines 18–19, 22–29, 36–83, 86–98:
+**E2** — a call — `src/cvntradeag/client.py`, lines 42–69:
 
 ```text
-HOST = "api.anthropic.com"
-API_VERSION = "2026-10-21"
-
-[…]
-
-def read_key(path: Path) -> str:
-    path = path.resolve()
-    if is_in_git(path) or path.stat().st_mode & 0o077:
-        raise BenchError("key_file_not_private")
-    key = path.read_text(encoding="utf-8").strip()
-    if not key or not key.isascii() or not key.isprintable():
-        raise BenchError("key_invalid")
-    return key
-
-[…]
-
-def _command() -> list[str]:
-    source = str(Path(__file__).resolve().parents[1])
-    start = "import sys; sys.path.insert(0, sys.argv[1]); from cvntradeag import client; client.relay(client.reach())"
-    return [sys.executable, "-I", "-c", start, source]
-
-
 def _call(key: str, request: ModelRequest) -> ModelReply:
     body = {
         **request.parameters,
@@ -251,249 +189,171 @@ def _call(key: str, request: ModelRequest) -> ModelReply:
         )
     except subprocess.TimeoutExpired:
         raise _failure("timeout") from None
+    except OSError:
+        raise _failure("not_started") from None
     if done.returncode != 0:
         raise _failure("connection")
     status, _, content = done.stdout.partition(b"\n")
     if status != b"200":
         raise _failure(f"http_{int(status)}")
     try:
-        return _read(json.loads(content))
+        reply = _read(json.loads(content))
     except ValueError, KeyError, TypeError, AttributeError, RecursionError:
         raise _failure("unreadable") from None
-
-
-def _failure(code: str) -> ModelError:
-    log_event("model_call_failed", code=code)
-    return ModelError(code)
-
-
-def _read(reply: Any) -> ModelReply:
-    blocks = reply["content"]
-    if any(block["type"] not in ("text", "thinking") for block in blocks):
-        raise ValueError
-    text = "".join(block["text"] for block in blocks if block["type"] == "text")
-    usage = reply["usage"]
-    # The prices of a batch are those of uncached tokens: with any other, the cost is unknown.
-    cached = usage.get("cache_creation_input_tokens") or usage.get("cache_read_input_tokens")
-    tokens = [None if cached else usage.get("input_tokens"), usage.get("output_tokens")]
-    if type(reply["model"]) is not str or any(type(count) not in (int, type(None)) for count in tokens):
-        raise TypeError
-    return ModelReply(reply["model"], text, *tokens)
-
-[…]
-
-def reach() -> http.client.HTTPConnection:
-    """HTTPS, certificates checked. `http.client` follows no redirect and reads no proxy variable."""
-    return http.client.HTTPSConnection(HOST)
-
-
-def relay(connection: http.client.HTTPConnection) -> None:
-    """Runs in the child. Any exception ends it with an error, which the parent reports as `connection`."""
-    order = json.load(sys.stdin)
-    headers = {"content-type": "application/json", "anthropic-version": API_VERSION, "x-api-key": order["key"]}
-    connection.request("POST", "/v1/messages", order["body"].encode(), headers)
-    response = connection.getresponse()
-    content = response.read()
-    sys.stdout.buffer.write(b"%d\n" % response.status + content)
+    if key in reply.text or key in reply.model:  # both are recorded, and the text goes to the container
+        raise _failure("key_in_reply")
+    return reply
 ```
 
-**E3** — reservation, excess and conformity — `src/cvntradeag/bench.py`, lines 104–106, 291–294, 360–364, 381–401:
+**E3** — the score: reading, the whole control of A5, the comparison — `src/cvntradeag/answers.py`, lines 18–23, 26–70, 82–92:
 
 ```text
-def reserve(prompt: str, limits: Limits) -> int:
-    """Input tokens reserved for a call: an estimate, checked on the chosen model by `m0 measure`."""
-    return len(prompt.encode(errors="surrogatepass")) * limits.tokens_per_byte + limits.overhead_tokens
+def parse(text: Any) -> Any:
+    """The answer that a method gave as a text. A number read as a float would be rounded before its comparison."""
+    try:
+        return json.loads(text, parse_float=Decimal) if type(text) is str else None
+    except ValueError, RecursionError, ArithmeticError:  # the last one: an exponent out of range
+        return None
 
 […]
 
-    # An excess of usage keeps its name, even late: it must stop the batch.
-    if outcome != OVER_RESERVATION and (expired.is_set() or end >= broker.deadline):
-        return "timeout", None, end
-    return outcome, output, end
+def _has_keys(data: Any, *keys: str) -> bool:
+    return type(data) is dict and data.keys() == set(keys)
 
-[…]
 
-        for attempt in attempts:
-            outcome = _attempt(folder, attempt, exports[attempt.method], texts[attempt.case], model, limits)
-            if outcome == OVER_RESERVATION:  # the ceilings no longer hold: the rest stays `not_started`
-                log_event("batch_stopped", code=outcome)
-                break
+def _is_text(value: Any) -> bool:
+    return type(value) is str and bool(value.strip())
 
-[…]
 
-def conforms(batch: Mapping[str, Any], row: Row) -> bool:
-    """A completed trace respects the conditions of its batch. `read_batch` checked it against itself only."""
-    record, attempt = row.record, row.attempt
-    if record is None or record["cost"] is None:
+def _is_number(value: Any) -> bool:
+    return type(value) in (int, Decimal)
+
+
+def _are_names(values: Any, known: Collection[str]) -> bool:
+    return type(values) is list and all(type(value) is str and value in known for value in values)
+
+
+def _is_issue(issue: Any, ids: Collection[str]) -> bool:
+    return (
+        _has_keys(issue, "statements", "missing", "reason")
+        and _are_names(issue["statements"], ids)
+        and _are_names(issue["missing"], FIELDS)
+        and _is_text(issue["reason"])
+    )
+
+
+def _is_field(name: str, field: Any, ids: Collection[str]) -> bool:
+    if not (_has_keys(field, "value", "sources") and _are_names(field["sources"], ids)):
         return False
-    limits = read_limits(batch)
-    if record["calls"] > allowed_calls(attempt.method, limits) or record["seconds"] > limits.seconds:
+    return _is_number(field["value"]) if name in NUMBER_FIELDS else _is_text(field["value"])
+
+
+def is_valid(answer: Any, ids: Collection[str]) -> bool:
+    """A5, for an answer read by `parse`. `ids` are those of the statements of the brief."""
+    if not _has_keys(answer, "decision", "issues", "hypothesis"):
         return False
-    sent = received = 0
-    for exchange in record["exchanges"]:
-        reply, reserved = exchange["reply"], reserve(exchange["prompt"], limits)
-        if (
-            reply["model"] != batch["model"]["name"]
-            or reply["input_tokens"] > reserved
-            or sent + reserved > limits.input_tokens
-            or received + exchange["max_output_tokens"] > limits.output_tokens
-        ):
+    issues, hypothesis = answer["issues"], answer["hypothesis"]
+    if type(issues) is not list or not all(_is_issue(issue, ids) for issue in issues):
+        return False
+    if answer["decision"] == "abstain":
+        return hypothesis is None
+    return (
+        answer["decision"] == "hypothesis"
+        and _has_keys(hypothesis, *FIELDS)
+        and all(_is_field(name, field, ids) for name, field in hypothesis.items())
+    )
+
+[…]
+
+def _fields_match(hypothesis: Mapping[str, Any], expected: Mapping[str, Any]) -> bool:
+    lowest, highest = (expected["expected_effect"] + bound for bound in (-TOLERANCE, TOLERANCE))
+    return (
+        _name(hypothesis["benchmark"]["value"]) == _name(expected["benchmark"])
+        and all(hypothesis[name]["value"] == expected[name] for name in ("horizon", "costs"))
+        and lowest <= hypothesis["expected_effect"]["value"] <= highest  # exact; a difference would be rounded
+        and all(
+            set(expected[name]["required"]) <= set(hypothesis[name]["sources"]) <= set(expected[name]["allowed"])
+            for name in TEXT_FIELDS
+        )
+    )
+```
+
+`test_form` gives 33 invalid answers, at least one per rule of A5, and 7 valid ones to the host and to the agent: absent or added key, wrong type, unknown identifier or field name, decision that does not agree with the hypothesis, empty text, number that is a text, a boolean, null or not finite.
+
+**E4** — output tokens of each exchange, unchanged — `src/cvntradeag/attempts.py`, lines 96–104, 114–116:
+
+```text
+def _is_booked(exchange: Mapping[str, Any]) -> bool:
+    """The bench accepts this reply for this reservation; otherwise it would have ended the attempt."""
+    reply, reserved = exchange["reply"], exchange["max_output_tokens"]
+    return (
+        _has_shape(reply, REPLY)
+        and reserved > 0
+        and reply["input_tokens"] >= 0
+        and 0 <= reply["output_tokens"] <= reserved
+    )
+
+[…]
+
+    if end["outcome"] == COMPLETED:
+        if not all(_is_booked(exchange) for exchange in exchanges):
             return False
-        sent += reply["input_tokens"]
-        received += reply["output_tokens"]
-    return Decimal(record["cost"]) == limits.price(sent, received)
 ```
 
-**E4** — the budget; `MEASUREMENT_COST` is 0.20, `FINAL_RESERVE` 21.12 and `BUDGET` 40 — `src/cvntradeag/m0.py`, lines 131–173:
+A trace that fails is `trace_lost` and scores nothing. `test_a_decodable_trace_without_its_evidence_is_lost` holds the case of the report: 1 token reserved, 2 received.
+
+**E5** — parameters, unchanged — `src/cvntradeag/m0.py`, lines 45:
 
 ```text
-def _measurement_spent(folder: Path) -> Spent:
-    end = folder / "measurement.end.json"
-    if end.exists():
-        return Spent(known=Decimal(_read(end)["cost"]))
-    return Spent(imputed=MEASUREMENT_COST)
-
-
-def _batch_spent(folder: Path) -> Spent:
-    highest = read_limits(_read(folder / "batch.json")).highest_cost
-    spent = Spent()
-    for row in read_batch(folder):
-        if row.record is not None and row.record["cost"] is not None:
-            spent.known += Decimal(row.record["cost"])
-        elif row.outcome != "not_started":
-            spent.imputed += highest
-    return spent
-
-
-def read_spent(root: Path) -> Spent:
-    """From the records of every launch. A folder that cannot be read refuses the next one."""
-    total = Spent()
-    for folder in root.iterdir():
-        if not folder.is_dir() or not any(folder.iterdir()):
-            continue  # an empty folder: stopped before anything was launched
-        if (folder / "measurement.start.json").exists():
-            spent = _measurement_spent(folder)
-        elif (folder / "batch.json").exists():
-            spent = _batch_spent(folder)
-        else:
-            raise BenchError("record_unreadable")
-        total.known += spent.known
-        total.imputed += spent.imputed
-    return total
-
-
-def check_budget(root: Path, highest: Decimal, final: bool) -> None:
-    """The final run consumes its reserve; any other launch leaves it whole."""
-    if any(row.outcome == OVER_RESERVATION for path in root.glob("*/batch.json") for row in read_batch(path.parent)):
-        raise BenchError("reservation_exceeded")  # the ceilings do not hold: back to the plan
-    spent, reserve = read_spent(root), Decimal(0) if final else FINAL_RESERVE
-    log_event("budget_read", known=str(spent.known), imputed=str(spent.imputed), next=str(highest), kept=str(reserve))
-    if spent.known + spent.imputed + highest + reserve > BUDGET:
-        raise BenchError("budget_exceeded")
+PARAMETERS = {"output_config": {"effort": "medium"}, "inference_geo": "global"}
 ```
 
-`run` and `measure` call it under an exclusive lock, before creating their folder. `run` also refuses if `final-1` exists.
-
-**E5** — status, conformity, then answer — `src/cvntradeag/m0.py`, lines 240–248:
+`src/cvntradeag/bench.py`, lines 147, 195–198:
 
 ```text
-def grade_row(batch: Mapping[str, Any], row: Row, key: Mapping[str, Any]) -> Grade:
-    """Status, then conformity, then answer: a failed attempt has none, whatever it wrote before."""
-    if row.outcome != COMPLETED or row.record is None:
-        return Grade(row.attempt, row.outcome, valid=False, right=False)
-    if not conforms(batch, row):
-        return Grade(row.attempt, "trace_not_conforming", valid=False, right=False)
-    answer = row.record["output"]
-    valid = is_valid(answer, _ids(batch, row.attempt.case))
-    return Grade(row.attempt, COMPLETED, valid, valid and is_right(answer, key[row.attempt.case]))
-```
-
-**E6** — the stop rule of the agent — `src/cvntradeag/agent/main.py`, lines 93–123:
-
-```text
-def graded(answer: dict[str, Any]) -> Any:
-    """The parts that the conventions grade, in a form that can be compared."""
-    issues = sorted((sorted(set(i["statements"])), sorted(set(i["missing"]))) for i in answer["issues"])
-    hypothesis = answer["hypothesis"]
-    if hypothesis is None:
-        return issues, None
-    values = [hypothesis[name]["value"] for name in NUMBERS]
-    sources = [sorted(set(hypothesis[name]["sources"])) for name in TEXTS]
-    return issues, (" ".join(hypothesis["benchmark"]["value"].split()).casefold(), values, sources)
-
-
-def solve(brief: str, ask: Callable[[str], str | None]) -> Any:
-    """Draft, then verify until two successive valid answers agree. `ask` returns None when the bench refuses."""
-    ids = {statement["id"] for statement in json.loads(brief)["brief"]}
-    prompt = compose("Draft", brief)
-    valid: dict[str, Any] | None = None
-    text: str | None = None
-    for _ in range(CALLS):
-        reply = ask(prompt)
-        if reply is None:
-            break
-        text, answer = reply, parse(reply)
-        errors = list_errors(answer, ids)
-        if errors:
-            prompt = compose("Repair", brief, ("Answer", text), ("Errors", "\n".join(f"- {error}" for error in errors)))
-            continue
-        if valid is not None and graded(valid) == graded(answer):
-            return answer
-        valid = answer
-        prompt = compose("Verification", brief, ("Answer", json.dumps(answer, ensure_ascii=False, indent=1)))
-    return text if valid is None else valid
-```
-
-**E7** — bounds of the tolerance; `True` means that the answer scores — `tests/test_answers.py`, lines 145–149:
-
-```text
-        # 5.4 is expected: the tolerance of 0.05 includes its bound, which binary arithmetic would miss.
-        (SOUND, [put("hypothesis", "expected_effect", "value", value=5.45)], True),
-        (SOUND, [put("hypothesis", "expected_effect", "value", value=5.35)], True),
-        (SOUND, [put("hypothesis", "expected_effect", "value", value=5.4501)], False),
-        (SOUND, [put("hypothesis", "expected_effect", "value", value=5.3499)], False),
-```
-
-**E8** — the ten broken conditions, each scored `trace_not_conforming`; then the exact budget: known cost, final run or not, refusal — `tests/test_m0.py`, lines 99–108, 140–143:
-
-```text
-        (record(exchange(model="another")), "agent"),
-        (record(*[exchange()] * 5), "agent"),
-        (record(*TWO), "single"),
-        (record(exchange()), "script"),
-        (record(exchange(sent=23)), "agent"),  # 2 for one byte + 20 of overhead reserved
-        (record(exchange(prompt="p" * 29_991)), "agent"),
-        (record(exchange(), exchange(reserved=31_901)), "agent"),
-        (record(*TWO, seconds=600.001), "agent"),
-        (record(*TWO, cost="0.004"), "agent"),
-        (record(*TWO, cost=None), "agent"),
+        request = ModelRequest(self.model.name, self.model.parameters, prompt, max_output_tokens, left)
 
 […]
 
-        ("11.84", False, None),  # 11.84 + 7.04 + 21.12 kept = 40
-        ("11.85", False, "budget_exceeded"),
-        ("18.88", True, None),  # 18.88 + 21.12: the final run consumes its reserve
-        ("18.89", True, "budget_exceeded"),
+                case {"type": "model", "prompt": str(prompt), "max_output_tokens": int(tokens), **rest} if (
+                    not rest and tokens > 0 and tokens is not True
+                ):
+                    send(broker.ask(prompt, tokens))
 ```
 
-Full diff: `git diff --no-ext-diff --no-color --full-index d45244a6f1cb71b6ec0436ef031865b16c688be9 5fdb14ab3ef53c9d2473c6283b57c32128486cb1`, SHA-256 of its output `0f1a48b4cfa0b67d268ad24d40368557c80e4b65b6e32b9531900e24b8454b18`. This dossier is not in it: the next commit adds it.
+The container chooses the prompt and the output ceiling only; any other key ends the attempt as `invalid_output`. The parameters come from the constant.
+
+**E6** — the exact comparison; `True` means that the answer scores — `tests/test_m0.py`, lines 130–137:
+
+```text
+        ("5.4500", True),
+        ("5.4499999999999999", True),
+        ("5.4500000000000001", False),
+        ("5.45000000000000000000000000000000000000001", False),
+        ("5.3500000000000001", True),
+        ("5.3499999999999999", False),
+        ("1e999", False),
+        ("1e-9999999999999999999999", False),
+```
+
+Diff since revision 1: `git diff --no-ext-diff --no-color --full-index 5fdb14ab3ef53c9d2473c6283b57c32128486cb1 4def0bf3699e29919611c352b8ca392acef66d0d -- . ':(exclude)documentation/reviews/2026-12-30-CVN-N018-EF-S01-pr-review.md'`, SHA-256 of its output `be782f245d785580698365c09e7d5985eb845c99756e42a5868ce3238c7247bd`.
+Full diff: the same command from `d45244a6f1cb71b6ec0436ef031865b16c688be9`, SHA-256 `a0d9bec752ec71156665a07e2b509f680cdfd1bea24a35993a8455803847111f`. This dossier is in neither.
 
 ## 7. Question for the committee
 
-1. Do E2 and its tests keep the key and the deadline under control (O1, O2, O4)?
-2. Do E3, E4, E5 and E8 make a failed or non-conforming attempt worthless, and keep the Story within its budget?
-3. Does E1 apply A5 and A6 faithfully, bounds included (E7)?
-4. `client.py` holds the public address of the provider, `api.anthropic.com`. The plan names one constant host, but the repository's rule for sensitive paths does not list this address among its exceptions. Is it accepted as the only destination of the client?
-5. Is departure 3 acceptable, with the agent unchanged for `CVN-N018-EF-S02`? The author recommends yes: a change would need a new run on the examples, for a case that has not occurred.
-6. May the PR be merged once `guardrails` passes with the evidence block and the owner has compared the total cost with the provider's console?
+1. Do E1 and E2, with their tests, close B1, B2 and B3?
+2. Do E1, E3 and E6 correct the comparison of numbers, without a change of A5 or A6?
+3. Do E3, E4, E5 and §5 answer the reserves of evidence?
+4. Is the replay a sufficient proof of non-regression for the corrected agent, as the owner accepted, before `CVN-N018-EF-S02`?
+5. Do the corrections leave the rest of revision 1 valid, and may the PR be merged once `guardrails` passes with the evidence block?
 
 ---
 
 ## Verdict
 
-**Verdict**: `REJECTED` · **Date**: 2026-12-30 · **Committee session**: `2b5ebf42` · **Meeting**: `meeting#295`
+**Verdict**: `PASSED | REJECTED | INCONCLUSIVE` · **Date**: YYYY-MM-DD · **Committee session**: `<8 hex>` · **Meeting**: `meeting#<n>`
 
-**Blockers**: B1, the stop rule of the agent does not use the form NFC of A6; B2, a successful reply that holds the key would be passed on and recorded; B3, a child process that cannot start leaves the client without a `ModelError`
+**Blockers**:
 
 **Owner decision**:
 
