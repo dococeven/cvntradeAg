@@ -17,6 +17,7 @@ import threading
 import time
 import uuid
 from collections.abc import Callable, Mapping
+from contextlib import suppress
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -24,7 +25,16 @@ from itertools import product
 from pathlib import Path
 from typing import IO, Any
 
-from cvntradeag.attempts import COMPLETED, Attempt, BenchError, Row, create_batch, end_attempt, start_attempt
+from cvntradeag.attempts import (
+    COMPLETED,
+    Attempt,
+    BenchError,
+    Row,
+    create_batch,
+    end_attempt,
+    is_booked,
+    start_attempt,
+)
 from cvntradeag.log import log_event
 
 IMAGE = "python:3.14.11-slim-trixie@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0"
@@ -102,7 +112,7 @@ def allowed_calls(method: str, limits: Limits) -> int:
 
 
 def reserve(prompt: str, limits: Limits) -> int:
-    """Input tokens reserved for a call: an estimate, checked on the chosen model by `m0 measure`."""
+    """Input tokens reserved for a call: an estimate, checked on the chosen model by the measurement of `m0 run`."""
     return len(prompt.encode(errors="surrogatepass")) * limits.tokens_per_byte + limits.overhead_tokens
 
 
@@ -288,6 +298,8 @@ def _run(code: Path, case: str, broker: Broker) -> tuple[str, Any, float]:
             end = time.monotonic()
             timer.cancel()
             kill()
+            with suppress(BrokenPipeError):  # a reply that the method did not live to read is still in the buffer
+                process.stdin.close()
     # An excess of usage keeps its name, even late: it must stop the batch.
     if outcome != OVER_RESERVATION and (expired.is_set() or end >= broker.deadline):
         return "timeout", None, end
@@ -322,13 +334,18 @@ def _attempt(folder: Path, attempt: Attempt, code: Path, case: str, model: Model
 def run_batch(
     repository: Path,
     methods: Mapping[str, Path],
-    cases: Mapping[str, Path],
+    cases: Mapping[str, str],
     repetitions: int,
     model: Model,
     limits: Limits,
     folder: Path,
+    fits_budget: Callable[[], bool],
 ) -> None:
-    """Assign every case x repetition x method, then run each once. `folder` is private and holds the record."""
+    """Assign every case x repetition x method, then run each once. `folder` is private and holds the record.
+
+    `cases` gives the text of each case, so that what runs is what the caller has checked.
+    `fits_budget` is asked before each attempt, once the records of the earlier ones are written.
+    """
     repository, folder = repository.resolve(), folder.resolve()
     methods = {name: path.resolve() for name, path in methods.items()}
     if (
@@ -339,26 +356,28 @@ def run_batch(
         raise BenchError("assignment_invalid")
     for path in methods.values():
         check_folders(repository, path, folder)
-    texts = {name: path.read_bytes().decode() for name, path in cases.items()}
     if subprocess.run(["docker", "image", "inspect", IMAGE], capture_output=True).returncode != 0:
         raise BenchError("image_unavailable")
     commit = _git(repository, "rev-parse", "HEAD").decode().strip()
     with tempfile.TemporaryDirectory() as temporary:
         exports = {name: Path(temporary).resolve() / name for name in methods}
         trees = {name: export_method(repository, commit, methods[name], exports[name]) for name in methods}
-        attempts = [Attempt(c, m, n) for c, n, m in product(texts, range(1, repetitions + 1), methods)]
+        attempts = [Attempt(c, m, n) for c, n, m in product(cases, range(1, repetitions + 1), methods)]
         conditions = {
             "commit": commit,
             "image": IMAGE,
             "methods": trees,
-            "cases": {name: hashlib.sha256(text.encode()).hexdigest() for name, text in texts.items()},
-            "briefs": texts,
+            "cases": {name: hashlib.sha256(text.encode()).hexdigest() for name, text in cases.items()},
+            "briefs": dict(cases),
             "model": {"name": model.name, "parameters": dict(model.parameters)},
             "limits": {key: str(value) for key, value in asdict(limits).items()},
         }
         create_batch(folder, attempts, conditions)
         for attempt in attempts:
-            outcome = _attempt(folder, attempt, exports[attempt.method], texts[attempt.case], model, limits)
+            if not fits_budget():  # the rest stays `not_started`
+                log_event("batch_stopped", code="budget_exhausted")
+                break
+            outcome = _attempt(folder, attempt, exports[attempt.method], cases[attempt.case], model, limits)
             if outcome == OVER_RESERVATION:  # the ceilings no longer hold: the rest stays `not_started`
                 log_event("batch_stopped", code=outcome)
                 break
@@ -379,18 +398,23 @@ def read_limits(batch: Mapping[str, Any]) -> Limits:
 
 
 def conforms(batch: Mapping[str, Any], row: Row) -> bool:
-    """A completed trace respects the conditions of its batch. `read_batch` checked it against itself only."""
+    """A trace, whatever its outcome, respects the conditions of its batch, and its totals are those of its calls.
+
+    The duration of a timeout may pass the limit: the bench stops an attempt just after its deadline.
+    """
     record, attempt = row.record, row.attempt
     if record is None or record["cost"] is None:
         return False
     limits = read_limits(batch)
-    if record["calls"] > allowed_calls(attempt.method, limits) or record["seconds"] > limits.seconds:
+    late = record["seconds"] > limits.seconds and row.outcome != "timeout"
+    if late or record["calls"] > allowed_calls(attempt.method, limits):
         return False
     sent = received = 0
     for exchange in record["exchanges"]:
         reply, reserved = exchange["reply"], reserve(exchange["prompt"], limits)
         if (
-            reply["model"] != batch["model"]["name"]
+            not is_booked(exchange)
+            or reply["model"] != batch["model"]["name"]
             or reply["input_tokens"] > reserved
             or sent + reserved > limits.input_tokens
             or received + exchange["max_output_tokens"] > limits.output_tokens
@@ -398,4 +422,5 @@ def conforms(batch: Mapping[str, Any], row: Row) -> bool:
             return False
         sent += reply["input_tokens"]
         received += reply["output_tokens"]
-    return Decimal(record["cost"]) == limits.price(sent, received)
+    totals = (record["input_tokens"], record["output_tokens"], Decimal(record["cost"]))
+    return totals == (sent, received, limits.price(sent, received))

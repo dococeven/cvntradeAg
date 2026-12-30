@@ -41,7 +41,7 @@ test: ## Pytest; needs a running Docker daemon and `make bench-image` once (no t
 bench-image: ## Pull the container image of the bench, pinned by digest
 	@image=$$(PYTHONPATH=src $(UV_RUN) python -c 'from cvntradeag.bench import IMAGE; print(IMAGE)') && docker pull --quiet "$$image"
 
-m0: ## Commands of M0: measure, run, correct (ARGS="..."; measure and run call the real model and cost money)
+m0: ## Commands of M0: run, score, correct (ARGS="..."; run calls the real model and costs money)
 	@PYTHONPATH=src $(UV_RUN) python -m cvntradeag.m0 $(ARGS)
 
 script-tests: ## Tests of the repository scripts (standard library only)

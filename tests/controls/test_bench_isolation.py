@@ -18,7 +18,7 @@ import pytest
 
 from cvntradeag import bench
 from cvntradeag.attempts import BenchError, read_batch
-from cvntradeag.bench import ModelReply, ModelRequest
+from cvntradeag.bench import ModelReply, ModelRequest, conforms
 from tests.conftest import FIXTURES, Laboratory
 
 PLANTED = "PLANTED-PRIVATE"
@@ -104,6 +104,7 @@ def test_an_order_is_refused_before_any_call(laboratory: Laboratory, caplog: pyt
     assert [row.outcome for row in rows] == ["forbidden_request"] * 3
     assert all(row.record and row.record["refusals"] == ["order_refused"] for row in rows)
     assert laboratory.requests == [] and caplog.text.count("code=order_refused") == 3
+    assert all(conforms(laboratory.read_conditions(), row) for row in rows)
     assert "SENTINEL" not in caplog.text
 
 
@@ -133,6 +134,18 @@ def test_a_silent_method_is_stopped_at_the_deadline(laboratory: Laboratory, laun
     (name,) = launches
     command = ["docker", "ps", "--all", "--quiet", "--filter", f"name={name}"]
     assert subprocess.run(command, capture_output=True, text=True, check=True).stdout == ""
+
+
+def test_a_real_timeout_after_a_paid_call_conforms(laboratory: Laboratory) -> None:
+    def late(request: ModelRequest) -> ModelReply:
+        time.sleep(request.timeout + 0.2)
+        return ModelReply(request.model, "text", input_tokens=4, output_tokens=2)
+
+    rows = laboratory.run({"agent": laboratory.method("agent", "honest")}, late, repetitions=2, seconds=2)
+    for row in rows:  # the reply that nobody reads does not stop the batch
+        assert row.outcome == "timeout" and row.record is not None
+        assert row.record["seconds"] > 2 and row.record["calls"] == 1 and row.record["cost"] == "0.024"
+        assert conforms(laboratory.read_conditions(), row)
 
 
 def test_a_late_excess_of_usage_keeps_its_name(laboratory: Laboratory) -> None:
