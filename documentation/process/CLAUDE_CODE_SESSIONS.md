@@ -118,6 +118,7 @@ Copy each list into the Story when it is created and into its plan dossier as ac
 
 - [ ] The agent (C) is that of the hidden run: git tree `99434df50e75577795b8c0ab69057ab2429200f3` of `src/cvntradeag/agent/`. Nobody improves it before the comparison is closed.
 - [ ] The second batch asks for harder cases: on the first, every attempt was right and the loop changed no score (`too_easy_to_separate`).
+- [ ] Before any new paid run, the owner reads in the provider's console the cost of the hidden run: about 6.01 USD expected for the workspace, 1.88 before it plus 4.13. A clear difference is explained first.
 - [ ] The plan says, before the run, what is concluded if the methods reach the ceiling again.
 - [ ] The first batch, its answers and the records of its run stay closed to the assistant that develops the methods until the comparison is closed. The batch is then a development set and never measures again.
 

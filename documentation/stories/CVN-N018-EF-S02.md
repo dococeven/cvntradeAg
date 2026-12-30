@@ -1,6 +1,6 @@
 # Story `CVN-N018-EF-S02` — The agent tested on hidden files
 
-**Epic**: `CVN-N018-EF` — Research agents · **wp**: `wp#310` · **Issue**: #12 · **State**: In progress
+**Epic**: `CVN-N018-EF` — Research agents · **wp**: `wp#310` · **Issue**: #12 · **State**: Closed
 
 > Identifiers only (A0011): no tracker address or link. States and their criteria: `documentation/process/STORY_WORKFLOW.md`.
 
@@ -65,6 +65,6 @@ Detection 100.0%, false alarm 0.0%, extra issue 0.0%, justified abstention 100.0
 | PR | #18 (code), then this record |
 | PR review | revision 1: session `2b512e25` · `meeting#300` · `INCONCLUSIVE`, one missing proof (P1); revision 2: session `b4b2d4d6` · `meeting#301` · `PASSED` |
 | Hidden run | 2026-12-30, launched by the owner on the frozen batch; no earlier run or spending in its private folder. The owner confirmed that the batch stayed private. The assistant received the `event=` lines only |
-| Cost | 4.130200 USD, all known: measurement 0.031992, attempts 4.098208 (0.057 on average), for a budget of 20. Provider's console: not read yet |
+| Cost | 4.130200 USD, all known: measurement 0.031992, attempts 4.098208 (0.057 on average), for a budget of 20. Provider's console: not confirmed. It still showed 1.88 USD for the workspace, the amount before the run, at its last refresh (18:00 UTC), before the run could end. The owner decided on 2026-12-30 to close the Story without waiting; the check is carried to `CVN-N018-EG-S01` |
 | Merged | 2026-12-30 by the owner, squash commit `a37cad3`; CI of `main` passes (run 52807331645) |
 | Obligations carried | to `CVN-N018-EG-S01`, in `documentation/process/CLAUDE_CODE_SESSIONS.md` |
