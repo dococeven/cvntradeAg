@@ -53,15 +53,20 @@ def _call(key: str, request: ModelRequest) -> ModelReply:
         )
     except subprocess.TimeoutExpired:
         raise _failure("timeout") from None
+    except OSError:
+        raise _failure("not_started") from None
     if done.returncode != 0:
         raise _failure("connection")
     status, _, content = done.stdout.partition(b"\n")
     if status != b"200":
         raise _failure(f"http_{int(status)}")
     try:
-        return _read(json.loads(content))
+        reply = _read(json.loads(content))
     except ValueError, KeyError, TypeError, AttributeError, RecursionError:
         raise _failure("unreadable") from None
+    if key in reply.text or key in reply.model:  # both are recorded, and the text goes to the container
+        raise _failure("key_in_reply")
+    return reply
 
 
 def _failure(code: str) -> ModelError:

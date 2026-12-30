@@ -5,10 +5,11 @@ its two Markdown files and one brief, and speaks to the bench by lines of JSON.
 """
 
 import json
-import math
 import re
 import sys
+import unicodedata
 from collections.abc import Callable
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -77,17 +78,18 @@ def _field_errors(name: str, field: Any, ids: set[str]) -> list[str]:
     value = field["value"]
     if name not in NUMBERS:
         return errors + _text_error(f"value of {name}", value)
-    if type(value) is not int and not (type(value) is float and math.isfinite(value)):
+    if type(value) not in (int, Decimal):
         errors.append(f"value of {name} must be a finite number")
     return errors
 
 
-def parse(text: str) -> Any:
-    """The JSON object of a reply, with or without a fence or a sentence around it. None if there is none."""
+def parse(text: str) -> tuple[Any, str]:
+    """The JSON object of a reply, without a fence or a sentence around it, and its text. No number is rounded."""
     try:
-        return json.loads(text[text.index("{") : text.rindex("}") + 1])
-    except ValueError, RecursionError:
-        return None
+        part = text[text.index("{") : text.rindex("}") + 1]
+        return json.loads(part, parse_float=Decimal), part
+    except ValueError, RecursionError, ArithmeticError:  # the last one: an exponent out of range
+        return None, text
 
 
 def graded(answer: dict[str, Any]) -> Any:
@@ -98,29 +100,38 @@ def graded(answer: dict[str, Any]) -> Any:
         return issues, None
     values = [hypothesis[name]["value"] for name in NUMBERS]
     sources = [sorted(set(hypothesis[name]["sources"])) for name in TEXTS]
-    return issues, (" ".join(hypothesis["benchmark"]["value"].split()).casefold(), values, sources)
+    benchmark = " ".join(unicodedata.normalize("NFC", hypothesis["benchmark"]["value"]).split()).casefold()
+    return issues, (benchmark, values, sources)
 
 
-def solve(brief: str, ask: Callable[[str], str | None]) -> Any:
-    """Draft, then verify until two successive valid answers agree. `ask` returns None when the bench refuses."""
+def solve(brief: str, ask: Callable[[str], str | None]) -> str | None:
+    """Draft, then verify until two successive valid answers agree. `ask` returns None when the bench refuses.
+
+    The result is the text of the answer, as the model wrote it.
+    """
     ids = {statement["id"] for statement in json.loads(brief)["brief"]}
     prompt = compose("Draft", brief)
     valid: dict[str, Any] | None = None
-    text: str | None = None
+    result: str | None = None
     for _ in range(CALLS):
         reply = ask(prompt)
         if reply is None:
             break
-        text, answer = reply, parse(reply)
+        answer, text = parse(reply)
         errors = list_errors(answer, ids)
         if errors:
-            prompt = compose("Repair", brief, ("Answer", text), ("Errors", "\n".join(f"- {error}" for error in errors)))
+            result = reply if valid is None else result
+            prompt = compose(
+                "Repair", brief, ("Answer", reply), ("Errors", "\n".join(f"- {error}" for error in errors))
+            )
             continue
-        if valid is not None and graded(valid) == graded(answer):
-            return answer
-        valid = answer
-        prompt = compose("Verification", brief, ("Answer", json.dumps(answer, ensure_ascii=False, indent=1)))
-    return text if valid is None else valid
+        agreed = valid is not None and graded(valid) == graded(answer)
+        valid, result = answer, text
+        if agreed:
+            break
+        shown = json.dumps(answer, ensure_ascii=False, indent=1, default=float)
+        prompt = compose("Verification", brief, ("Answer", shown))
+    return result
 
 
 def _exchange(message: dict[str, Any]) -> dict[str, Any]:

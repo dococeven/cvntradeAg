@@ -22,7 +22,7 @@ Each Story that adds an event lists it here, with its fields and the invariant i
 | `attempt_refused` | A method asked for something it may not have | `attempt`, `code` (`limit_exceeded`, `order_refused`, `type_refused`) | A0002 invariant 10 |
 | `attempt_ended` | The attempt's end is recorded | `attempt`, `outcome`, `seconds`, `calls` | A0013 invariant 8 |
 | `batch_stopped` | A call used more tokens than its reservation; the attempts left are not started | `code` | A0013 invariant 8 |
-| `model_call_failed` | A call of the real model failed | `code` (`timeout`, `connection`, `http_<status>`, `unreadable`), never the provider's text | A0007 |
+| `model_call_failed` | A call of the real model failed | `code` (`timeout`, `not_started`, `connection`, `http_<status>`, `unreadable`, `key_in_reply`), never the provider's text | A0007 |
 | `budget_read` | Before a launch of M0 | `known`, `imputed` (unknown costs at their maximum), `next`, `kept` for the final run, in USD | A0013 invariant 8 |
 | `text_measured`, `overhead_measured` | Measurement of the input tokens of a call | `text` (its number), `bytes`, `input_tokens`; `overhead`, `cost` | A0013 invariant 8 |
 | `attempt_graded`, `batch_graded` | A batch of synthetic M0 files is scored | `attempt`, `status`, `valid`, `right`; counts, `cost_known`, `cost_imputed` | A0013 invariant 8 |

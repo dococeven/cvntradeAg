@@ -22,7 +22,7 @@ from typing import Any
 
 from cvntradeag import client
 from cvntradeag.agent import main as agent
-from cvntradeag.answers import is_right, is_valid
+from cvntradeag.answers import is_right, is_valid, parse
 from cvntradeag.attempts import COMPLETED, Attempt, BenchError, Row, add_correction, read_batch, write_once
 from cvntradeag.bench import (
     OVER_RESERVATION,
@@ -243,7 +243,7 @@ def grade_row(batch: Mapping[str, Any], row: Row, key: Mapping[str, Any]) -> Gra
         return Grade(row.attempt, row.outcome, valid=False, right=False)
     if not conforms(batch, row):
         return Grade(row.attempt, "trace_not_conforming", valid=False, right=False)
-    answer = row.record["output"]
+    answer = parse(row.record["output"])
     valid = is_valid(answer, _ids(batch, row.attempt.case))
     return Grade(row.attempt, COMPLETED, valid, valid and is_right(answer, key[row.attempt.case]))
 
@@ -255,7 +255,11 @@ def grade(folder: Path, key: Mapping[str, Any]) -> list[Grade]:
 
 
 def run(root: Path, cases: Path, call: Client, final: bool) -> list[Grade]:
-    ceilings, briefs, key = limits(), _briefs(cases), _read(cases / "answers.json")["cases"]
+    ceilings, briefs, key = (
+        limits(),
+        _briefs(cases),
+        parse((cases / "answers.json").read_text(encoding="utf-8"))["cases"],
+    )
     if not briefs or briefs.keys() != key.keys():
         raise BenchError("answers_incomplete")
     repetitions = FINAL_REPETITIONS if final else 1
@@ -298,13 +302,10 @@ def correct(folder: Path, attempt_id: str, answer: Path, reason: str) -> None:
     if attempt_id not in rows:
         raise BenchError("attempt_unknown")
     row, ids = rows[attempt_id], _ids(batch, rows[attempt_id].attempt.case)
-    if row.record is None or row.outcome != COMPLETED or not is_valid(row.record["output"], ids):
+    if row.record is None or row.outcome != COMPLETED or not is_valid(parse(row.record["output"]), ids):
         raise BenchError("first_output_invalid")
-    try:
-        corrected = _read(answer)
-    except ValueError:
-        corrected = None
-    if not is_valid(corrected, ids):
+    corrected = answer.read_text(encoding="utf-8")
+    if not is_valid(parse(corrected), ids):
         raise BenchError("correction_invalid")
     add_correction(folder, row.attempt, corrected, reason, _now())
     log_event("answer_corrected", attempt=attempt_id)

@@ -122,6 +122,8 @@ def test_usage_is_never_invented(serve: Any, changes: dict[str, Any], tokens: tu
         (message(usage=USAGE | {"input_tokens": "5"}), "unreadable"),
         (message(model=None), "unreadable"),
         (message(content=[], usage=None), "unreadable"),
+        (message(content=[{"type": "text", "text": "x SENTINEL-KEY x"}]), "key_in_reply"),
+        (message(model="SENTINEL-KEY"), "key_in_reply"),
         (once(response(200, b"{", length=100)), "connection"),
         (once(b""), "connection"),
     ],
@@ -138,7 +140,11 @@ def test_every_failure_is_a_model_error(
 
 @pytest.mark.parametrize(
     ("handler", "outcome"),
-    [(message(model="stub-model"), "completed"), (once(response(401, b'{"error": "SENTINEL-KEY"}')), "model_error")],
+    [
+        (message(model="stub-model"), "completed"),
+        (once(response(401, b'{"error": "SENTINEL-KEY"}')), "model_error"),
+        (message(model="stub-model", content=[{"type": "text", "text": "SENTINEL-KEY"}]), "model_error"),
+    ],
 )
 def test_the_key_stays_out_of_containers_and_records(
     serve: Any, handler: Handler, outcome: str, laboratory: Laboratory, monkeypatch: pytest.MonkeyPatch
@@ -156,6 +162,15 @@ def test_the_key_stays_out_of_containers_and_records(
     assert row.outcome == outcome and KEY.encode() in received[0]  # the real client was used
     files = [path.read_text(encoding="utf-8") for path in laboratory.private.iterdir()]
     assert len(files) == 3 and len(commands) == 1 and KEY not in str((files, commands))
+
+
+def test_a_child_that_cannot_start_is_a_model_error(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setattr(client, "_command", lambda: ["/SENTINEL/absent"])
+    with caplog.at_level(logging.INFO), pytest.raises(ModelError, match="not_started"):
+        client.connect(KEY)(REQUEST)
+    assert caplog.messages == ["event=model_call_failed code=not_started"]
 
 
 def trickle(start: bytes, byte: bytes) -> Handler:

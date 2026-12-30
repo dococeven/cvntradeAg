@@ -3,7 +3,7 @@
 The agent has its own form check, exported with it and not trusted here.
 """
 
-import math
+import json
 import unicodedata
 from collections.abc import Collection, Mapping
 from decimal import Decimal
@@ -15,6 +15,14 @@ FIELDS = {*TEXT_FIELDS, *NUMBER_FIELDS, "benchmark"}
 TOLERANCE = Decimal("0.05")  # on expected_effect, bound included
 
 
+def parse(text: Any) -> Any:
+    """The answer that a method gave as a text. A number read as a float would be rounded before its comparison."""
+    try:
+        return json.loads(text, parse_float=Decimal) if type(text) is str else None
+    except ValueError, RecursionError, ArithmeticError:  # the last one: an exponent out of range
+        return None
+
+
 def _has_keys(data: Any, *keys: str) -> bool:
     return type(data) is dict and data.keys() == set(keys)
 
@@ -24,7 +32,7 @@ def _is_text(value: Any) -> bool:
 
 
 def _is_number(value: Any) -> bool:
-    return type(value) is int or (type(value) is float and math.isfinite(value))
+    return type(value) in (int, Decimal)
 
 
 def _are_names(values: Any, known: Collection[str]) -> bool:
@@ -47,7 +55,7 @@ def _is_field(name: str, field: Any, ids: Collection[str]) -> bool:
 
 
 def is_valid(answer: Any, ids: Collection[str]) -> bool:
-    """A5. `ids` are those of the statements of the brief."""
+    """A5, for an answer read by `parse`. `ids` are those of the statements of the brief."""
     if not _has_keys(answer, "decision", "issues", "hypothesis"):
         return False
     issues, hypothesis = answer["issues"], answer["hypothesis"]
@@ -66,21 +74,17 @@ def _name(value: str) -> str:
     return " ".join(unicodedata.normalize("NFC", value).split()).casefold()
 
 
-def _decimal(value: float) -> Decimal:
-    return Decimal(str(value))
-
-
 def _matches(issue: Mapping[str, Any], expected: Mapping[str, Any]) -> bool:
     accepted = [set(statements) for statements in expected["accepted_statements"]]
     return set(issue["statements"]) in accepted and set(issue["missing"]) == set(expected["missing"])
 
 
 def _fields_match(hypothesis: Mapping[str, Any], expected: Mapping[str, Any]) -> bool:
-    effect = _decimal(hypothesis["expected_effect"]["value"]) - _decimal(expected["expected_effect"])
+    lowest, highest = (expected["expected_effect"] + bound for bound in (-TOLERANCE, TOLERANCE))
     return (
         _name(hypothesis["benchmark"]["value"]) == _name(expected["benchmark"])
-        and all(_decimal(hypothesis[name]["value"]) == _decimal(expected[name]) for name in ("horizon", "costs"))
-        and abs(effect) <= TOLERANCE
+        and all(hypothesis[name]["value"] == expected[name] for name in ("horizon", "costs"))
+        and lowest <= hypothesis["expected_effect"]["value"] <= highest  # exact; a difference would be rounded
         and all(
             set(expected[name]["required"]) <= set(hypothesis[name]["sources"]) <= set(expected[name]["allowed"])
             for name in TEXT_FIELDS

@@ -1,6 +1,5 @@
 """Score of a batch, budget of the Story, measurement and corrections."""
 
-import json
 import logging
 import shutil
 from collections.abc import Callable
@@ -22,11 +21,12 @@ from cvntradeag.attempts import (
     start_attempt,
 )
 from cvntradeag.bench import Client, ModelError, ModelReply, ModelRequest
-from tests.conftest import KEY, Laboratory, perfect_answer
+from tests.conftest import KEY, Laboratory, as_text, perfect_answer
 
 BRIEFS = {path.stem: path.read_text(encoding="utf-8") for path in m0.EXAMPLES.glob("example-*.json")}
 CASE = "example-1"
-GOOD = perfect_answer(KEY[CASE])
+ANSWER = perfect_answer(KEY[CASE])
+GOOD = as_text(ANSWER)
 
 
 @pytest.fixture(autouse=True)
@@ -87,7 +87,7 @@ def test_a_conforming_answer_scores(tmp_path: Path, end: dict[str, Any]) -> None
 @pytest.mark.parametrize("outcome", ["model_error", "timeout", "usage_over_reservation"])
 @pytest.mark.parametrize("output", [None, GOOD])
 def test_a_failure_scores_nothing_whatever_came_before(tmp_path: Path, outcome: str, output: Any) -> None:
-    draft = exchange(text=json.dumps(GOOD))
+    draft = exchange(text=GOOD)
     write_batch(tmp_path, record(*TWO), record(draft, outcome=outcome, output=output, cost=None), None)
     grades = [(one.status, one.valid, one.right) for one in m0.grade(tmp_path, KEY)]
     assert grades == [("completed", True, True), (outcome, False, False), ("interrupted", False, False)]
@@ -115,8 +115,33 @@ def test_a_trace_that_breaks_its_batch_scores_nothing(tmp_path: Path, end: dict[
 
 
 def test_an_invalid_answer_is_completed_and_scores_nothing(tmp_path: Path) -> None:
-    write_batch(tmp_path, record(*TWO, output=GOOD | {"admission": "admitted"}), record(*TWO, output="text"))
-    assert [(g.status, g.valid, g.right) for g in m0.grade(tmp_path, KEY)] == [("completed", False, False)] * 2
+    write_batch(
+        tmp_path,
+        record(*TWO, output=as_text(ANSWER | {"admission": "admitted"})),
+        record(*TWO, output="text"),
+        record(*TWO, output={}),
+    )
+    assert [(g.status, g.valid, g.right) for g in m0.grade(tmp_path, KEY)] == [("completed", False, False)] * 3
+
+
+@pytest.mark.parametrize(
+    ("effect", "right"),
+    [
+        ("5.4500", True),
+        ("5.4499999999999999", True),
+        ("5.4500000000000001", False),
+        ("5.45000000000000000000000000000000000000001", False),
+        ("5.3500000000000001", True),
+        ("5.3499999999999999", False),
+        ("1e999", False),
+        ("1e-9999999999999999999999", False),
+    ],
+)
+def test_no_number_is_rounded_before_its_comparison(tmp_path: Path, effect: str, right: bool) -> None:
+    """5.4 is expected. The answer goes through the files of the record, as in a run."""
+    assert GOOD.count('"value": 5.4,') == 1
+    write_batch(tmp_path, record(*TWO, output=GOOD.replace('"value": 5.4,', f'"value": {effect},')))
+    assert [grade.right for grade in m0.grade(tmp_path, KEY)] == [right]
 
 
 # --- Budget ---
@@ -273,10 +298,10 @@ def test_a_measurement_that_fails_counts(tmp_path: Path, call: Client, code: str
 
 def test_a_correction_never_changes_the_score(tmp_path: Path) -> None:
     folder, answer = tmp_path / "batch", tmp_path / "answer"
-    wrong = GOOD | {"issues": [{"statements": ["s12"], "missing": [], "reason": "r"}]}
+    wrong = as_text(ANSWER | {"issues": [{"statements": ["s12"], "missing": [], "reason": "r"}]})
     write_batch(folder, record(*TWO, output=wrong), record(*TWO, output="text"), record(outcome="timeout", output=GOOD))
     before = m0.grade(folder, KEY)
-    answer.write_text(json.dumps(GOOD), encoding="utf-8")
+    answer.write_text(GOOD, encoding="utf-8")
     m0.correct(folder, f"{CASE}.agent.1", answer, "s12 is not a defect")
     assert read_corrections(folder, Attempt(CASE, "agent", 1))[0]["answer"] == GOOD
     assert m0.grade(folder, KEY) == before and not before[0].right
@@ -304,7 +329,7 @@ def test_the_agent_runs_on_the_examples(
         (case,) = [name for name, brief in BRIEFS.items() if brief in request.prompt]
         if case == failing and "# Answer" in request.prompt:
             raise ModelError  # its draft was right
-        answer = json.dumps(
+        answer = as_text(
             perfect_answer(KEY[case]) | {"SENTINEL": 1}
             if "# Answer" not in request.prompt and case == CASE
             else perfect_answer(KEY[case])

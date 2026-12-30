@@ -10,12 +10,13 @@ from typing import Any
 
 import pytest
 
+from cvntradeag.answers import parse
 from cvntradeag.attempts import Row, read_batch
 from cvntradeag.bench import Client, Limits, Model, ModelReply, ModelRequest, run_batch
 from cvntradeag.m0 import EXAMPLES
 
 FIXTURES = Path(__file__).parent / "fixtures"
-KEY = json.loads((EXAMPLES / "answers.json").read_text(encoding="utf-8"))["cases"]
+KEY = parse((EXAMPLES / "answers.json").read_text(encoding="utf-8"))["cases"]
 LIMITS = Limits(
     seconds=30,
     calls=3,
@@ -100,3 +101,8 @@ def perfect_answer(entry: dict[str, Any]) -> dict[str, Any]:
         "issues": issues or [],
         "hypothesis": hypothesis,
     }
+
+
+def as_text(answer: Any) -> str:
+    """The numbers of the examples are short: none of them is rounded here."""
+    return json.dumps(answer, default=float)

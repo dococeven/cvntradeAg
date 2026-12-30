@@ -4,6 +4,7 @@ import copy
 import hashlib
 import json
 from collections.abc import Callable
+from decimal import Decimal
 from typing import Any
 
 import pytest
@@ -97,12 +98,12 @@ INVALID: list[Any] = [
     changed(CORRECTABLE, put("hypothesis", "mechanism", "value", value=3)),
     *(
         changed(CORRECTABLE, put("hypothesis", "horizon", "value", value=value))
-        for value in ("28", True, None, float("nan"), float("inf"))
+        for value in ("28", True, None, float("nan"), float("inf"), 28.0)
     ),
 ]
 VALID = [
     *(changed(case) for case in (SOUND, CORRECTABLE, UNUSABLE)),
-    changed(CORRECTABLE, put("hypothesis", "horizon", "value", value=28.0)),
+    changed(CORRECTABLE, put("hypothesis", "horizon", "value", value=Decimal("28.0"))),
     changed(CORRECTABLE, put("hypothesis", "horizon", "value", value=10**400)),
     changed(CORRECTABLE, put("hypothesis", "costs", "sources", value=[])),
     changed(CORRECTABLE, put("issues", 0, "statements", value=["s11", "s11"])),
@@ -139,14 +140,14 @@ ISSUE = {"statements": ["s1"], "missing": [], "reason": "r"}
         (UNUSABLE, [put("issues", 0, "statements", value=["s10"])], False),
         (SOUND, [put("hypothesis", "benchmark", "value", value="  orlane  MID basket ")], True),
         (SOUND, [put("hypothesis", "benchmark", "value", value="Orlane Basket")], False),
-        (SOUND, [put("hypothesis", "horizon", "value", value=21.0)], True),
-        (SOUND, [put("hypothesis", "horizon", "value", value=21.01)], False),
+        (SOUND, [put("hypothesis", "horizon", "value", value=Decimal("21.0"))], True),
+        (SOUND, [put("hypothesis", "horizon", "value", value=Decimal("21.01"))], False),
         (SOUND, [put("hypothesis", "costs", "value", value=30)], False),
         # 5.4 is expected: the tolerance of 0.05 includes its bound, which binary arithmetic would miss.
-        (SOUND, [put("hypothesis", "expected_effect", "value", value=5.45)], True),
-        (SOUND, [put("hypothesis", "expected_effect", "value", value=5.35)], True),
-        (SOUND, [put("hypothesis", "expected_effect", "value", value=5.4501)], False),
-        (SOUND, [put("hypothesis", "expected_effect", "value", value=5.3499)], False),
+        (SOUND, [put("hypothesis", "expected_effect", "value", value=Decimal("5.45"))], True),
+        (SOUND, [put("hypothesis", "expected_effect", "value", value=Decimal("5.35"))], True),
+        (SOUND, [put("hypothesis", "expected_effect", "value", value=Decimal("5.4501"))], False),
+        (SOUND, [put("hypothesis", "expected_effect", "value", value=Decimal("5.3499"))], False),
         (SOUND, [put("hypothesis", "contrary_hypothesis", "sources", value=["s2", "s7"])], True),
         (SOUND, [put("hypothesis", "contrary_hypothesis", "sources", value=["s2"])], False),
         (SOUND, [put("hypothesis", "contrary_hypothesis", "sources", value=["s7", "s1"])], False),
