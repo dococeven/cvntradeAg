@@ -247,9 +247,9 @@ None. M1b is an addition to the Need asked for by the owner, not a departure fro
 
 ## Verdict
 
-**Verdict**: pending · **Date**: · **Committee session**: · **Meeting**:
+**Verdict**: `PASSED` · **Date**: 2026-12-30 · **Committee session**: `9c98ca7a` · **Meeting**: `meeting#304`
 
-**Blockers**:
+**Blockers**: none
 
 **Owner decision**:
 

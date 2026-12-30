@@ -1,6 +1,6 @@
 # Story `CVN-N018-EA-S03` — Charter and baseline frozen
 
-**Epic**: `CVN-N018-EA` — Initialisation and governance · **wp**: `wp#312` · **Issue**: #21 · **State**: In specification
+**Epic**: `CVN-N018-EA` — Initialisation and governance · **wp**: `wp#312` · **Issue**: #21 · **State**: In progress
 
 > Identifiers only (A0011): no tracker address or link. States and their criteria: `documentation/process/STORY_WORKFLOW.md`.
 
@@ -39,3 +39,4 @@ Yes: a committee `pr_review` is required at PR time (G5).
 |---|---|
 | Branch | `feat/cvn-n018-ea-s03-charter-baseline` |
 | Plan dossier | `documentation/reviews/2026-12-31-CVN-N018-EA-S03-charter-baseline-plan.md` |
+| Plan review | Revision 1: `PASSED`, session `9c98ca7a`, `meeting#304` |
