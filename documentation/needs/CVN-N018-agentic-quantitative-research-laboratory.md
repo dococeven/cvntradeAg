@@ -83,6 +83,7 @@ Rules of the sequence:
 - M0 runs in this order: `EA-S02`, which also delivers the isolated bench of the three methods; `EF-S01`, developed on visible examples only; `EF-S02`, on a first hidden batch; `EG-S01`, on a second, independent one. The first batch, its answers and its correction grid are prepared independently of the agent and frozen before `EF-S01` starts. Hidden files and answers stay outside the repository and out of reach of the three methods.
 - The final comparison of M0 uses cases disjoint from those that tested the agent in `EF-S02`. Cases, budgets, protocol and the three methods are frozen before any of them is run on those cases.
 - M0 touches no market data, no registry and no economic trial. It proves one precise capability of the agent and does **not** establish K5, which is assessed at M3.
+- **M0 ended on 2026-12-30 without the comparison of the three methods**, under the stop rule of the plan of `CVN-N018-EG-S01`: a single model call was right on almost every visible example, even made harder. The added value of the agent is not demonstrated; the single call is the provisional reference, without comparative validation.
 - M1 follows M0 whatever M0 concludes: the judge is needed with or without agents. The data work of Epic B may start in parallel with M0.
 - No new economic trial runs before M2 is complete and the K1–K4 evidence is in place.
 - Trading, brokers, derivatives and order execution are outside this Need.

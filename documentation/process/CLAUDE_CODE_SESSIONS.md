@@ -116,11 +116,20 @@ Copy each list into the Story when it is created and into its plan dossier as ac
 
 ### `CVN-N018-EG-S01`, from the hidden run of `CVN-N018-EF-S02`
 
+The Story ended before the comparison (its record, "Outcome"). The obligations of this list and of the previous one that concern the comparison, its batch and its run have no object left; they apply again if a comparison is resumed.
+
 - [ ] The agent (C) is that of the hidden run: git tree `99434df50e75577795b8c0ab69057ab2429200f3` of `src/cvntradeag/agent/`. Nobody improves it before the comparison is closed.
 - [ ] The second batch asks for harder cases: on the first, every attempt was right and the loop changed no score (`too_easy_to_separate`).
 - [ ] Before any new paid run, the owner reads in the provider's console the cost of the hidden run: about 6.01 USD expected for the workspace, 1.88 before it plus 4.13. A clear difference is explained first.
 - [ ] The plan says, before the run, what is concluded if the methods reach the ceiling again.
 - [ ] The first batch, its answers and the records of its run stay closed to the assistant that develops the methods until the comparison is closed. The batch is then a development set and never measures again.
+
+### After M0
+
+- [ ] The single call is the provisional reference, without comparative validation. An agent loop is used beyond it only where a measure shows that it earns its cost.
+- [ ] The next measure of an agent bears on tasks where iterating has a reason: analysing a failed experiment, proposing another hypothesis, naming the missing data.
+- [ ] The first hidden batch, its answers and the records of its run stay closed to the assistant until the owner decides otherwise.
+- [ ] The next PR that needs a committee `pr_review` updates `CLAUDE.md` and `documentation/process/COMMITTEE_CONTEXT.md`, both `sensitive`: M0 is over, and the script and the single call are not on `main`.
 
 ### Epic B
 
