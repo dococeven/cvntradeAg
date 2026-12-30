@@ -314,9 +314,9 @@ Does revision 3 resolve B1 to B4 of session `47e40c22` (§12), without a new blo
 
 ## Verdict
 
-**Verdict**: `PASSED | REJECTED | INCONCLUSIVE` · **Date**: YYYY-MM-DD · **Committee session**: `<8 hex>` · **Meeting**: `meeting#<n>`
+**Verdict**: `PASSED` · **Date**: 2026-12-30 · **Committee session**: `98e8a12a` · **Meeting**: `meeting#293`
 
-**Blockers**:
+**Blockers**: none
 
 **Owner decision**:
 
