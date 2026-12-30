@@ -1,6 +1,6 @@
 # Observability — cvntradeAg
 
-Status: **first code**, the bench of M0. Decisions: A0008 (structured logging, no market data or result in logs) and A0013 (governance probe, fail-closed; run telemetry decided with the judge).
+Status: **first code**, the bench and the agent of M0. Decisions: A0008 (structured logging, no market data or result in logs) and A0013 (governance probe, fail-closed; run telemetry decided with the judge).
 
 ## What exists today
 
@@ -21,6 +21,13 @@ Each Story that adds an event lists it here, with its fields and the invariant i
 | `attempt_started` | A bench attempt is recorded, before its container starts | `attempt` | A0013 invariant 8 |
 | `attempt_refused` | A method asked for something it may not have | `attempt`, `code` (`limit_exceeded`, `order_refused`, `type_refused`) | A0002 invariant 10 |
 | `attempt_ended` | The attempt's end is recorded | `attempt`, `outcome`, `seconds`, `calls` | A0013 invariant 8 |
+| `batch_stopped` | A call used more tokens than its reservation; the attempts left are not started | `code` | A0013 invariant 8 |
+| `model_call_failed` | A call of the real model failed | `code` (`timeout`, `not_started`, `connection`, `http_<status>`, `unreadable`, `key_in_reply`), never the provider's text | A0007 |
+| `budget_read` | Before a launch of M0 | `known`, `imputed` (unknown costs at their maximum), `next`, `kept` for the final run, in USD | A0013 invariant 8 |
+| `text_measured`, `overhead_measured` | Measurement of the input tokens of a call | `text` (its number), `bytes`, `input_tokens`; `overhead`, `cost` | A0013 invariant 8 |
+| `attempt_graded`, `batch_graded` | A batch of synthetic M0 files is scored | `attempt`, `status`, `valid`, `right`; counts, `cost_known`, `cost_imputed` | A0013 invariant 8 |
+| `answer_corrected` | A human correction is recorded | `attempt` | A0002 |
+| `m0_refused` | A command of M0 is refused, or stops | `code`, or the type of a file error | A0007 |
 | `governance_probe` | `make obs-check`, emitted by the owner's tooling, never by the laboratory | `probe_id`, `result` | A0013 |
 
 ## Never in a log field

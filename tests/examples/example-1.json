@@ -1,0 +1,57 @@
+{
+  "format": 1,
+  "brief": [
+    {
+      "id": "s1",
+      "text": "The idea concerns mid-sized coins traded on the fictitious Orlane venue."
+    },
+    {
+      "id": "s2",
+      "text": "After a long calm period, holders who had sold out of boredom come back slowly, so prices keep rising for several weeks."
+    },
+    {
+      "id": "s3",
+      "text": "The signal is the Calm Ratio: volatility over the last 10 days divided by volatility over the last 90 days. A coin is bought when its ratio falls below 0.5."
+    },
+    {
+      "id": "s4",
+      "text": "Every decision uses prices up to the daily close, and the order is executed at the close of the next day."
+    },
+    {
+      "id": "s5",
+      "text": "On each day, the eligible coins are the 40 largest then listed on Orlane, including those that were delisted later."
+    },
+    {
+      "id": "s6",
+      "text": "A position is held for 21 calendar days."
+    },
+    {
+      "id": "s7",
+      "text": "The opposite view is that calm coins only carry more exposure to the whole market, and that the gain is the usual reward for this exposure."
+    },
+    {
+      "id": "s8",
+      "text": "The strategy is compared with the Orlane Mid Basket, a fund open to any investor, on the same daily calendar and with the same execution delay of one day."
+    },
+    {
+      "id": "s9",
+      "text": "Each purchase or sale of the full capital costs 15 basis points."
+    },
+    {
+      "id": "s10",
+      "text": "The rule makes 24 one-way trades per year."
+    },
+    {
+      "id": "s11",
+      "text": "A published study of another market, over earlier years, supports a gross annual excess return of 9 percentage points over the benchmark."
+    },
+    {
+      "id": "s12",
+      "text": "In that study's worst year the rule lost 22 percent and its market lost 30 percent. The authors call this a smaller loss, not a profit."
+    },
+    {
+      "id": "s13",
+      "text": "The hypothesis is dropped if the excess return after costs is below zero over the first twelve months."
+    }
+  ]
+}

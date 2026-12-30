@@ -52,3 +52,14 @@ def test_lint_refuses_in_src(code: str, rule: str) -> None:
     command = ["ruff", "check", "--output-format", "concise", "--stdin-filename", "src/cvntradeag/x.py", "-"]
     result = subprocess.run(command, cwd=ROOT, input=code + "\n", capture_output=True, text=True)
     assert result.returncode == 1 and rule in result.stdout
+
+
+def test_one_exception_to_the_network_ban() -> None:
+    """The model client; `log.py` holds the exception for `logging`."""
+    lines = [
+        (path.name, line.partition("  # noqa")[0])
+        for path in (ROOT / "src").rglob("*.py")
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if "noqa" in line
+    ]
+    assert sorted(lines) == [("client.py", "import http.client"), ("log.py", "import logging")]

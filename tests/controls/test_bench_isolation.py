@@ -11,6 +11,7 @@ import os
 import signal
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -57,6 +58,7 @@ def test_the_three_methods_get_the_same_case_and_their_own_calls(
     assert records["agent"]["cost"] == "0.072" and records["script"]["seconds"] > 0
     assert "event=attempt_ended" in caplog.text and "SENTINEL" not in caplog.text
     batch = json.loads((laboratory.private / "batch.json").read_text(encoding="utf-8"))
+    assert batch["briefs"] == {"case-1": laboratory.case.read_text(encoding="utf-8")}
     assert batch["cases"] == {"case-1": sha256} and set(batch["methods"]) == set(methods)
 
 
@@ -116,12 +118,31 @@ def test_a_failed_call_is_recorded_and_not_logged(laboratory: Laboratory, caplog
     assert "outcome=model_mismatch" in caplog.text and "SENTINEL" not in caplog.text
 
 
+def test_a_usage_over_the_reservation_stops_the_batch(laboratory: Laboratory) -> None:
+    def greedy(request: ModelRequest) -> ModelReply:
+        return ModelReply(request.model, "text", input_tokens=1000, output_tokens=2)
+
+    rows = laboratory.run({"agent": laboratory.method("agent", "honest")}, greedy, repetitions=3)
+    assert [row.outcome for row in rows] == ["usage_over_reservation", "not_started", "not_started"]
+    assert rows[0].record is not None and rows[0].record["cost"] == "1.020"
+
+
 def test_a_silent_method_is_stopped_at_the_deadline(laboratory: Laboratory, launches: dict[str, set[str]]) -> None:
     (row,) = laboratory.run({"script": laboratory.method("script", "silent")}, seconds=2)
     assert row.outcome == "timeout"
     (name,) = launches
     command = ["docker", "ps", "--all", "--quiet", "--filter", f"name={name}"]
     assert subprocess.run(command, capture_output=True, text=True, check=True).stdout == ""
+
+
+def test_a_late_excess_of_usage_keeps_its_name(laboratory: Laboratory) -> None:
+    # The real client ends a late call itself. This is about a reply booked just before the deadline.
+    def late_and_greedy(request: ModelRequest) -> ModelReply:
+        time.sleep(request.timeout + 0.2)
+        return ModelReply(request.model, "text", input_tokens=1000, output_tokens=2)
+
+    rows = laboratory.run({"agent": laboratory.method("agent", "honest")}, late_and_greedy, repetitions=2, seconds=2)
+    assert [row.outcome for row in rows] == ["usage_over_reservation", "not_started"]
 
 
 def test_a_missing_entry_point_is_the_methods_failure(laboratory: Laboratory) -> None:

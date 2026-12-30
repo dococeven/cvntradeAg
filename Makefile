@@ -14,11 +14,11 @@ PYTHON ?= python3
 UV_RUN := uv run --locked
 
 .DEFAULT_GOAL := help
-.PHONY: help hooks obs-check lint typecheck test bench-image policy-render script-tests \
+.PHONY: help hooks obs-check lint typecheck test bench-image m0 policy-render script-tests \
         committee story-create story-import story-sync story-state meeting
 
 help: ## List the targets
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | sort
+	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | sort
 
 hooks: ## Install the pre-commit hooks
 	@if ! command -v pre-commit >/dev/null 2>&1; then \
@@ -40,6 +40,9 @@ test: ## Pytest; needs a running Docker daemon and `make bench-image` once (no t
 
 bench-image: ## Pull the container image of the bench, pinned by digest
 	@image=$$(PYTHONPATH=src $(UV_RUN) python -c 'from cvntradeag.bench import IMAGE; print(IMAGE)') && docker pull --quiet "$$image"
+
+m0: ## Commands of M0: measure, run, correct (ARGS="..."; measure and run call the real model and cost money)
+	@PYTHONPATH=src $(UV_RUN) python -m cvntradeag.m0 $(ARGS)
 
 script-tests: ## Tests of the repository scripts (standard library only)
 	$(PYTHON) -m unittest discover -s scripts/tests -t .

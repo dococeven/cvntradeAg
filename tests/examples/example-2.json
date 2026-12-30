@@ -1,0 +1,53 @@
+{
+  "format": 1,
+  "brief": [
+    {
+      "id": "s1",
+      "text": "The hypothesis is dropped if fewer than half of the monthly excess returns are positive after eighteen months."
+    },
+    {
+      "id": "s2",
+      "text": "Large sellers on the invented venue Port Meryl split their orders over several days, so a heavy imbalance today announces more selling pressure tomorrow, then a rebound once they have finished."
+    },
+    {
+      "id": "s3",
+      "text": "The reference is the Meryl Large Fund, which can be bought on the venue. It is valued at the same closes and traded with the same delay as the strategy."
+    },
+    {
+      "id": "s4",
+      "text": "The exchange fee is 8 basis points for each one-way trade."
+    },
+    {
+      "id": "s5",
+      "text": "Rebounds could also come from ordinary noise: a price that has fallen a lot is often partly a measurement error."
+    },
+    {
+      "id": "s6",
+      "text": "The indicator is the Seller Fatigue Score, the share of the last seven days on which sales exceeded purchases. It is known at each daily close."
+    },
+    {
+      "id": "s7",
+      "text": "Slippage adds 4 basis points to each one-way trade; there is no other cost."
+    },
+    {
+      "id": "s8",
+      "text": "Purchases are made at the close that follows the decision."
+    },
+    {
+      "id": "s9",
+      "text": "Each position is kept for two weeks, weekends included."
+    },
+    {
+      "id": "s10",
+      "text": "The list of eligible coins is rebuilt every day from the coins listed that day."
+    },
+    {
+      "id": "s11",
+      "text": "The plan foresees 26 purchases and 26 sales of the full capital per year."
+    },
+    {
+      "id": "s12",
+      "text": "From the depth of the order books, without using any past return, the gross annual excess return over the fund is estimated at 11.5 percentage points."
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "format": 1,
+  "brief": [
+    {
+      "id": "s1",
+      "text": "On the fictitious Halden venue, coins that pay a high reward to their holders are held longer, so fewer are for sale when demand returns."
+    },
+    {
+      "id": "s2",
+      "text": "The signal is the Reward Spread: the reward of a coin minus the median reward of the venue, read at the weekly close."
+    },
+    {
+      "id": "s3",
+      "text": "The ten highest spreads are bought at the close of the next bar."
+    },
+    {
+      "id": "s4",
+      "text": "Eligible coins are those traded on the venue at the date of the decision, including those that have disappeared since."
+    },
+    {
+      "id": "s5",
+      "text": "A position lasts 35 calendar days."
+    },
+    {
+      "id": "s6",
+      "text": "High rewards may only compensate for the risk that a coin collapses. The gain would then vanish in a crisis."
+    },
+    {
+      "id": "s7",
+      "text": "Performance is measured against the Halden Theoretical Index, a computed series that nobody can buy."
+    },
+    {
+      "id": "s8",
+      "text": "The cost of a one-way trade is 25 basis points."
+    },
+    {
+      "id": "s9",
+      "text": "The strategy makes 20 one-way trades per year."
+    },
+    {
+      "id": "s10",
+      "text": "The gross annual excess return is expected at 8 percentage points over the benchmark, from the known reward rates and not from past prices."
+    },
+    {
+      "id": "s11",
+      "text": "The Halden Tracker is a fund that holds the coins of the same index and can be bought. It is valued on the calendar of the strategy, with the same delay, and the final protocol uses it as the only benchmark."
+    },
+    {
+      "id": "s12",
+      "text": "The idea is abandoned if the excess return after costs is below 1 percentage point per year after two years."
+    }
+  ]
+}

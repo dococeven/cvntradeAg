@@ -6,7 +6,7 @@ Report vulnerabilities **privately** through GitHub: open the repository's **Sec
 
 Include what you found, how to reproduce it, and its impact. Do not include real secrets, keys, market data or private results in the report; describe them instead.
 
-Status: **first code, the isolated bench of M0.** There is no released version and nothing is deployed: the laboratory runs locally, places no order and holds no venue credential. Reports about the bench's isolation and the governance layer (guardrails, CI, hooks) are welcome.
+Status: **first code, the isolated bench and the agent of M0.** There is no released version and nothing is deployed: the laboratory runs locally, places no order and holds no venue credential. Reports about the bench's isolation and the governance layer (guardrails, CI, hooks) are welcome.
 
 ## Threat model
 
@@ -16,6 +16,7 @@ cvntradeAg decides which research hypotheses are promoted. Its inputs are writte
 |---|---|
 | An agent reads market data, the registry or sealed data, and adapts its proposals to them | Agents receive briefs, specifications, code and approved summaries only; the registry and the data live outside agent workspaces; the agent-facing package cannot import the data layer (A0002 invariants 2 and 4) |
 | A method of M0 reads the answers, the registry or another attempt, reaches the network or places an order | Container without network, privileges or environment, whose only mount is an export of the method's committed code; two accepted messages, model call and result; proofs in `tests/controls/` (A0002 invariants 2 and 10) |
+| The key of the model provider leaks, or is used to spend without control | Read from a private file outside any git tree; passed to a child process on its standard input only; never in a container, argument, environment, record or log (sentinel tests); a dedicated key with its own spend limit; cumulative budget checked before each launch |
 | Strategy code written by an agent reads files or the network next to the data | Strategy code runs only as a reviewed, pinned version, without general file or network access, and returns validated target positions only (A0002 invariant 3) |
 | Repeated or adaptive trials produce a false promotion | Feasibility gate before any trial; atomic debit before evaluation; closed trial, error and compute budgets; the judge qualified at campaign level; no second confirmation look (A0004) |
 | Look-ahead in a strategy or in the data | Truncation test and causal reference for every family; point-in-time universe; one execution convention; benchmark on the same calendar (A0003) |

@@ -8,7 +8,16 @@ from typing import Any
 
 import pytest
 
-from cvntradeag.attempts import Attempt, BenchError, create_batch, end_attempt, read_batch, start_attempt
+from cvntradeag.attempts import (
+    Attempt,
+    BenchError,
+    add_correction,
+    create_batch,
+    end_attempt,
+    read_batch,
+    read_corrections,
+    start_attempt,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 ATTEMPTS = [Attempt("case-1", "script", n) for n in range(1, 6)]
@@ -27,6 +36,13 @@ RECORD: dict[str, Any] = {
 }
 
 
+def assert_never_committed(folder: Path) -> None:
+    """CI refuses to commit any file of a record: the names here and the policy's patterns agree."""
+    policy = tomllib.loads((ROOT / ".github/guardrails/policy.toml").read_text(encoding="utf-8"))
+    patterns = policy["hygiene"]["private_file_patterns"]
+    assert all(any(re.search(p, path.name) for p in patterns) for path in folder.iterdir())
+
+
 def outcomes(folder: Path) -> list[str]:
     return [row.outcome for row in read_batch(folder)]
 
@@ -43,10 +59,7 @@ def test_every_assigned_attempt_has_a_row(tmp_path: Path) -> None:
     assert outcomes(tmp_path) == ["completed", "trace_lost", "interrupted", "not_started", "trace_lost"]
     record = read_batch(tmp_path)[0].record
     assert record is not None and record["cost"] is None  # unknown, and said to be
-    # CI refuses to commit any file of a record: the names here and the policy's patterns agree.
-    policy = tomllib.loads((ROOT / ".github/guardrails/policy.toml").read_text(encoding="utf-8"))
-    patterns = policy["hygiene"]["private_file_patterns"]
-    assert all(any(re.search(p, path.name) for p in patterns) for path in tmp_path.iterdir())
+    assert_never_committed(tmp_path)
 
 
 def test_an_unreadable_trace_stays_in_the_denominator(tmp_path: Path) -> None:
@@ -134,3 +147,63 @@ def test_nothing_is_replaced(tmp_path: Path) -> None:
     with pytest.raises(BenchError, match="attempt_exists"):
         end_attempt(tmp_path, ATTEMPTS[0], RECORD)
     assert outcomes(tmp_path)[0] == "timeout"
+
+
+def test_corrections_are_linked_and_replace_nothing(tmp_path: Path) -> None:
+    attempt = ATTEMPTS[0]
+    create_batch(tmp_path, ATTEMPTS[:1], {})
+    start_attempt(tmp_path, attempt, "t")
+    end_attempt(tmp_path, attempt, RECORD | {"output": "first"})
+    first = (tmp_path / f"{attempt.id}.end.json").read_bytes()
+    add_correction(tmp_path, attempt, "second", "why", "t1")
+    add_correction(tmp_path, attempt, "third", "why again", "t2")
+    corrections = read_corrections(tmp_path, attempt)
+    assert [(c["answer"], c["reason"], c["corrected_at"]) for c in corrections] == [
+        ("second", "why", "t1"),
+        ("third", "why again", "t2"),
+    ]
+    assert (tmp_path / f"{attempt.id}.end.json").read_bytes() == first
+    for answer, reason, code in (("third", "why", "without_change"), ("fourth", " ", "without_reason")):
+        with pytest.raises(BenchError, match=code):
+            add_correction(tmp_path, attempt, answer, reason, "t3")
+    assert_never_committed(tmp_path)
+
+
+@pytest.mark.parametrize("changed", ["end", "correction-1"])
+def test_a_changed_version_is_detected(tmp_path: Path, changed: str) -> None:
+    attempt = ATTEMPTS[0]
+    end_attempt(tmp_path, attempt, RECORD | {"output": "first"})
+    add_correction(tmp_path, attempt, "second", "why", "t1")
+    add_correction(tmp_path, attempt, "third", "why", "t2")
+    path = tmp_path / f"{attempt.id}.{changed}.json"
+    path.write_text(path.read_text(encoding="utf-8") + " ", encoding="utf-8")
+    with pytest.raises(BenchError, match="correction_chain_broken"):
+        read_corrections(tmp_path, attempt)
+
+
+@pytest.mark.parametrize("content", [None, "{", "[]", "{}"])
+def test_a_missing_or_unreadable_correction_breaks_the_chain(tmp_path: Path, content: str | None) -> None:
+    attempt = ATTEMPTS[0]
+    end_attempt(tmp_path, attempt, RECORD | {"output": "first"})
+    add_correction(tmp_path, attempt, "second", "why", "t1")
+    add_correction(tmp_path, attempt, "third", "why", "t2")
+    path = tmp_path / f"{attempt.id}.correction-1.json"
+    path.unlink()
+    if content is not None:
+        path.write_text(content, encoding="utf-8")
+    files = set(tmp_path.iterdir())
+    with pytest.raises(BenchError, match="correction_chain_broken"):
+        add_correction(tmp_path, attempt, "fourth", "why", "t3")
+    assert set(tmp_path.iterdir()) == files
+
+
+def test_a_correction_without_its_answer_breaks_the_chain(tmp_path: Path) -> None:
+    attempt = ATTEMPTS[0]
+    end_attempt(tmp_path, attempt, RECORD | {"output": "first"})
+    add_correction(tmp_path, attempt, "second", "why", "t1")
+    path = tmp_path / f"{attempt.id}.correction-1.json"
+    correction = json.loads(path.read_text(encoding="utf-8"))
+    del correction["answer"]
+    path.write_text(json.dumps(correction), encoding="utf-8")
+    with pytest.raises(BenchError, match="correction_chain_broken"):
+        add_correction(tmp_path, attempt, "third", "why", "t2")

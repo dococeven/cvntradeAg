@@ -1,23 +1,28 @@
 """A throw-away laboratory: a git repository holding stub methods, and a private folder beside it."""
 
+import json
 import shutil
 import subprocess
-from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from pathlib import Path
+from typing import Any
 
 import pytest
 
+from cvntradeag.answers import parse
 from cvntradeag.attempts import Row, read_batch
-from cvntradeag.bench import Limits, Model, ModelReply, ModelRequest, run_batch
+from cvntradeag.bench import Client, Limits, Model, ModelReply, ModelRequest, run_batch
+from cvntradeag.m0 import EXAMPLES
 
 FIXTURES = Path(__file__).parent / "fixtures"
+KEY = parse((EXAMPLES / "answers.json").read_text(encoding="utf-8"))["cases"]
 LIMITS = Limits(
     seconds=30,
     calls=3,
     input_tokens=1000,
     output_tokens=100,
+    tokens_per_byte=1,
     overhead_tokens=5,
     input_price=Decimal("0.001"),
     output_price=Decimal("0.01"),
@@ -57,7 +62,7 @@ class Laboratory:
     def run(
         self,
         methods: dict[str, Path],
-        client: Callable[[ModelRequest], ModelReply] = honest_client,
+        client: Client = honest_client,
         repetitions: int = 1,
         seconds: float = LIMITS.seconds,
     ) -> list[Row]:
@@ -79,3 +84,25 @@ def laboratory(tmp_path: Path) -> Laboratory:
     git(repository, "init", "-q")
     (repository / ".gitignore").write_text("*.private\n", encoding="utf-8")
     return Laboratory(repository, private)
+
+
+def perfect_answer(entry: dict[str, Any]) -> dict[str, Any]:
+    """The answer that a key describes. The sources that are not graded are left empty."""
+    issue, fields = entry["issue"], entry["fields"]
+    issues = issue and [{"statements": issue["accepted_statements"][0], "missing": issue["missing"], "reason": "r"}]
+    hypothesis = fields and {
+        name: {"value": "text", "sources": expected["required"]}
+        if isinstance(expected, dict)
+        else {"value": expected, "sources": []}
+        for name, expected in fields.items()
+    }
+    return {
+        "decision": "hypothesis" if fields else "abstain",
+        "issues": issues or [],
+        "hypothesis": hypothesis,
+    }
+
+
+def as_text(answer: Any) -> str:
+    """The numbers of the examples are short: none of them is rounded here."""
+    return json.dumps(answer, default=float)

@@ -1,0 +1,53 @@
+{
+  "format": 1,
+  "brief": [
+    {
+      "id": "s1",
+      "text": "Small coins of the invented Brava exchange react late to news about large coins, because fewer people follow them."
+    },
+    {
+      "id": "s2",
+      "text": "The indicator is the Echo Delay, the difference between the last weekly change of the large coins and that of the small coin."
+    },
+    {
+      "id": "s3",
+      "text": "It is read at the weekly close, and the purchase takes place at the next weekly close."
+    },
+    {
+      "id": "s4",
+      "text": "The eligible small coins are those ranked 50 to 150 on the exchange at the date of the decision, including those delisted later."
+    },
+    {
+      "id": "s5",
+      "text": "Each position is held for 14 calendar days."
+    },
+    {
+      "id": "s6",
+      "text": "The effect could be an illusion created by stale prices of coins that trade rarely."
+    },
+    {
+      "id": "s7",
+      "text": "The benchmark is the Brava Small Fund, an investable fund with the same calendar and the same delay."
+    },
+    {
+      "id": "s8",
+      "text": "The strategy makes 52 one-way trades per year."
+    },
+    {
+      "id": "s9",
+      "text": "The gross annual excess return over the benchmark is estimated at 13 percentage points, from the speed at which news spreads on forums."
+    },
+    {
+      "id": "s10",
+      "text": "Trading costs on Brava depend on the size of the order, and the team has not yet settled on a figure."
+    },
+    {
+      "id": "s11",
+      "text": "In a falling market the strategy may lose money even when it beats the fund, and both returns will be reported."
+    },
+    {
+      "id": "s12",
+      "text": "The hypothesis is dropped if the excess return over the fund, after costs, is not positive after one year."
+    }
+  ]
+}

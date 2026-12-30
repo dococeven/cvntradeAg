@@ -24,13 +24,14 @@ from itertools import product
 from pathlib import Path
 from typing import IO, Any
 
-from cvntradeag.attempts import COMPLETED, Attempt, BenchError, create_batch, end_attempt, start_attempt
+from cvntradeag.attempts import COMPLETED, Attempt, BenchError, Row, create_batch, end_attempt, start_attempt
 from cvntradeag.log import log_event
 
 IMAGE = "python:3.14.11-slim-trixie@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0"
 MAX_LINE = 1024 * 1024
 # Calls that define a method; the agent has the ceiling of the batch.
 METHOD_CALLS = {"script": 0, "single": 1, "agent": None}
+OVER_RESERVATION = "usage_over_reservation"
 CASE_ID = re.compile(r"[a-z0-9][a-z0-9-]*")
 
 
@@ -42,6 +43,7 @@ class Limits:
     calls: int
     input_tokens: int
     output_tokens: int
+    tokens_per_byte: int  # input tokens reserved for each byte of a prompt
     overhead_tokens: int  # fixed input tokens per call, on top of the prompt
     input_price: Decimal  # per token
     output_price: Decimal
@@ -49,10 +51,18 @@ class Limits:
     def __post_init__(self) -> None:
         if not all(math.isfinite(value) for value in (self.seconds, self.input_price, self.output_price)):
             raise BenchError("limits_invalid")
-        if min(self.seconds, self.calls, self.input_tokens, self.output_tokens) <= 0:
+        if min(self.seconds, self.calls, self.input_tokens, self.output_tokens, self.tokens_per_byte) <= 0:
             raise BenchError("limits_invalid")
         if self.overhead_tokens < 0 or min(self.input_price, self.output_price) < 0:
             raise BenchError("limits_invalid")
+
+    @property
+    def highest_cost(self) -> Decimal:
+        """Of one attempt whose calls stay within their reservations."""
+        return self.price(self.input_tokens, self.output_tokens)
+
+    def price(self, sent: int, received: int) -> Decimal:
+        return sent * self.input_price + received * self.output_price
 
 
 @dataclass(frozen=True)
@@ -76,11 +86,24 @@ class ModelError(Exception):
     """The only failure a client may raise for a call that did not succeed."""
 
 
+Client = Callable[[ModelRequest], ModelReply]
+
+
 @dataclass(frozen=True)
 class Model:
     name: str
     parameters: Mapping[str, Any]
-    client: Callable[[ModelRequest], ModelReply]
+    client: Client
+
+
+def allowed_calls(method: str, limits: Limits) -> int:
+    calls = METHOD_CALLS[method]
+    return limits.calls if calls is None else calls
+
+
+def reserve(prompt: str, limits: Limits) -> int:
+    """Input tokens reserved for a call: an estimate, checked on the chosen model by `m0 measure`."""
+    return len(prompt.encode(errors="surrogatepass")) * limits.tokens_per_byte + limits.overhead_tokens
 
 
 class AttemptEnded(Exception):
@@ -108,8 +131,7 @@ class Broker:
         return len(self.exchanges)
 
     def ask(self, prompt: str, max_output_tokens: int) -> dict[str, str]:
-        # A token is at least one byte, so the length in bytes bounds the tokens of the prompt.
-        reserved = len(prompt.encode(errors="surrogatepass")) + self.limits.overhead_tokens
+        reserved = reserve(prompt, self.limits)
         if (
             self.calls >= self.max_calls
             or self.input_tokens + reserved > self.limits.input_tokens
@@ -146,13 +168,13 @@ class Broker:
             self.cost_known = False  # the prices of the batch are not those of another model
             raise AttemptEnded("model_mismatch")
         if reply.input_tokens > reserved or reply.output_tokens > max_output_tokens:
-            raise AttemptEnded("usage_over_reservation")
+            raise AttemptEnded(OVER_RESERVATION)
 
     def cost(self) -> str | None:
         """None when a usage or its price is unknown: an unknown cost is never zero."""
         if not self.cost_known:
             return None
-        return str(self.input_tokens * self.limits.input_price + self.output_tokens * self.limits.output_price)
+        return str(self.limits.price(self.input_tokens, self.output_tokens))
 
 
 def exchange(source: IO[bytes], sink: IO[bytes], broker: Broker, case: str) -> Any:
@@ -197,14 +219,19 @@ def _git(repository: Path, *arguments: str) -> bytes:
     return subprocess.run(["git", "-C", str(repository), *arguments], capture_output=True, check=True).stdout
 
 
+def is_in_git(path: Path) -> bool:
+    return any((folder / ".git").exists() for folder in (path, *path.parents))
+
+
 def check_folders(repository: Path, method: Path, private: Path) -> None:
     """All paths resolved. Refuse any layout in which the mount could expose a private file."""
     if not (repository / ".git").exists() or repository not in method.parents:
         raise BenchError("method_outside_repository")
-    in_git = any((folder / ".git").exists() for folder in (private, *private.parents))
-    if in_git or private == method or private in method.parents or method in private.parents:
+    if is_in_git(private) or private == method or private in method.parents or method in private.parents:
         raise BenchError("private_dir_not_separate")
-    if _git(repository, "status", "--porcelain", "--ignored", "--untracked-files=all", "--", str(method)):
+    # Python's cache is left out: it appears when a method is imported, and only the committed tree is exported.
+    paths = (str(method), ":(exclude,glob)**/__pycache__/**")
+    if _git(repository, "status", "--porcelain", "--ignored", "--untracked-files=all", "--", *paths):
         raise BenchError("method_not_committed")
 
 
@@ -227,7 +254,8 @@ def _container(name: str, code: Path, seconds: float) -> list[str]:
     ]
 
 
-def _run(code: Path, case: str, broker: Broker) -> tuple[str, Any]:
+def _run(code: Path, case: str, broker: Broker) -> tuple[str, Any, float]:
+    """The outcome, the output, and the moment of the end on the clock of the deadline."""
     name = f"cvntradeag-{uuid.uuid4().hex}"
     expired = threading.Event()
 
@@ -257,19 +285,22 @@ def _run(code: Path, case: str, broker: Broker) -> tuple[str, Any]:
             if outcome == "method_error" and process.wait() == 125:  # docker's own failure, not the method's
                 outcome = "container_error"
         finally:
+            end = time.monotonic()
             timer.cancel()
             kill()
-    return ("timeout", None) if expired.is_set() else (outcome, output)
+    # An excess of usage keeps its name, even late: it must stop the batch.
+    if outcome != OVER_RESERVATION and (expired.is_set() or end >= broker.deadline):
+        return "timeout", None, end
+    return outcome, output, end
 
 
-def _attempt(folder: Path, attempt: Attempt, code: Path, case: str, model: Model, limits: Limits) -> None:
+def _attempt(folder: Path, attempt: Attempt, code: Path, case: str, model: Model, limits: Limits) -> str:
     start_attempt(folder, attempt, datetime.now(UTC).isoformat())
     log_event("attempt_started", attempt=attempt.id)
     begin = time.monotonic()
-    calls = METHOD_CALLS[attempt.method]
-    broker = Broker(model, limits, limits.calls if calls is None else calls, begin + limits.seconds)
-    outcome, output = _run(code, case, broker)
-    seconds = round(time.monotonic() - begin, 3)
+    broker = Broker(model, limits, allowed_calls(attempt.method, limits), begin + limits.seconds)
+    outcome, output, end = _run(code, case, broker)
+    seconds = round(end - begin, 3)
     record = {
         "outcome": outcome,
         "seconds": seconds,
@@ -285,6 +316,7 @@ def _attempt(folder: Path, attempt: Attempt, code: Path, case: str, model: Model
     for code_ in broker.refusals:
         log_event("attempt_refused", attempt=attempt.id, code=code_)
     log_event("attempt_ended", attempt=attempt.id, outcome=outcome, seconds=seconds, calls=broker.calls)
+    return outcome
 
 
 def run_batch(
@@ -320,9 +352,50 @@ def run_batch(
             "image": IMAGE,
             "methods": trees,
             "cases": {name: hashlib.sha256(text.encode()).hexdigest() for name, text in texts.items()},
+            "briefs": texts,
             "model": {"name": model.name, "parameters": dict(model.parameters)},
             "limits": {key: str(value) for key, value in asdict(limits).items()},
         }
         create_batch(folder, attempts, conditions)
         for attempt in attempts:
-            _attempt(folder, attempt, exports[attempt.method], texts[attempt.case], model, limits)
+            outcome = _attempt(folder, attempt, exports[attempt.method], texts[attempt.case], model, limits)
+            if outcome == OVER_RESERVATION:  # the ceilings no longer hold: the rest stays `not_started`
+                log_event("batch_stopped", code=outcome)
+                break
+
+
+def read_limits(batch: Mapping[str, Any]) -> Limits:
+    limits = batch["limits"]
+    return Limits(
+        seconds=float(limits["seconds"]),
+        calls=int(limits["calls"]),
+        input_tokens=int(limits["input_tokens"]),
+        output_tokens=int(limits["output_tokens"]),
+        tokens_per_byte=int(limits["tokens_per_byte"]),
+        overhead_tokens=int(limits["overhead_tokens"]),
+        input_price=Decimal(limits["input_price"]),
+        output_price=Decimal(limits["output_price"]),
+    )
+
+
+def conforms(batch: Mapping[str, Any], row: Row) -> bool:
+    """A completed trace respects the conditions of its batch. `read_batch` checked it against itself only."""
+    record, attempt = row.record, row.attempt
+    if record is None or record["cost"] is None:
+        return False
+    limits = read_limits(batch)
+    if record["calls"] > allowed_calls(attempt.method, limits) or record["seconds"] > limits.seconds:
+        return False
+    sent = received = 0
+    for exchange in record["exchanges"]:
+        reply, reserved = exchange["reply"], reserve(exchange["prompt"], limits)
+        if (
+            reply["model"] != batch["model"]["name"]
+            or reply["input_tokens"] > reserved
+            or sent + reserved > limits.input_tokens
+            or received + exchange["max_output_tokens"] > limits.output_tokens
+        ):
+            return False
+        sent += reply["input_tokens"]
+        received += reply["output_tokens"]
+    return Decimal(record["cost"]) == limits.price(sent, received)

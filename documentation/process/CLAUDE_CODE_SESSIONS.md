@@ -107,6 +107,9 @@ Copy each list into the Story when it is created and into its plan dossier as ac
 - [ ] Three methods compared: deterministic script (A), single model call (B), agent with a verification loop (C); B and C use the same model.
 - [ ] The files of the final comparison are disjoint from those of `CVN-N018-EF-S02`; files, budgets, protocol and the three methods are frozen before any run on them. No result on them improves a method before the comparison is closed.
 - [ ] The scoring compares each `completed` attempt with the conditions of `batch.json` before it counts: model, call right of the method, input reservation and ceilings, cost at the prices of the batch. The reader of `CVN-N018-EA-S02` checks a trace against itself and its assignment only.
+- [ ] `CVN-N018-EF-S02` checks the SHA-256 of the first hidden batch before its first use. A suspected leak replaces the batch and erases no attempt already made.
+- [ ] In the comparison, B receives the same information and instructions as C, verification included, and the same total ceilings: its one call may use the whole output ceiling. Real usage is reported. The case is the unit, and C against B measures the whole loop, not verification alone.
+- [ ] Every method returns its answer as the text that it produced: the score reads the numbers from this text, without rounding. An answer returned as a JSON object is invalid.
 - [ ] Minimum gain and quality margin fixed before the comparison; zero critical violation.
 - [ ] Every attempt recorded before launch and kept in the denominator, with its trace and cost; failures score zero; no positive conclusion if a needed trace or cost is irrecoverable; no telemetry export (A0013 invariant 8).
 - [ ] The owner's decision recorded: continue with agents, or keep the simplest method that does as well. M0 does not establish K5.

@@ -1,0 +1,57 @@
+{
+  "format": 1,
+  "brief": [
+    {
+      "id": "s1",
+      "text": "Coins whose developers publish regularly attract patient holders, who sell less in a downturn."
+    },
+    {
+      "id": "s2",
+      "text": "The measure is the Quiet Builder Rank: coins ranked by the number of months with a public release among the last twelve. The first ten are held."
+    },
+    {
+      "id": "s3",
+      "text": "The rank of a day uses only the releases published before the daily close."
+    },
+    {
+      "id": "s4",
+      "text": "Orders are executed at the next daily close."
+    },
+    {
+      "id": "s5",
+      "text": "The eligible set on any date is the list of the Tarn exchange on that date, coins withdrawn since then included."
+    },
+    {
+      "id": "s6",
+      "text": "A position is held for 60 calendar days."
+    },
+    {
+      "id": "s7",
+      "text": "A sceptic would say that regular releases only reflect size, and that large coins fell less for other reasons."
+    },
+    {
+      "id": "s8",
+      "text": "The benchmark is the Tarn Twenty Tracker, a listed product, with the same calendar and the same delay as the strategy."
+    },
+    {
+      "id": "s9",
+      "text": "A one-way trade costs 8 basis points."
+    },
+    {
+      "id": "s10",
+      "text": "The strategy makes 12 one-way trades per year."
+    },
+    {
+      "id": "s11",
+      "text": "The gross annual excess return over the benchmark is put at 1.8 percentage points, from a survey of holders that contains no price."
+    },
+    {
+      "id": "s12",
+      "text": "The team finds the net effect small and hesitates to go on."
+    },
+    {
+      "id": "s13",
+      "text": "The idea is abandoned if the excess return after costs over the first two years is less than 0.2 percentage points per year."
+    }
+  ]
+}

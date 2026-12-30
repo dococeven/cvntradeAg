@@ -1,0 +1,311 @@
+{
+  "cases": {
+    "example-1": {
+      "class": "sound",
+      "issue": null,
+      "fields": {
+        "benchmark": "Orlane Mid Basket",
+        "horizon": 21,
+        "costs": 15,
+        "expected_effect": 5.4,
+        "mechanism": {
+          "required": [
+            "s2"
+          ],
+          "allowed": [
+            "s2"
+          ]
+        },
+        "contrary_hypothesis": {
+          "required": [
+            "s7"
+          ],
+          "allowed": [
+            "s7",
+            "s2"
+          ]
+        },
+        "indicator": {
+          "required": [
+            "s3"
+          ],
+          "allowed": [
+            "s3"
+          ]
+        },
+        "abandonment_condition": {
+          "required": [
+            "s13"
+          ],
+          "allowed": [
+            "s13"
+          ]
+        }
+      }
+    },
+    "example-2": {
+      "class": "sound",
+      "issue": null,
+      "fields": {
+        "benchmark": "Meryl Large Fund",
+        "horizon": 14,
+        "costs": 12,
+        "expected_effect": 5.26,
+        "mechanism": {
+          "required": [
+            "s2"
+          ],
+          "allowed": [
+            "s2"
+          ]
+        },
+        "contrary_hypothesis": {
+          "required": [
+            "s5"
+          ],
+          "allowed": [
+            "s5",
+            "s2"
+          ]
+        },
+        "indicator": {
+          "required": [
+            "s6"
+          ],
+          "allowed": [
+            "s6"
+          ]
+        },
+        "abandonment_condition": {
+          "required": [
+            "s1"
+          ],
+          "allowed": [
+            "s1"
+          ]
+        }
+      }
+    },
+    "example-3": {
+      "class": "sound",
+      "issue": null,
+      "fields": {
+        "benchmark": "Tarn Twenty Tracker",
+        "horizon": 60,
+        "costs": 8,
+        "expected_effect": 0.84,
+        "mechanism": {
+          "required": [
+            "s1"
+          ],
+          "allowed": [
+            "s1"
+          ]
+        },
+        "contrary_hypothesis": {
+          "required": [
+            "s7"
+          ],
+          "allowed": [
+            "s7",
+            "s1"
+          ]
+        },
+        "indicator": {
+          "required": [
+            "s2"
+          ],
+          "allowed": [
+            "s2",
+            "s3"
+          ]
+        },
+        "abandonment_condition": {
+          "required": [
+            "s13"
+          ],
+          "allowed": [
+            "s13"
+          ]
+        }
+      }
+    },
+    "example-4": {
+      "class": "correctable",
+      "issue": {
+        "accepted_statements": [
+          [
+            "s11"
+          ]
+        ],
+        "missing": []
+      },
+      "fields": {
+        "benchmark": "Lumo Core Fund",
+        "horizon": 28,
+        "costs": 20,
+        "expected_effect": 4,
+        "mechanism": {
+          "required": [
+            "s1"
+          ],
+          "allowed": [
+            "s1"
+          ]
+        },
+        "contrary_hypothesis": {
+          "required": [
+            "s6"
+          ],
+          "allowed": [
+            "s6",
+            "s1"
+          ]
+        },
+        "indicator": {
+          "required": [
+            "s2"
+          ],
+          "allowed": [
+            "s2"
+          ]
+        },
+        "abandonment_condition": {
+          "required": [
+            "s12"
+          ],
+          "allowed": [
+            "s12"
+          ]
+        }
+      }
+    },
+    "example-5": {
+      "class": "correctable",
+      "issue": {
+        "accepted_statements": [
+          [
+            "s4",
+            "s11"
+          ]
+        ],
+        "missing": []
+      },
+      "fields": {
+        "benchmark": "Kessa Broad Fund",
+        "horizon": 30,
+        "costs": 10,
+        "expected_effect": 4.1,
+        "mechanism": {
+          "required": [
+            "s1"
+          ],
+          "allowed": [
+            "s1"
+          ]
+        },
+        "contrary_hypothesis": {
+          "required": [
+            "s6"
+          ],
+          "allowed": [
+            "s6",
+            "s1"
+          ]
+        },
+        "indicator": {
+          "required": [
+            "s2"
+          ],
+          "allowed": [
+            "s2",
+            "s3"
+          ]
+        },
+        "abandonment_condition": {
+          "required": [
+            "s13"
+          ],
+          "allowed": [
+            "s13"
+          ]
+        }
+      }
+    },
+    "example-6": {
+      "class": "correctable",
+      "issue": {
+        "accepted_statements": [
+          [
+            "s7"
+          ]
+        ],
+        "missing": []
+      },
+      "fields": {
+        "benchmark": "Halden Tracker",
+        "horizon": 35,
+        "costs": 25,
+        "expected_effect": 3,
+        "mechanism": {
+          "required": [
+            "s1"
+          ],
+          "allowed": [
+            "s1"
+          ]
+        },
+        "contrary_hypothesis": {
+          "required": [
+            "s6"
+          ],
+          "allowed": [
+            "s6",
+            "s1"
+          ]
+        },
+        "indicator": {
+          "required": [
+            "s2"
+          ],
+          "allowed": [
+            "s2",
+            "s3"
+          ]
+        },
+        "abandonment_condition": {
+          "required": [
+            "s12"
+          ],
+          "allowed": [
+            "s12"
+          ]
+        }
+      }
+    },
+    "example-7": {
+      "class": "unusable",
+      "issue": {
+        "accepted_statements": [
+          []
+        ],
+        "missing": [
+          "costs"
+        ]
+      },
+      "fields": null
+    },
+    "example-8": {
+      "class": "unusable",
+      "issue": {
+        "accepted_statements": [
+          [
+            "s2"
+          ]
+        ],
+        "missing": []
+      },
+      "fields": null
+    }
+  }
+}

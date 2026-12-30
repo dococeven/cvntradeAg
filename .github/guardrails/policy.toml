@@ -181,7 +181,7 @@ private_file_patterns = [
   '(?i)\.(zip|gz|zst|7z|tar)$',
   '(?i)\.(log|jsonl|ndjson)$',
   '(^|/)batch\.json$',
-  '\.(start|end)\.json$',
+  '\.(start|end|correction-[0-9]+)\.json$',
 ]
 # Workflow content that would give the repository a publishing path
 # (publish_permission).
