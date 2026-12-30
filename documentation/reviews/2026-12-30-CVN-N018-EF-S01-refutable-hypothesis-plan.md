@@ -155,7 +155,7 @@ These calls are not attempts. Their output is limited to 16 tokens each; their t
 
 **[DEPARTURE D2]** The validated instructions asked for a separate device or a closed encrypted volume. The owner chose a simpler rule: the batch lies in a folder that the settings of this repository deny to the developing assistant. This is a rule of access, not a technical barrier. The preparer's tool also ran on the same machine and may keep a local history; the assistant does not open it. If a leak is suspected, the batch is replaced; attempts already made on it are kept.
 
-**Custody.** Statement submitted to the owner (§9, Q4): from the freeze to this date, the batch was in the denied folder, the owner alone gave access to the preparer and the reader, and the owner knows of no other access. This is a procedural guarantee, not a technical proof that no access took place. `CVN-N018-EF-S02` checks the hashes before the first use of the batch.
+**Custody.** Statement of the owner, 2026-12-30 (§9, Q4): since its freeze, the batch has stayed in the folder denied to the assistant, without any known access other than those authorised for its preparation and its validation. This is a procedural guarantee, not a technical proof that no access took place. `CVN-N018-EF-S02` checks the hashes before the first use of the batch.
 
 **Visible examples**: eight briefs written for this Story from the public conventions: three sound, three correctable, two unusable. They cover the three grounds of defect. They live in `tests/examples/` with their answers, outside the agent's folder, so no container receives an answer.
 
@@ -275,8 +275,8 @@ No test calls a model, reads market data or needs a real key.
 | Q1 | Which model for methods B and C? | `claude-opus-5-6` accepted; it neither wrote nor solved the hidden cases. Effort `medium` is this plan's choice |
 | Q2 | Accept a ceiling of 40 USD for this Story? | Accepted. The key is needed at step 3 only; the dedicated workspace and its spend limit are set before that step |
 | Q3 | Accept D1 for this Story, and D2? | Both accepted |
-| Q4 | Confirm the custody statement of §3.6? | Awaiting the owner |
-| Q5 | Accept that the 40 USD are controlled by a conservative estimate, backed by a separate spend limit at the provider, and not by a mathematical guarantee? | Awaiting the owner |
+| Q4 | Confirm the custody statement of §3.6? | Confirmed |
+| Q5 | Accept that the 40 USD are controlled by a conservative estimate, backed by a separate spend limit at the provider, and not by a mathematical guarantee? | Accepted: cumulative control by a conservative estimate, completed by a separate limit at the provider |
 
 ## 10. Departures
 
