@@ -351,9 +351,9 @@ Full diff: the same command from `d45244a6f1cb71b6ec0436ef031865b16c688be9`, SHA
 
 ## Verdict
 
-**Verdict**: `PASSED | REJECTED | INCONCLUSIVE` · **Date**: YYYY-MM-DD · **Committee session**: `<8 hex>` · **Meeting**: `meeting#<n>`
+**Verdict**: `PASSED` · **Date**: 2026-12-30 · **Committee session**: `c1c82f75` · **Meeting**: `meeting#296`
 
-**Blockers**:
+**Blockers**: none
 
 **Owner decision**:
 
