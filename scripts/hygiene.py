@@ -100,7 +100,7 @@ def check_adr_index(root: Path, files: list[str], policy: Policy) -> list[str]:
     adrs = {f[len(prefix) :] for f in files if f.startswith(prefix) and ADR_FILE.match(f[len(prefix) :])}
     index_path = root / ADR_DIR_REL / "index.md"
     if not index_path.exists():
-        return ["documentation/adr/index.md missing"] if adrs else []
+        return ["documentation/adr/index.md missing"]
     statuses = dict(ADR_ROW.findall(index_path.read_text(encoding="utf-8")))
     listed = statuses.keys()
     problems = [f"not in index: {a}" for a in sorted(adrs - listed)]

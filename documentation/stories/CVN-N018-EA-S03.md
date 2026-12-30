@@ -15,15 +15,15 @@ Fix, before any judge is written, the rules that it will read (a campaign charte
 
 ## Acceptance criteria
 
-- [ ] CI checks the founding ADRs and the versioned charter.
-- [ ] The pilot's twelve research verdicts are replayed on authorised private fixtures, or the gap is recorded and a distinct synthetic case is used.
-- [ ] The pilot's confirmation is never reopened.
+- [x] CI checks the founding ADRs and the versioned charter: `adr_index` (`scripts/hygiene.py`); `tests/controls/test_reference.py`, `tests/test_charter.py`.
+- [x] The pilot's twelve research verdicts are replayed on authorised private fixtures, or the gap is recorded and a distinct synthetic case is used: the second branch, see "Gap of the pilot".
+- [x] The pilot's confirmation is never reopened: no file of the pilot was opened in this Story.
 
 ### Carried obligations
 
 Copied from `documentation/process/CLAUDE_CODE_SESSIONS.md`, "After M0":
 
-- [ ] `CLAUDE.md` and `documentation/process/COMMITTEE_CONTEXT.md` say that M0 is over, and that the script and the single call are not on `main`.
+- [x] `CLAUDE.md` and `documentation/process/COMMITTEE_CONTEXT.md` say that M0 is over, and that the script and the single call are not on `main`.
 
 ## Gap of the pilot
 

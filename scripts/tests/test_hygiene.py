@@ -92,6 +92,10 @@ class AdrIndexTest(TempTree):
         (self.root / "documentation/adr/A0001-one.md").unlink()
         self.assertEqual(self.problems(), ["listed but missing: A0001-one.md"])
 
+    def test_every_adr_deleted_with_the_index(self) -> None:
+        shutil.rmtree(self.root / "documentation")
+        self.assertEqual(self.problems(), ["documentation/adr/index.md missing"])
+
     def test_founding_adr_deleted_with_its_index_line(self) -> None:
         for founding in self.adrs[1:]:
             with self.subTest(founding=founding):
