@@ -1,10 +1,10 @@
 # Plan — `CVN-N018-EF-S01` — A refutable hypothesis from a brief
 
-**Story**: `CVN-N018-EF-S01` (Epic F — Research agents, Story F1) · **wp**: `wp#309` · **Issue**: #11 · **Date**: 2026-12-30 · **Revision**: 1
+**Story**: `CVN-N018-EF-S01` (Epic F — Research agents, Story F1) · **wp**: `wp#309` · **Issue**: #11 · **Date**: 2026-12-30 · **Revision**: 2
 
 > Self-contained and public: nothing that may not be sent to an external model provider (A0012 invariant 4). Examples use `example.invalid`. Every departure is marked **[DEPARTURE Dn]** and listed in §10.
 >
-> **History.** Revision 1: first version.
+> **History.** Revision 1: first version, without a recorded review. Revision 2 (same day): records the owner's decisions (§9, §10) and the model of the blind reader (§3.6); the approach is unchanged.
 >
 > **Size.** About 5,600 estimated tokens for a budget of 5,000: the Story brings the first real model calls, a key and a budget, and records the freeze of the hidden batch.
 
@@ -141,7 +141,7 @@ These calls are not attempts. Their output is limited to 16 tokens each; their t
 | `grid.md` | `675b1255c07a06b0f827283b144798236aa1f700b2fbf59db623e55026594aa9` |
 
 - **Preparer**: another AI model, reported as "Gemini 4 Carbon", from instructions that an independent reviewer had validated.
-- **Blind reading**: done after the freeze by a separate session, on the unchanged files (exact model: §9, Q4). The reader agreed with the key on 24 cases out of 24. No case was rewritten.
+- **Blind reading**: done after the freeze by a separate session of a third provider's model, reported as "GPT-6.2 Sol (OpenAI)", on the unchanged files. The exact snapshot and its effort level are not known. The reader agreed with the key on 24 cases out of 24. No case was rewritten.
 - **Script checks**: format, perfect answers, balance and shortcuts were recomputed on the frozen files, without a finding. Three properties are declared by the preparer only: the wrong value of a corrected effect, the decoys and the distance between statements.
 - **What the author of this plan knows**: these hashes and counts, never a case, an answer, the split or a type of defect.
 
@@ -243,19 +243,18 @@ No test calls a model, reads market data or needs a real key.
 
 ## 9. Questions for the owner
 
-| # | Question | Recommendation |
+| # | Question | Decision of the owner, 2026-12-30 |
 |---|---|---|
-| Q1 | Which model for methods B and C? | `claude-opus-5-6`, effort `medium`: not the model that wrote the hidden cases |
-| Q2 | Accept a ceiling of 40 USD for this Story, with a dedicated key and a spend limit? | Yes. The tests need no key: it is needed at step 3 |
-| Q3 | Confirm D1 for this Story, and D2? | Yes to both |
-| Q4 | Which exact model did the blind reading? | To be recorded in §3.6 |
+| Q1 | Which model for methods B and C? | `claude-opus-5-6` accepted; it neither wrote nor solved the hidden cases. Effort `medium` is this plan's choice |
+| Q2 | Accept a ceiling of 40 USD for this Story? | Accepted. The key is needed at step 3 only; the dedicated workspace and its spend limit are set before that step |
+| Q3 | Accept D1 for this Story, and D2? | Both accepted |
 
 ## 10. Departures
 
 | # | Departure | Where |
 |---|---|---|
-| D1 | For M0 only, the agent is a loop driven by the bench, not a skill of a coding agent. C against B measures what the loop adds; it shows neither the autonomy of a coding-agent session nor K5. Accepted by the owner on 2026-12-29 for M0 | §3.3 |
-| D2 | The hidden batch is protected by a denied folder, not by a separate device or a closed encrypted volume | §3.6 |
+| D1 | For M0 only, the agent is a loop driven by the bench, not a skill of a coding agent. C against B measures what the loop adds; it shows neither the autonomy of a coding-agent session nor K5. Accepted by the owner on 2026-12-29 for M0, and on 2026-12-30 for this Story | §3.3 |
+| D2 | The hidden batch is protected by a denied folder, not by a separate device or a closed encrypted volume. Accepted by the owner on 2026-12-30 | §3.6 |
 
 ## 11. Question for the committee
 
