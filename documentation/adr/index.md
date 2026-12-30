@@ -15,7 +15,7 @@ CI checks that this list equals the set of `A*.md` files (`adr_index`); a PR tha
 | [A0006](A0006-minimal-exact-pinned-dependencies-release.md) | Minimal, exact-pinned dependencies; no release automation; Actions pinned by SHA | draft |
 | [A0007](A0007-silent-fallback.md) | No silent fallback | draft |
 | [A0008](A0008-structured-logging-market-data-results.md) | Structured logging; no market data, candidate result or registry content in logs | draft |
-| [A0009](A0009-public-repository-hygiene.md) | Public repository hygiene | draft |
+| [A0009](A0009-public-repository-hygiene.md) | Public repository hygiene | draft, amended 2026-12-30 (`CVN-N018-EF-S01`) |
 | [A0010](A0010-story-driven-process-gated-reviews.md) | Story-driven process with gated reviews | draft |
 | [A0011](A0011-openproject-orchestrator-identifiers-only.md) | OpenProject is the orchestrator; identifiers only; the laboratory never contacts it | draft |
 | [A0012](A0012-committee-reviews-apply-this-repository.md) | Committee reviews apply to this repository, through the owner's governance tooling | draft |

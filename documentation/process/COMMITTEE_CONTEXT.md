@@ -1,6 +1,6 @@
 # cvntradeAg — committee review context
 
-**Context**: `cvntradeag` · **Version**: 5 · **Date**: 2026-12-30 · **Source**: Need `CVN-N018`, ADRs A0001–A0013, plans of `CVN-N018-EA-S01`, `CVN-N018-EA-S02` and `CVN-N018-EF-S01`
+**Context**: `cvntradeag` · **Version**: 6 · **Date**: 2026-12-30 · **Source**: Need `CVN-N018`, ADRs A0001–A0013, plans of `CVN-N018-EA-S01`, `CVN-N018-EA-S02` and `CVN-N018-EF-S01`
 
 > **What this file is.** The review context of the cvntradeAg repository: everything a committee expert needs to judge a cvntradeAg dossier, in one self-contained file. It is given to the committee ahead of each dossier and depends on no file of another repository. It is public, like the dossiers (A0012 invariant 4): no market data, no registry content, no result.
 >
@@ -101,7 +101,7 @@ Status: `draft`. ADRs remain `draft` until an owner decision, recorded in the AD
 | A0006 | Minimal, exact-pinned dependencies | `==` everywhere; hash-locked `uv.lock`; public PyPI only. Allowed lists in `policy.toml` only; changing them needs an ADR (G4). No trading client ever. Actions pinned by SHA; no publish workflow |
 | A0007 | No silent fallback | Configuration and charter validated first. Strict schemas. A data defect stops the run; nothing is filled or repaired implicitly. An interrupted run is failed, never resumed. A missing log or a failed reconciliation blocks the verdict |
 | A0008 | Structured logging | One `log_event` helper. Never in a field: a price, a return, a position, a metric or a verdict of a candidate, market data, registry content. Codes and exception types only. Sentinel test |
-| A0009 | Public repository hygiene | No secret, host or personal identifier. No market data, derived data set, registry content or access log. Synthetic fixtures. Only code, schemas, permitted aggregates and hash anchors are published |
+| A0009 | Public repository hygiene | No secret, host or personal identifier. One exception, decided by the owner: the public address of the model provider, `api.anthropic.com`, as the constant destination in `client.py`. No market data, derived data set, registry content or access log. Synthetic fixtures. Only code, schemas, permitted aggregates and hash anchors are published |
 | A0010 | Story-driven process with gated reviews | PR-only `main`. Conventional titles with a Story id. G3 paths. One Story in progress |
 | A0011 | OpenProject orchestrates; identifiers only | The laboratory never contacts OpenProject; no address or link anywhere in the repository |
 | A0012 | Committee reviews apply to this repository | Verdict block in every plan. `REJECTED` and `INCONCLUSIVE` block the next step unless re-run or waived. Evidence block bound to the reviewed commit (G5). Dossiers public, without market data or results. The committee never renders or changes a research verdict |
@@ -115,7 +115,7 @@ The checks below come from the ADRs (§2) and the threat model (§4). A finding 
 
 - **Verified facts**: every fact about a data source, its terms of use, a library, Python or a statistical method is cited with a link and the date checked. Versions are exact. A fact from memory is a finding.
 - **Departures** from the Need or an ADR are marked and listed. An unmarked departure is a blocker.
-- **Public by construction**: no host name, key or personal data; no market data, registry content or candidate result other than an approved aggregate.
+- **Public by construction**: no host name (one exception, A0009), key or personal data; no market data, registry content or candidate result other than an approved aggregate.
 - **Sensitive paths**: a change to a G5 path needs a committee `pr_review` at PR time. The plan says so.
 - **Evidence sufficiency.** The change inventory declares every changed file; each sensitive change is covered by an excerpt or a stated reason; removed controls are flagged. If the evidence does not establish a required invariant, return `INCONCLUSIVE`; never assume it holds. An earlier acceptance holds only for unchanged content.
 - **Simplicity is a review criterion.** Every requested addition addresses a concrete failure, an explicit requirement or an applicable invariant. Prefer removing or simplifying an existing mechanism to adding one. A blocker names a concrete defect or a violated requirement. Do not ask for speculative extensibility, redundant tests, extra documentation or defensive layers without a demonstrated need. An optional recommendation does not become mandatory by repetition. A review may end with no recommendation.

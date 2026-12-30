@@ -102,6 +102,8 @@ reviews:
         Allowed hosts in this repository are public documentation sites in
         citations, example.invalid in examples, and the registries and code
         hosts that pins require (mcr.microsoft.com, pypi.org, github.com).
+        One exception (A0009): api.anthropic.com, as the constant destination
+        in client.py; its test, the ADR and the dossiers may name it.
         Flag any other host name, any key or token, any personal name or
         e-mail address, and any mention of another private system. Flag any
         market data file, registry content, access log or candidate result

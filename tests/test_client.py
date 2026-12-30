@@ -215,6 +215,9 @@ def test_the_destination_is_constant_and_checked() -> None:
     assert isinstance(connection, http.client.HTTPSConnection) and connection.host == "api.anthropic.com"
     assert connection._context.verify_mode == ssl.CERT_REQUIRED and connection._context.check_hostname  # type: ignore[attr-defined]
     assert "client.relay(client.reach())" in client._command()[-2]
+    source = Path(client.__file__).parent
+    named = [path.name for path in source.rglob("*.py") if "api.anthropic.com" in path.read_text(encoding="utf-8")]
+    assert named == ["client.py"]  # the one exception of A0009
 
 
 def test_the_key_file_is_private(tmp_path: Path) -> None:

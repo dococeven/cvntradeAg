@@ -47,7 +47,8 @@ Yes: a committee `pr_review` is required at PR time (G5).
 | Measurement | 2026-12-30: 18 texts within two tokens per byte plus 19. Before it, one measurement stopped on a refused text, and one refuted the bound of revision 3 |
 | Development run | 2026-12-30, commit `ed5f3a6`: 8 assigned, 8 completed, 8 valid, 8 right; 0.45 USD |
 | Final run | 2026-12-30, commit `fc2d29c`, launched once: 24 assigned, 24 completed, 24 valid, 24 right; 1.38 USD. In all 24, the verification confirmed the first draft: on these examples the loop corrected nothing |
-| Cost | 1.89 USD known, and 0.20 USD held for the stopped measurement, for a budget of 40. The owner compared the cost with the provider's console before the final run |
+| Cost | 1.89 USD known, and 0.20 USD held for the stopped measurement, for a budget of 40. The owner compared the cost with the provider's console before the final run, and on 2026-12-30 after it: 1.88 USD shown there |
+| Replay | 2026-12-30: the replies recorded in the 32 attempts, replayed offline in the corrected agent, give the same prompts, answers and scores. Accepted by the owner in place of a new paid run |
 | PR | #17 |
 | PR review | revision 1: session `2b5ebf42` · `meeting#295` · `REJECTED` |
 | Merged | |
