@@ -120,14 +120,15 @@ The Story ended before the comparison (its record, "Outcome"). The obligations o
 
 - [ ] The agent (C) is that of the hidden run: git tree `99434df50e75577795b8c0ab69057ab2429200f3` of `src/cvntradeag/agent/`. Nobody improves it before the comparison is closed.
 - [ ] The second batch asks for harder cases: on the first, every attempt was right and the loop changed no score (`too_easy_to_separate`).
-- [ ] Before any new paid run, the owner reads in the provider's console the cost of the hidden run: about 6.01 USD expected for the workspace, 1.88 before it plus 4.13. A clear difference is explained first.
+- [x] Before any new paid run, the owner reads in the provider's console the cost of the hidden run: about 6.01 USD expected for the workspace, 1.88 before it plus 4.13. A clear difference is explained first. Read on 2026-12-30: 6.01 USD.
 - [ ] The plan says, before the run, what is concluded if the methods reach the ceiling again.
 - [ ] The first batch, its answers and the records of its run stay closed to the assistant that develops the methods until the comparison is closed. The batch is then a development set and never measures again.
 
 ### After M0
 
 - [ ] The single call is the provisional reference, without comparative validation. An agent loop is used beyond it only where a measure shows that it earns its cost.
-- [ ] The next measure of an agent bears on tasks where iterating has a reason: analysing a failed experiment, proposing another hypothesis, naming the missing data.
+- [ ] The next measure of an agent, `CVN-N018-EG-S08`, bears on tasks where iterating has a reason: analysing a failed experiment, proposing another hypothesis, naming the missing data. It includes several independent calls with the same total budget: without them, an agent could win by the number of its tries alone.
+- [ ] Before any new paid run, the owner reads in the provider's console the cost of the last ones: about 7.76 USD expected for the workspace, 6.01 before the two trials of `CVN-N018-EG-S01` plus 1.75. A clear difference is explained first.
 - [ ] The first hidden batch, its answers and the records of its run stay closed to the assistant until the owner decides otherwise.
 - [ ] The next PR that needs a committee `pr_review` updates `CLAUDE.md` and `documentation/process/COMMITTEE_CONTEXT.md`, both `sensitive`: M0 is over, and the script and the single call are not on `main`.
 
@@ -136,6 +137,10 @@ The Story ended before the comparison (its record, "Outcome"). The obligations o
 - [ ] Usage rights of each source recorded with their date; re-checked before the first campaign.
 - [ ] Nothing dated 2026-05-01 or later is downloaded (Need, section 5).
 - [ ] A data defect stops the run with a code; no implicit fill (A0007 invariant 3).
+
+### `CVN-N018-EC-S02`, from the plan of `CVN-N018-EA-S03`
+
+- [ ] Settle, before writing the verdict rule, the verdict when a charter requires a positive absolute return and only this condition fails: the Need speaks of excluding "a required effect", A0004 of excluding `E_min`.
 
 ### Epic D, first Story
 

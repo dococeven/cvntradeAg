@@ -35,7 +35,7 @@ Skills that let an agent turn a brief into a refutable hypothesis, implement a s
 
 Milestones M0 to M4 are defined in the Need, section 6. The backlog reference is the owner's working reference; the Story id is the identifier used everywhere else.
 
-One Story in progress at a time (A0010).
+One Story in progress at a time (A0010). `CVN-N018-EF-S03` and the later Stories wait for the owner's decision after `CVN-N018-EG-S08` (Need, section 6).
 
 ## Exit criteria
 
