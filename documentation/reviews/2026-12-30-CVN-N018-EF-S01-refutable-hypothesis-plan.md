@@ -1,12 +1,12 @@
 # Plan — `CVN-N018-EF-S01` — A refutable hypothesis from a brief
 
-**Story**: `CVN-N018-EF-S01` (Epic F — Research agents, Story F1) · **wp**: `wp#309` · **Issue**: #11 · **Date**: 2026-12-30 · **Revision**: 3
+**Story**: `CVN-N018-EF-S01` (Epic F — Research agents, Story F1) · **wp**: `wp#309` · **Issue**: #11 · **Date**: 2026-12-30 · **Revision**: 4
 
 > Self-contained and public: nothing that may not be sent to an external model provider (A0012 invariant 4). Examples use `example.invalid`. Every departure is marked **[DEPARTURE Dn]** and listed in §10.
 >
-> **History.** Revision 1: first version, without a recorded review. Revision 2 (same day): records the owner's decisions (§9, §10) and the model of the blind reader (§3.6); the approach is unchanged; `REJECTED` (session `47e40c22`, `meeting#292`). Revision 3 (same day): answers its four blockers and its recommendations; findings and treatment in §12.
+> **History.** Revision 1: first version, without a recorded review. Revision 2 (same day): records the owner's decisions (§9, §10) and the model of the blind reader (§3.6); the approach is unchanged; `REJECTED` (session `47e40c22`, `meeting#292`). Revision 3 (same day): answers its four blockers and its recommendations; findings and treatment in §12; `PASSED` (session `98e8a12a`, `meeting#293`). **Revision 4** (same day): the measurement of §3.5 broke the bound, so the stop rule of §2 brings the plan back before any attempt. Only the input reservation and the figures that follow from it change; §13 lists the changes.
 >
-> **Size.** About 7,500 estimated tokens for a budget of 5,000: the plan stays complete and adds §12; the Story brings the first real model calls, a key and a budget, and records the freeze of the hidden batch.
+> **Size.** About 8,400 estimated tokens for a budget of 5,000: the plan stays complete and adds §12 and §13; the Story brings the first real model calls, a key and a budget, and records the freeze of the hidden batch.
 
 ## 1. Goal and scope
 
@@ -31,7 +31,7 @@
 **Carried obligations** (from `documentation/process/CLAUDE_CODE_SESSIONS.md`):
 - [ ] O1. The model client is one file of `src/`, the only one exempt from the ban on network modules; its key stays in the host process and never reaches a container or a log (§3.4).
 - [ ] O2. The provider's own tools are disabled (§3.4).
-- [ ] O3. The fixed input overhead per call is measured, and the bound "one token is at least one byte" is checked on the chosen model, before any real call counts (§3.5).
+- [ ] O3. The fixed input overhead per call is measured, and the bound "one token is at least one byte" is checked on the chosen model, before any real call counts (§3.5). Checked and refuted (fact 11): the bound becomes two tokens per byte, and is checked again.
 - [ ] O4. The client respects `ModelRequest.timeout`, raises `ModelError` only, and reports no usage as `None`, never as zero (§3.4).
 - [ ] O5. If the client is a library, an ADR change in the same PR (§5: it is not).
 - [ ] O6. Synthetic files only: no market data, no registry, no economic trial.
@@ -53,14 +53,15 @@
 8. A call made in a child process with `subprocess.run(…, timeout=2)` ends after 2.0 s, headers or body arriving one byte every 0.1 s. The same body, read in the process with a socket timeout of 1 s, is still being read after 4 s. Observed with Python 3.14.11 and a local server.
 9. A [workspace](https://platform.claude.com/docs/en/manage-claude/workspaces) can have a monthly spend limit and a key limited to it. Beyond the limit, [requests are refused](https://platform.claude.com/docs/en/api/rate-limits) with status 400. The documentation does not say how quickly the limit takes effect.
 10. `claude-opus-5-6` requires a [30-day retention](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#model-specific-data-retention-requirements) of prompts and replies.
+11. Measurement of 2026-12-30 with `claude-opus-5-6`, by the code of this branch: one character bills 9 input tokens; the longest prompt built on a visible example, 12,120 bytes, bills 4,347. Eleven of the twelve texts respect "one token is at least one byte". **Text 11 breaks it**: 203 random characters bill 254 tokens, where the bound allowed 222. That is 1.25 tokens per byte, overhead included, the worst ratio of the texts above one character. Cost: 0.027 USD.
+12. The provider refuses a text made of spaces only (status 400). A first measurement stopped there; it counts for 0.10 USD. The response names the model exactly as the request does.
 
 **Assumed (not re-verified):**
-- The response names the model exactly as the request does. The bench refuses any other name, so the first call of §3.5 settles it.
-- One token is at least one byte. The provider does not publish its tokenizer, so this is a well-founded estimate, not a guarantee (§3.5).
+- A text costs at most two tokens per byte. The provider does not publish its tokenizer, so this is an estimate, not a guarantee (§3.5). Revision 3 assumed one token per byte; fact 11 refutes it.
 - The typical cost per attempt in §3.7, an estimate from text lengths.
 
 **Could not verify:**
-- Overhead and byte bound: they need a key. **Owner Story**: this one, step 3 of §3.1. **Stop rule**: if one text of §3.5 breaks the bound, no attempt is launched and a revised plan goes back to the committee.
+- The bound of two tokens per byte on texts that did not serve to choose it. **Owner Story**: this one, step 3 of §3.1. **Stop rule**: if one text of §3.5 breaks the bound, no attempt is launched and a revised plan goes back to the committee.
 
 ## 3. Approach
 
@@ -126,16 +127,17 @@ A schema imposed by the provider would guarantee the form. It is not used: it ad
 
 ### 3.5 Measurement before any real call counts
 
-`make m0 ARGS="measure …"` sends 12 short texts chosen to be hard on the bound: one character, digits, punctuation, spaces, JSON, accents, non-Latin scripts, emoji, random characters, and the longest prompt that the agent can build on a visible example. For each it stores the bytes sent, the input tokens billed and the model named.
+`make m0 ARGS="measure …"` sends short texts chosen to be hard on the bound, and records for each the bytes sent and the input tokens billed.
 
-- **Check**: billed input ≤ bytes of the prompt + overhead, for every text. The overhead is the billed input of the one-character text, plus a margin of 10 tokens. It covers what the request adds around the prompt, so the whole request is estimated, not only the prompt (O9).
-- The value is committed as a constant with its date. `run` refuses to start without it (`overhead_not_measured`).
+- **Texts**: the 12 of the first measurement (one character, digits, punctuation, spaces, JSON, accents, non-Latin scripts, emoji, random characters, and the longest prompt of the agent on a visible example), and **six new ones**: random printable characters drawn again, random capitals, random letters and digits, base64, rare scripts, and letters with stacked combining marks. The factor of two was chosen after seeing the first twelve; the six new texts are the test that it has not seen.
+- **Check**: billed input ≤ 2 × bytes of the prompt + overhead, for every text. The overhead is the billed input of the one-character text, plus a margin of 10 tokens: 19 with fact 11. It covers what the request adds around the prompt, so the whole request is estimated, not only the prompt (O9).
+- The overhead is committed as a constant with its date, and the factor is recorded in `batch.json` with the other ceilings. `run` refuses to start without the overhead (`overhead_not_measured`).
 
-**What this proves.** Twelve texts can refute the bound, not prove it for every later prompt. The input reservation is therefore a **conservative estimate**: ordinary text has several bytes per token. Two limits do not depend on it: `max_tokens`, enforced by the provider on the output, and the spend limit of §3.7.
+**What this proves.** Eighteen texts can refute the bound, not prove it for every later prompt. The input reservation is therefore a **conservative estimate**: the agent's own prompts bill about 0.36 token per byte, five times less than reserved. Two limits do not depend on it: `max_tokens`, enforced by the provider on the output, and the spend limit of §3.7.
 
 **If a call still exceeds its reservation**, the bench books the real usage, ends the attempt as `usage_over_reservation`, a failure, and stops the batch. The attempts left are `not_started` and stay in the denominator. The cost remains visible, and no other batch starts before a revised plan.
 
-These calls are not attempts. Their output is limited to 16 tokens each; their total cost is below 0.10 USD.
+These calls are not attempts. Their output is limited to 16 tokens each; a measurement counts for 0.20 USD at most, whatever its result.
 
 ### 3.6 Hidden batch and visible examples
 
@@ -168,9 +170,11 @@ These calls are not attempts. Their output is limited to 16 tokens each; their t
 | Model, effort | `claude-opus-5-6`, `medium` |
 | Calls | 4 |
 | Output tokens | 32,000 in total, 8,000 per call, thinking included |
-| Input tokens | 40,000 |
+| Input tokens | 60,000 |
 | Time | 600 s |
-| Cost that follows | 0.80 USD, estimated maximum (§3.5); about 0.25 USD expected |
+| Cost that follows | 0.88 USD, estimated maximum (§3.5); about 0.25 USD expected |
+
+**Why 60,000.** A verification prompt is about 10,000 to 13,000 bytes, so its reservation is about 26,000 tokens. Three earlier calls bill about 14,000. The fourth call then needs about 40,000, which the former ceiling could refuse. The expected consumption does not change.
 
 **Status first, then the answer.** For each assigned attempt, in this order:
 
@@ -182,10 +186,10 @@ A call refused by the bench at a ceiling is a normal end if the agent then gives
 
 **Budget of the Story: 40 USD, cumulative.** All batches and measurements of the Story lie under one private folder. Before each launch, the command reads their records:
 
-`spent + maximum of this launch + 19.20 USD kept for the final run ≤ 40 USD`, otherwise `budget_exceeded`.
+`spent + maximum of this launch + 21.12 USD kept for the final run ≤ 40 USD`, otherwise `budget_exceeded`.
 
-- `spent` adds the known costs. An attempt that started and whose cost is unknown counts for its maximum of 0.80 USD; so does a measurement without a result, for 0.10 USD.
-- The final run uses the 19.20 USD kept for it: 8 examples × 3 repetitions. A development run is 8 × 1, 6.40 USD at most. Three of them always fit; others only if the real costs leave room.
+- `spent` adds the known costs. An attempt that started and whose cost is unknown counts for its maximum of 0.88 USD; so does a measurement without a result, for 0.20 USD.
+- The final run uses the 21.12 USD kept for it: 8 examples × 3 repetitions. A development run is 8 × 1, 7.04 USD at most. Already spent: 0.23 USD, the stopped measurement counted at 0.20. With a new measurement and two development runs at their maximum, the total is 35.63 USD: two development runs always fit; others only if the real costs leave room.
 - One launch at a time. The records remain the only source; no ledger file is added.
 - **Independent limit**: a dedicated workspace and key, with a monthly spend limit of 40 USD set by the owner (fact 9). Its delay is undocumented and it starts again each month, so it backs up the calculation and does not replace it. Before the final run, the owner compares `spent` with the provider's console.
 
@@ -262,7 +266,7 @@ No test calls a model, reads market data or needs a real key.
 ## 8. Success criteria
 
 - O1 to O10 each have a named test or proof in the PR.
-- The check holds on the 12 texts and the overhead is committed.
+- The check holds on the 18 texts and the overhead is committed.
 - At least 22 of the 24 final attempts are `completed`, conforming and valid, and `spent` stays within 40 USD.
 - `guardrails`, `repo-hygiene` and `qa` pass; `src/` has no runtime dependency.
 
@@ -277,6 +281,7 @@ No test calls a model, reads market data or needs a real key.
 | Q3 | Accept D1 for this Story, and D2? | Both accepted |
 | Q4 | Confirm the custody statement of §3.6? | Confirmed |
 | Q5 | Accept that the 40 USD are controlled by a conservative estimate, backed by a separate spend limit at the provider, and not by a mathematical guarantee? | Accepted: cumulative control by a conservative estimate, completed by a separate limit at the provider |
+| Q6 | After fact 11, accept a reservation of two tokens per byte, 60,000 input tokens and 0.88 USD at most per attempt, within the same 40 USD? | Accepted |
 
 ## 10. Departures
 
@@ -287,15 +292,14 @@ No test calls a model, reads market data or needs a real key.
 
 ## 11. Question for the committee
 
-Does revision 3 resolve B1 to B4 of session `47e40c22` (§12), without a new blocker? In particular:
+The review of revision 4 is differential: it concerns the changes of §13.
 
-1. Does the child process give an absolute deadline to the whole call (§3.4, fact 8)?
-2. Are the estimate, its limits and the treatment of an excess clear, with an independent limit accepted by the owner (§3.5, §3.7, Q5)?
-3. Does the check before each launch control the cumulative 40 USD, unknown costs included (§3.7)?
-4. Does the order "status, conformity, answer" prevent a failed attempt from scoring (§3.7)?
-5. May the plan be implemented?
+1. Is the new reservation, with its check on six texts that did not serve to choose it, a sufficient answer to fact 11 (§3.5)?
+2. Do the new ceilings and the cumulative budget stay consistent, within 40 USD (§3.7)?
+3. Is the precision on Python's cache acceptable (§13)?
+4. May the work resume, starting with the new measurement?
 
-## 12. Previous session: findings and treatment
+## 12. Session `47e40c22`: findings and treatment
 
 **Committee session `47e40c22`** (`meeting#292`, manual, 2026-12-30, revision 2): `REJECTED`. Digest of the dossier reviewed: `1314b6d0593b0b01dc66f75ac30ad90dbbd2a642d5af385e23bace181e3779ba`. Accepted: the architecture, D1, D2, no dependency, the separation of brief, first output and corrections.
 
@@ -310,13 +314,32 @@ Does revision 3 resolve B1 to B4 of session `47e40c22` (§12), without a new blo
 | Custody of the hidden batch | Statement and hash check (§3.6, Q4) |
 | Chain of corrections; A5/A6 in the PR review; separate indicators; retention | §3.8; §7 item 10; §3.7; fact 10 |
 
+**Committee session `98e8a12a`** (`meeting#293`, manual, 2026-12-30, revision 3): `PASSED`, no blocker. Digest of the dossier reviewed: `df96d44f229003ef3f89111dba54b1d1f95fbbc61ab3281c46678b926381b9c8`. Its recommendations are applied in the code: monotonic clock, end of the child process, reserve of the final run consumed once.
+
+## 13. Changes of revision 4
+
+Steps 1 and 2 of §3.1 are done and tested with a stub model and a local server: 217 tests pass. No attempt has been launched. The changes below are not coded yet.
+
+| Subject | Revision 3 | Revision 4 | Reason |
+|---|---|---|---|
+| Input reserved per call | bytes + overhead | 2 × bytes + overhead | Fact 11 |
+| Measurement | 12 texts, 0.10 USD at most | 18 texts, six of them new; 0.20 USD at most | A factor chosen on a text needs other texts to test it |
+| Input ceiling of an attempt | 40,000 | 60,000 | The larger reservation would refuse the fourth call |
+| Highest cost of an attempt | 0.80 USD | 0.88 USD | Follows from the ceiling |
+| Kept for the final run | 19.20 USD | 21.12 USD | 24 × 0.88 |
+| Development runs that always fit | 3 | 2 | Same total of 40 USD |
+
+**Unchanged**: the agent, the client and its deadline, the order "status, conformity, answer", the treatment of an excess, the score, the examples, the total budget, the hidden batch.
+
+**Precision on the bench.** The check that a method's folder holds only committed files now ignores Python's cache (`__pycache__`). The commands import the agent, which creates this cache, and the check then refused every launch. The control keeps its effect: the container receives an export of the committed tree, never the folder itself. A test plants a file in the cache and verifies that the export does not hold it.
+
 ---
 
 ## Verdict
 
-**Verdict**: `PASSED` · **Date**: 2026-12-30 · **Committee session**: `98e8a12a` · **Meeting**: `meeting#293`
+**Verdict**: `PASSED | REJECTED | INCONCLUSIVE` · **Date**: YYYY-MM-DD · **Committee session**: `<8 hex>` · **Meeting**: `meeting#<n>`
 
-**Blockers**: none
+**Blockers**:
 
 **Owner decision**:
 
