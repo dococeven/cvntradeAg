@@ -54,6 +54,7 @@ MEASUREMENT_COST = Decimal("0.20")  # highest cost of a measurement
 # Of `MANIFEST.sha256`, frozen on 2026-12-30 before the agent existed.
 MANIFEST = "424f7843376f1fdfed49667593ec600f6ba32d2be7fc120939656a41fb704d79"  # pragma: allowlist secret
 CASES, CASES_PER_CLASS, REPETITIONS = 24, 7, 3
+ROOT = "m0-hidden"  # the name that the deny rules of `.claude/settings.json` protect
 
 # Hard on the bound. The first text gives the overhead; the eleventh refuted one token per byte.
 TEXTS = (
@@ -212,25 +213,27 @@ def _now() -> str:
 # --- The hidden batch ---
 
 
-def _check_manifest(cases: Path) -> None:
-    """The folder holds the frozen files, all of them and nothing else."""
+def _read_files(cases: Path) -> dict[str, bytes]:
+    """The frozen files, all of them and nothing else. Each is read once: what is checked is what runs."""
     manifest = (cases / "MANIFEST.sha256").read_bytes()
     if hashlib.sha256(manifest).hexdigest() != MANIFEST:
         raise BenchError("batch_changed")
     listed = {name: digest for digest, name in (line.split() for line in manifest.decode().splitlines())}
-    if {path.name for path in cases.iterdir()} != {*listed, "MANIFEST.sha256"} or any(
-        hashlib.sha256((cases / name).read_bytes()).hexdigest() != digest for name, digest in listed.items()
-    ):
+    if {path.name for path in cases.iterdir()} != {*listed, "MANIFEST.sha256"}:
         raise BenchError("batch_changed")
+    files = {name: (cases / name).read_bytes() for name in sorted(listed)}
+    if any(hashlib.sha256(content).hexdigest() != listed[name] for name, content in files.items()):
+        raise BenchError("batch_changed")
+    return files
 
 
 def read_frozen(cases: Path) -> tuple[dict[str, str], dict[str, Any]]:
     """The briefs and the key, once checked. No refusal says which case or class is at fault."""
-    _check_manifest(cases)
+    files = _read_files(cases)
     try:
-        briefs = {path.stem: path.read_text(encoding="utf-8") for path in sorted(cases.glob("case-*.json"))}
+        briefs = {name[:-5]: content.decode() for name, content in files.items() if name.startswith("case-")}
         ids = {case: statement_ids(brief) for case, brief in briefs.items()}
-        key = parse((cases / "answers.json").read_text(encoding="utf-8"))["cases"]
+        key = parse(files["answers.json"].decode())["cases"]
     except ValueError, KeyError, TypeError:
         raise BenchError("key_unusable") from None
     if (
@@ -247,6 +250,8 @@ def read_frozen(cases: Path) -> tuple[dict[str, str], dict[str, Any]]:
 
 def run(root: Path, cases: Path, call: Client) -> None:
     """The one run. Whatever stops it before `batch.json` is written leaves the batch unused."""
+    if root.resolve().name != ROOT:
+        raise BenchError("root_not_protected")
     briefs, _ = read_frozen(cases)
     ceilings, folder = limits(), root / "hidden-1"
     with locked(root):
@@ -260,7 +265,7 @@ def run(root: Path, cases: Path, call: Client) -> None:
             run_batch(
                 REPOSITORY,
                 {"agent": AGENT},
-                {case: cases / f"{case}.json" for case in briefs},
+                briefs,
                 REPETITIONS,
                 Model(MODEL, PARAMETERS, call),
                 ceilings,

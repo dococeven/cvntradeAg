@@ -97,7 +97,10 @@ def _has_known_cost(one: Grade) -> bool:
 
 
 def read_result(grades: Sequence[Grade]) -> str:
-    """The first condition that holds gives the only reading. A suspected leak, declared by the owner, overrides it."""
+    """The first condition that holds gives the only reading.
+
+    A suspected leak is unknown here: the owner declares it, and `Unusable` then replaces this reading.
+    """
     if any(one.status in BREAKS_ITS_BATCH or not _has_known_cost(one) for one in grades):
         return "unusable"
     lowest = min(rate(some, lambda one: one.right) for some in by_class(grades).values())

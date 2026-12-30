@@ -17,7 +17,7 @@ Measure the agent of M0 once, unchanged, on the first hidden batch: 24 synthetic
 
 - [ ] On hidden files with and without a defect, detection, false alarms and justified abstentions are measured over all repetitions, failures included.
 - [ ] A rule that refuses everything fails on the valid cases.
-- [ ] The hidden batch is the frozen one, and neither the agent nor its author saw a case or an answer before the end of the run.
+- [ ] The hidden batch is the frozen one, and nobody who develops the agent saw a case or an answer before the end of the run. The agent sees one brief per attempt, never an answer.
 
 ### Carried obligations
 

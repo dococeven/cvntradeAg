@@ -322,7 +322,7 @@ def _attempt(folder: Path, attempt: Attempt, code: Path, case: str, model: Model
 def run_batch(
     repository: Path,
     methods: Mapping[str, Path],
-    cases: Mapping[str, Path],
+    cases: Mapping[str, str],
     repetitions: int,
     model: Model,
     limits: Limits,
@@ -331,6 +331,7 @@ def run_batch(
 ) -> None:
     """Assign every case x repetition x method, then run each once. `folder` is private and holds the record.
 
+    `cases` gives the text of each case, so that what runs is what the caller has checked.
     `fits_budget` is asked before each attempt, once the records of the earlier ones are written.
     """
     repository, folder = repository.resolve(), folder.resolve()
@@ -343,20 +344,19 @@ def run_batch(
         raise BenchError("assignment_invalid")
     for path in methods.values():
         check_folders(repository, path, folder)
-    texts = {name: path.read_bytes().decode() for name, path in cases.items()}
     if subprocess.run(["docker", "image", "inspect", IMAGE], capture_output=True).returncode != 0:
         raise BenchError("image_unavailable")
     commit = _git(repository, "rev-parse", "HEAD").decode().strip()
     with tempfile.TemporaryDirectory() as temporary:
         exports = {name: Path(temporary).resolve() / name for name in methods}
         trees = {name: export_method(repository, commit, methods[name], exports[name]) for name in methods}
-        attempts = [Attempt(c, m, n) for c, n, m in product(texts, range(1, repetitions + 1), methods)]
+        attempts = [Attempt(c, m, n) for c, n, m in product(cases, range(1, repetitions + 1), methods)]
         conditions = {
             "commit": commit,
             "image": IMAGE,
             "methods": trees,
-            "cases": {name: hashlib.sha256(text.encode()).hexdigest() for name, text in texts.items()},
-            "briefs": texts,
+            "cases": {name: hashlib.sha256(text.encode()).hexdigest() for name, text in cases.items()},
+            "briefs": dict(cases),
             "model": {"name": model.name, "parameters": dict(model.parameters)},
             "limits": {key: str(value) for key, value in asdict(limits).items()},
         }
@@ -365,7 +365,7 @@ def run_batch(
             if not fits_budget():  # the rest stays `not_started`
                 log_event("batch_stopped", code="budget_exhausted")
                 break
-            outcome = _attempt(folder, attempt, exports[attempt.method], texts[attempt.case], model, limits)
+            outcome = _attempt(folder, attempt, exports[attempt.method], cases[attempt.case], model, limits)
             if outcome == OVER_RESERVATION:  # the ceilings no longer hold: the rest stays `not_started`
                 log_event("batch_stopped", code=outcome)
                 break

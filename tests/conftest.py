@@ -74,7 +74,7 @@ class Laboratory:
 
         model = Model("stub-model", {"temperature": 0}, recorded)
         limits = replace(LIMITS, seconds=seconds)
-        cases = {"case-1": self.case}
+        cases = {"case-1": self.case.read_text(encoding="utf-8")}
         run_batch(self.repository, methods, cases, repetitions, model, limits, self.private, fits_budget)
         return read_batch(self.private)
 

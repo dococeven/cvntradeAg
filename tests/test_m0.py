@@ -309,7 +309,7 @@ def no_call(request: ModelRequest) -> ModelReply:
 
 @pytest.fixture
 def root(tmp_path: Path) -> Path:
-    folder = tmp_path / "root"
+    folder = tmp_path / m0.ROOT
     folder.mkdir()
     return folder
 
@@ -320,10 +320,9 @@ def launched(monkeypatch: pytest.MonkeyPatch) -> list[int]:
     launches: list[int] = []
 
     def assign(*arguments: Any) -> None:
-        paths, repetitions, folder = arguments[2], arguments[3], arguments[6]
-        launches.append(len(paths) * repetitions)
-        attempts = [Attempt(case, "agent", n) for case in paths for n in range(1, repetitions + 1)]
-        briefs = {case: path.read_text(encoding="utf-8") for case, path in paths.items()}
+        briefs, repetitions, folder = arguments[2], arguments[3], arguments[6]
+        launches.append(len(briefs) * repetitions)
+        attempts = [Attempt(case, "agent", n) for case in briefs for n in range(1, repetitions + 1)]
         limits = {name: str(value) for name, value in asdict(m0.limits()).items()}
         create_batch(folder, attempts, {"briefs": briefs, "limits": limits})
 
@@ -343,12 +342,36 @@ def test_the_batch_serves_once(root: Path, cases: Path, launched: list[int], cap
 def test_a_free_refusal_calls_no_model_and_writes_nothing(
     root: Path, cases: Path, launched: list[int], laboratory: Laboratory
 ) -> None:
-    assert refusal(lambda: m0.run(laboratory.repository, cases, no_call)) == "private_dir_not_separate"
+    inside = laboratory.repository / m0.ROOT
+    inside.mkdir()
+    assert refusal(lambda: m0.run(inside, cases, no_call)) == "private_dir_not_separate"
+    assert refusal(lambda: m0.run(laboratory.private, cases, no_call)) == "root_not_protected"
+    assert list(inside.iterdir()) == list(laboratory.private.iterdir()) == []
     with m0.locked(root):
         assert refusal(lambda: m0.run(root, cases, no_call)) == "launch_in_progress"
     (cases / "grid.md").unlink()
     assert refusal(lambda: m0.run(root, cases, no_call)) == "batch_changed"
     assert list(root.iterdir()) == [] and launched == []
+
+
+def test_what_runs_is_what_was_checked(
+    root: Path, tmp_path: Path, launched: list[int], monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Line endings are kept, and a file changed during the measurement changes nothing."""
+    files = {name: content.replace(b"\n", b"\r\n") for name, content in make_files().items()}
+    folder = freeze(tmp_path / "windows", monkeypatch, files)
+
+    def change(request: ModelRequest) -> ModelReply:
+        (folder / "case-01.json").write_text("{}", encoding="utf-8")
+        return GOOD_CLIENT(request)
+
+    assert refusal(lambda: m0.run(root, folder, change)) == "batch_changed"  # at the score, once the run is recorded
+    recorded = json.loads((root / "hidden-1" / "batch.json").read_text(encoding="utf-8"))["briefs"]
+    assert recorded["case-01"].encode() == files["case-01.json"] and launched == [72]
+    (folder / "case-01.json").write_bytes(files["case-01.json"])
+    with caplog.at_level(logging.INFO):
+        m0.score(root / "hidden-1", folder)
+    assert caplog.messages[-1] == "event=result_read reading=unusable"
 
 
 @pytest.mark.parametrize(
@@ -457,9 +480,11 @@ def test_the_agent_runs_on_a_frozen_batch(
         answer = perfect_answer(KEY[name]) | ({"SENTINEL": 1} if broken else {})
         return ModelReply(m0.MODEL, as_text(answer), input_tokens=100, output_tokens=50)
 
-    folder = laboratory.private / "hidden-1"
+    root = laboratory.private / m0.ROOT
+    root.mkdir()
+    folder = root / "hidden-1"
     with caplog.at_level(logging.INFO):
-        m0.run(laboratory.private, cases, call)
+        m0.run(root, cases, call)
         first = [line for line in caplog.messages if line.startswith(("event=class", "event=rates", "event=result"))]
         assert m0.main(["score", "--cases", str(cases), "--batch", str(folder)]) == 0
     rows = read_batch(folder)
