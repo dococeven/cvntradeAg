@@ -136,6 +136,7 @@ def test_a_silent_method_is_stopped_at_the_deadline(laboratory: Laboratory, laun
 
 
 def test_a_late_excess_of_usage_keeps_its_name(laboratory: Laboratory) -> None:
+    # The real client ends a late call itself. This is about a reply booked just before the deadline.
     def late_and_greedy(request: ModelRequest) -> ModelReply:
         time.sleep(request.timeout + 0.2)
         return ModelReply(request.model, "text", input_tokens=1000, output_tokens=2)

@@ -337,7 +337,7 @@ def main(arguments: list[str]) -> int:
     except BenchError as error:
         log_event("m0_refused", code=error.code)
         return 2
-    except (OSError, ValueError) as error:  # a missing or malformed file: its path stays out of the log
+    except OSError as error:  # a missing file, for example: its path stays out of the log
         log_event("m0_refused", code=type(error).__name__)
         return 2
     return 0
