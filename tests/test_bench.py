@@ -197,6 +197,15 @@ class TestFolders:
         assert refused(laboratory, method, laboratory.private) == "method_not_committed"
 
 
+def test_pythons_cache_does_not_block_a_method(laboratory: Laboratory, tmp_path: Path) -> None:
+    method = laboratory.method("a", "honest")
+    (method / "__pycache__").mkdir()
+    (method / "__pycache__" / "main.pyc").write_text("cache", encoding="utf-8")
+    bench.check_folders(laboratory.repository.resolve(), method.resolve(), laboratory.private.resolve())
+    bench.export_method(laboratory.repository, "HEAD", method, tmp_path / "export")
+    assert [path.name for path in (tmp_path / "export").iterdir()] == ["main.py"]
+
+
 def test_export_holds_the_commit_and_nothing_later(laboratory: Laboratory, tmp_path: Path) -> None:
     method = laboratory.method("a", "honest")
     committed = (method / "main.py").read_text(encoding="utf-8")

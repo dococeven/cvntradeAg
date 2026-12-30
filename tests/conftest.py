@@ -6,6 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -79,3 +80,20 @@ def laboratory(tmp_path: Path) -> Laboratory:
     git(repository, "init", "-q")
     (repository / ".gitignore").write_text("*.private\n", encoding="utf-8")
     return Laboratory(repository, private)
+
+
+def perfect_answer(entry: dict[str, Any]) -> dict[str, Any]:
+    """The answer that a key describes. The sources that are not graded are left empty."""
+    issue, fields = entry["issue"], entry["fields"]
+    issues = issue and [{"statements": issue["accepted_statements"][0], "missing": issue["missing"], "reason": "r"}]
+    hypothesis = fields and {
+        name: {"value": "text", "sources": expected["required"]}
+        if isinstance(expected, dict)
+        else {"value": expected, "sources": []}
+        for name, expected in fields.items()
+    }
+    return {
+        "decision": "hypothesis" if fields else "abstain",
+        "issues": issues or [],
+        "hypothesis": hypothesis,
+    }

@@ -3,8 +3,10 @@
 `batch.json` lists the assignments before any launch. Each attempt then has a start file, written
 before its container, and an end file. Files are created exclusively and flushed to disk: nothing
 is replaced, resumed or relaunched.
+A human correction is a file of its own, which holds the hash of the version it corrects.
 """
 
+import hashlib
 import json
 import math
 import os
@@ -59,7 +61,7 @@ class Row:
     record: Mapping[str, Any] | None
 
 
-def _write_once(path: Path, content: Mapping[str, Any], code: str) -> None:
+def write_once(path: Path, content: Mapping[str, Any], code: str) -> None:
     try:
         with path.open("x", encoding="utf-8") as handle:
             json.dump(content, handle, indent=1)
@@ -76,17 +78,15 @@ def _write_once(path: Path, content: Mapping[str, Any], code: str) -> None:
 
 def create_batch(folder: Path, attempts: Sequence[Attempt], conditions: Mapping[str, Any]) -> None:
     assigned = [[a.case, a.method, a.repetition] for a in attempts]
-    _write_once(folder / "batch.json", {**conditions, "attempts": assigned}, "batch_exists")
+    write_once(folder / "batch.json", {**conditions, "attempts": assigned}, "batch_exists")
 
 
 def start_attempt(folder: Path, attempt: Attempt, started_at: str) -> None:
-    _write_once(
-        folder / f"{attempt.id}.start.json", {"attempt": attempt.id, "started_at": started_at}, "attempt_exists"
-    )
+    write_once(folder / f"{attempt.id}.start.json", {"attempt": attempt.id, "started_at": started_at}, "attempt_exists")
 
 
 def end_attempt(folder: Path, attempt: Attempt, record: Mapping[str, Any]) -> None:
-    _write_once(folder / f"{attempt.id}.end.json", {"attempt": attempt.id, **record}, "attempt_exists")
+    write_once(folder / f"{attempt.id}.end.json", {"attempt": attempt.id, **record}, "attempt_exists")
 
 
 def _has_shape(data: Any, shape: Mapping[str, tuple[type, ...]]) -> bool:
@@ -141,3 +141,39 @@ def read_batch(folder: Path) -> list[Row]:
     """One row per assigned attempt, whatever happened to it."""
     batch = json.loads((folder / "batch.json").read_text(encoding="utf-8"))
     return [_read(folder, Attempt(*assigned)) for assigned in batch["attempts"]]
+
+
+def _version(folder: Path, attempt: Attempt, number: int) -> Path:
+    """Version 0 is the record of the automatic attempt, which holds the first output."""
+    return folder / (f"{attempt.id}.correction-{number}.json" if number else f"{attempt.id}.end.json")
+
+
+def read_corrections(folder: Path, attempt: Attempt) -> list[dict[str, Any]]:
+    """In order. Refuses a chain in which a version is not the one that the next correction names."""
+    corrections: list[dict[str, Any]] = []
+    while (path := _version(folder, attempt, len(corrections) + 1)).exists():
+        correction = json.loads(path.read_text(encoding="utf-8"))
+        corrected = _version(folder, attempt, len(corrections)).read_bytes()
+        if correction["corrects"] != hashlib.sha256(corrected).hexdigest():
+            raise BenchError("correction_chain_broken")
+        corrections.append(correction)
+    return corrections
+
+
+def add_correction(folder: Path, attempt: Attempt, answer: Any, reason: str, corrected_at: str) -> None:
+    """The caller has checked the first output and `answer`."""
+    corrections = read_corrections(folder, attempt)
+    corrected = _version(folder, attempt, len(corrections)).read_bytes()
+    latest = corrections[-1]["answer"] if corrections else json.loads(corrected)["output"]
+    if not reason.strip():
+        raise BenchError("correction_without_reason")
+    if answer == latest:
+        raise BenchError("correction_without_change")
+    content = {
+        "attempt": attempt.id,
+        "corrects": hashlib.sha256(corrected).hexdigest(),
+        "reason": reason,
+        "corrected_at": corrected_at,
+        "answer": answer,
+    }
+    write_once(_version(folder, attempt, len(corrections) + 1), content, "correction_exists")

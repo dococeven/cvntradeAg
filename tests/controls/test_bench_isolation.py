@@ -57,6 +57,7 @@ def test_the_three_methods_get_the_same_case_and_their_own_calls(
     assert records["agent"]["cost"] == "0.072" and records["script"]["seconds"] > 0
     assert "event=attempt_ended" in caplog.text and "SENTINEL" not in caplog.text
     batch = json.loads((laboratory.private / "batch.json").read_text(encoding="utf-8"))
+    assert batch["briefs"] == {"case-1": laboratory.case.read_text(encoding="utf-8")}
     assert batch["cases"] == {"case-1": sha256} and set(batch["methods"]) == set(methods)
 
 
@@ -114,6 +115,15 @@ def test_a_failed_call_is_recorded_and_not_logged(laboratory: Laboratory, caplog
     assert row.outcome == "model_mismatch" and row.record is not None
     assert row.record["exchanges"][0]["reply"]["text"] == "SENTINEL-REPLY"
     assert "outcome=model_mismatch" in caplog.text and "SENTINEL" not in caplog.text
+
+
+def test_a_usage_over_the_reservation_stops_the_batch(laboratory: Laboratory) -> None:
+    def greedy(request: ModelRequest) -> ModelReply:
+        return ModelReply(request.model, "text", input_tokens=1000, output_tokens=2)
+
+    rows = laboratory.run({"agent": laboratory.method("agent", "honest")}, greedy, repetitions=3)
+    assert [row.outcome for row in rows] == ["usage_over_reservation", "not_started", "not_started"]
+    assert rows[0].record is not None and rows[0].record["cost"] == "1.020"
 
 
 def test_a_silent_method_is_stopped_at_the_deadline(laboratory: Laboratory, launches: dict[str, set[str]]) -> None:

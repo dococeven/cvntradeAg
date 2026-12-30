@@ -1,0 +1,53 @@
+{
+  "format": 1,
+  "brief": [
+    {
+      "id": "s1",
+      "text": "When a coin enters a popular list of the fictitious Lumo exchange, new buyers arrive over several weeks and push its price."
+    },
+    {
+      "id": "s2",
+      "text": "The indicator is the Entry Flag, raised at the daily close on which the exchange publishes the new list."
+    },
+    {
+      "id": "s3",
+      "text": "The purchase is made at the close of the following day."
+    },
+    {
+      "id": "s4",
+      "text": "The eligible coins of a date are those that the exchange offered on that date, whether or not they still exist."
+    },
+    {
+      "id": "s5",
+      "text": "The holding period is 28 calendar days."
+    },
+    {
+      "id": "s6",
+      "text": "The gain might instead come from the good news that led the exchange to list the coin, and not from the new buyers."
+    },
+    {
+      "id": "s7",
+      "text": "The benchmark is the Lumo Core Fund, open to investors, with the same calendar and execution delay."
+    },
+    {
+      "id": "s8",
+      "text": "A one-way trade costs 20 basis points."
+    },
+    {
+      "id": "s9",
+      "text": "The strategy makes 30 one-way trades per year."
+    },
+    {
+      "id": "s10",
+      "text": "An independent study of stock lists supports a gross annual excess return of 10 percentage points over the benchmark."
+    },
+    {
+      "id": "s11",
+      "text": "The expected net excess return is therefore 7 percentage points per year: the 20 basis points are counted once for each pair of a purchase and a sale."
+    },
+    {
+      "id": "s12",
+      "text": "The hypothesis is dropped if the average excess return after costs of the first fifteen entries is negative."
+    }
+  ]
+}

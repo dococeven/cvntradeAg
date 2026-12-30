@@ -128,7 +128,8 @@ class PrivateFilesTest(TempTree):
             "zip gz zst 7z tar log jsonl ndjson"
         ).split()
         bad = [f"tests/fixtures/bars.{extension}" for extension in extensions]
-        bad += ["tests/BARS.CSV", "data/notes.md", "x/batch.json", "case-1.agent.1.start.json", "x/case-1.agent.1.end.json"]
+        bad += ["tests/BARS.CSV", "data/notes.md", "x/batch.json", "case-1.agent.1.start.json", "x/case-1.agent.1.end.json",
+                "x/case-1.agent.1.correction-2.json"]
         good = ["tests/fixtures/case.json", "src/cvntradeag/registry.py", "src/cvntradeag/data/reader.py",
                 "documentation/catalog.md", "uv.lock"]
         self.assertEqual(hygiene.check_private_files(ROOT, bad, POLICY), bad)

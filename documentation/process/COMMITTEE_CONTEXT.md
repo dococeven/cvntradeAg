@@ -1,6 +1,6 @@
 # cvntradeAg — committee review context
 
-**Context**: `cvntradeag` · **Version**: 4 · **Date**: 2026-12-29 · **Source**: Need `CVN-N018`, ADRs A0001–A0013, plans of `CVN-N018-EA-S01` and `CVN-N018-EA-S02`
+**Context**: `cvntradeag` · **Version**: 5 · **Date**: 2026-12-30 · **Source**: Need `CVN-N018`, ADRs A0001–A0013, plans of `CVN-N018-EA-S01`, `CVN-N018-EA-S02` and `CVN-N018-EF-S01`
 
 > **What this file is.** The review context of the cvntradeAg repository: everything a committee expert needs to judge a cvntradeAg dossier, in one self-contained file. It is given to the committee ahead of each dossier and depends on no file of another repository. It is public, like the dossiers (A0012 invariant 4): no market data, no registry content, no result.
 >
@@ -44,7 +44,8 @@ The project follows a pilot of 2026-12-26: twelve pre-registered hypotheses, non
 ### Status
 
 - Story `CVN-N018-EA-S01` brings the governance layer, the ADRs and the founding documents, with **no application code**. It is merged.
-- Story `CVN-N018-EA-S02` brings the first code: `log_event`, the isolated bench of M0 (`src/cvntradeag/bench.py`) and its attempt record (`attempts.py`). There is no runtime dependency, no model client and no real method yet.
+- Story `CVN-N018-EA-S02` brings the first code: `log_event`, the isolated bench of M0 (`src/cvntradeag/bench.py`) and its attempt record (`attempts.py`). It is merged.
+- Story `CVN-N018-EF-S01` brings the agent of M0 (`agent/`), the check and score of an answer (`answers.py`), the real model client (`client.py`) and the commands `measure`, `run` and `correct` (`m0.py`). The two other methods come with `CVN-N018-EG-S01`. There is no runtime dependency.
 - All ADRs are `draft`.
 
 ### Roadmap
