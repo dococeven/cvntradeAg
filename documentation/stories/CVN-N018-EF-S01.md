@@ -44,6 +44,10 @@ Yes: a committee `pr_review` is required at PR time (G5).
 | Branch | `feat/cvn-n018-ef-s01-refutable-hypothesis` |
 | Plan dossier | `documentation/reviews/2026-12-30-CVN-N018-EF-S01-refutable-hypothesis-plan.md` |
 | Plan review | revision 2: session `47e40c22` · `meeting#292` · `REJECTED`; revision 3: session `98e8a12a` · `meeting#293` · `PASSED`; revision 4 (bound broken by the measurement): session `09b96107` · `meeting#294` · `PASSED` |
+| Measurement | 2026-12-30: 18 texts within two tokens per byte plus 19. Before it, one measurement stopped on a refused text, and one refuted the bound of revision 3 |
+| Development run | 2026-12-30, commit `ed5f3a6`: 8 assigned, 8 completed, 8 valid, 8 right; 0.45 USD |
+| Final run | 2026-12-30, commit `fc2d29c`, launched once: 24 assigned, 24 completed, 24 valid, 24 right; 1.38 USD. In all 24, the verification confirmed the first draft: on these examples the loop corrected nothing |
+| Cost | 1.89 USD known, and 0.20 USD held for the stopped measurement, for a budget of 40. The owner compared the cost with the provider's console before the final run |
 | PR | |
 | PR review | |
 | Merged | |
