@@ -130,6 +130,8 @@ def solve(brief: str, ask: Callable[[str], str | None]) -> str | None:
         if agreed:
             break
         shown = json.dumps(answer, ensure_ascii=False, indent=1, default=float)
+        if parse(shown)[0] != answer:  # a float has rounded a number
+            shown = text
         prompt = compose("Verification", brief, ("Answer", shown))
     return result
 

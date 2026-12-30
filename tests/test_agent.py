@@ -79,3 +79,15 @@ def test_a_prompt_is_self_contained() -> None:
     conventions = (agent.FOLDER / "conventions.md").read_text(encoding="utf-8").strip()
     assert prompt.startswith(conventions) and BRIEF in prompt and prompt.endswith("# Errors\n\nERRORS")
     assert "## Verification" not in prompt
+
+
+@pytest.mark.parametrize("effect", ["5.45", "5.4500000000000001", "1e999"])
+def test_the_verification_shows_the_exact_number(effect: str) -> None:
+    prompts: list[str] = []
+
+    def ask(prompt: str) -> str:
+        prompts.append(prompt)
+        return EFFECT.replace("5.45", effect)
+
+    agent.solve(BRIEF, ask)
+    assert len(prompts) == 2 and f'"value": {effect},' in prompts[1]
