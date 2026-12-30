@@ -345,7 +345,11 @@ def test_a_free_refusal_calls_no_model_and_writes_nothing(
     inside = laboratory.repository / m0.ROOT
     inside.mkdir()
     assert refusal(lambda: m0.run(inside, cases, no_call)) == "private_dir_not_separate"
-    assert refusal(lambda: m0.run(laboratory.private, cases, no_call)) == "root_not_protected"
+    (laboratory.private.parent / "link").symlink_to(root)
+    (laboratory.private / m0.ROOT).symlink_to(laboratory.private)
+    for unprotected in (laboratory.private, laboratory.private.parent / "link", laboratory.private / m0.ROOT):
+        assert refusal(lambda folder=unprotected: m0.run(folder, cases, no_call)) == "root_not_protected"  # type: ignore[misc]
+    (laboratory.private / m0.ROOT).unlink()
     assert list(inside.iterdir()) == list(laboratory.private.iterdir()) == []
     with m0.locked(root):
         assert refusal(lambda: m0.run(root, cases, no_call)) == "launch_in_progress"

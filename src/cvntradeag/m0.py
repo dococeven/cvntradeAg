@@ -250,7 +250,7 @@ def read_frozen(cases: Path) -> tuple[dict[str, str], dict[str, Any]]:
 
 def run(root: Path, cases: Path, call: Client) -> None:
     """The one run. Whatever stops it before `batch.json` is written leaves the batch unused."""
-    if root.resolve().name != ROOT:
+    if not root.name == root.resolve().name == ROOT:  # a link under another name would not be protected
         raise BenchError("root_not_protected")
     briefs, _ = read_frozen(cases)
     ceilings, folder = limits(), root / "hidden-1"
