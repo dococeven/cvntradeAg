@@ -36,3 +36,4 @@ Yes: a committee `pr_review` is required at PR time (G5).
 | Plan dossier | `documentation/reviews/2026-12-31-CVN-N018-EC-S01-admission-filter-plan.md` |
 | Plan review | Revision 1: `PASSED`, session `a44c3471`, `meeting#308` |
 | PR | #29 |
+| PR review | Revision 1: `REJECTED`, session `d3ba362e`, `meeting#309`: a screening or a charter of the wrong type could give a decision |

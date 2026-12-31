@@ -70,8 +70,10 @@ def _is_effect(value: Any) -> bool:
     return type(value) is Decimal and value.is_finite()
 
 
-def _check_request(family: str, expected_effect: Decimal, screening: Screening) -> None:
+def _check_request(charter: Charter, family: str, expected_effect: Decimal, screening: Screening) -> None:
     """Before any comparison: that of a NaN raises or is false, depending on the decimal context."""
+    _require(type(charter) is Charter, "charter")
+    _require(type(screening) is Screening, "screening")
     _require(type(family) is str and bool(family.strip()), "family")
     _require(_is_effect(expected_effect), "expected_effect")
     for name in PREREQUISITES:
@@ -83,7 +85,7 @@ def refusal_reasons(
     charter: Charter, family: str, expected_effect: Decimal, screening: Screening
 ) -> tuple[Reason, ...]:
     """Every reason to refuse, in the order of `Reason`. Empty: admitted. Otherwise the verdict is `INFEASIBLE`."""
-    _check_request(family, expected_effect, screening)
+    _check_request(charter, family, expected_effect, screening)
     mde, cap = screening.mde, charter.caps.get(family)
     mde_too_low = mde is not None and mde <= charter.e_min
     reasons = [name for name in PREREQUISITES if not getattr(screening, name)]

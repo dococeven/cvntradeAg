@@ -4,6 +4,7 @@ from dataclasses import replace
 from decimal import Decimal, localcontext
 from itertools import product
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -85,17 +86,20 @@ BAD_EFFECTS = [Decimal("NaN"), Decimal("sNaN"), Decimal("Infinity"), Decimal("-I
         *(("mde", value) for value in BAD_EFFECTS),  # None: the judge is qualified here
         *(("family", value) for value in ("", "  ", None, 87)),
         *((name, value) for name in NAMES for value in (None, 1, "87")),
+        *(("charter", value) for value in (None, vars(CHARTER), SimpleNamespace(**vars(CHARTER)))),
+        *(("screening", value) for value in (None, vars(READY), SimpleNamespace(**vars(READY)))),
+        ("screening", SimpleNamespace(**vars(READY) | {"coverage": False})),  # would otherwise be a refusal
     ],
 )
 def test_a_malformed_request_is_an_error_and_not_a_refusal(field: str, value: Any) -> None:
-    request: dict[str, Any] = {"family": FAMILY, "expected_effect": Decimal(8), "screening": READY}
+    request: dict[str, Any] = {"charter": CHARTER, "family": FAMILY, "expected_effect": Decimal(8), "screening": READY}
     if field in request:
         request[field] = value
     else:
         request["screening"] = replace(READY, **{field: value})
     with localcontext() as context, pytest.raises(AdmissionError) as caught:
         context.clear_traps()  # a comparison with NaN is then false instead of an exception
-        refusal_reasons(CHARTER, **request)
+        refusal_reasons(**request)
     assert caught.value.field == field
     assert str(caught.value) == f"code=admission_request field={field}"
 
