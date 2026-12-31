@@ -1,0 +1,33 @@
+# Story `CVN-N018-ED-S02` — Every decision traced and replayed
+
+**Epic**: `CVN-N018-ED` — Judge and registry · **wp**: `wp#317` · **Issue**: #27 · **State**: In specification
+
+> Identifiers only (A0011): no tracker address or link. States and their criteria: `documentation/process/STORY_WORKFLOW.md`.
+
+## Goal
+
+Prove that a recorded decision can be found again from its record: same hypothesis, new measure, same verdict.
+
+## Scope
+
+- In: the replay of the research decisions of a campaign; the tolerance on the measures; the refusal of a registry written by another judge.
+- Out: the real measure (`CVN-N018-EE-S01`, `CVN-N018-EE-S04`, `CVN-N018-EC-S04`), a second route of computation (`CVN-N018-EE-S05`), the dry run (`CVN-N018-EA-S04`).
+
+## Acceptance criteria
+
+- [ ] On a synthetic case, replaying the frozen agent output reproduces the verdict exactly and the metrics within tolerances.
+
+### Carried obligations
+
+The obligation copied in section 1 of the plan dossier, from `documentation/process/CLAUDE_CODE_SESSIONS.md`.
+
+## Sensitive paths expected
+
+Yes: a committee `pr_review` is required at PR time (G5).
+
+## Records
+
+| Item | Value |
+|---|---|
+| Branch | `feat/cvn-n018-ed-s02-replay` |
+| Plan dossier | `documentation/reviews/2026-12-31-CVN-N018-ED-S02-replay-plan.md` |
