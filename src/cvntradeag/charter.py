@@ -116,12 +116,8 @@ def _check_values(charter: Charter) -> None:
     _require(first <= charter.confirmation_end, "charter_periods", "periods.confirmation_end")
 
 
-def load_charter(path: Path) -> Charter:
-    """The charter in the file, or a `CharterError`. The hash and the values come from the same bytes."""
-    try:
-        content = path.read_bytes()
-    except OSError as error:
-        raise CharterError("charter_unreadable", "file") from error
+def parse_charter(content: bytes) -> Charter:
+    """The charter in the bytes of a file, or a `CharterError`. The hash and the values come from the same bytes."""
     data = _parse(content)
     _require(type(data.get("schema")) is int and data.pop("schema") == 1, "charter_schema", "schema")
     sections = {name: data.pop(name, {}) for name in FIELDS if name != "campaign"}
@@ -132,3 +128,11 @@ def load_charter(path: Path) -> Charter:
     charter = Charter(**values)
     _check_values(charter)
     return charter
+
+
+def load_charter(path: Path) -> Charter:
+    try:
+        content = path.read_bytes()
+    except OSError as error:
+        raise CharterError("charter_unreadable", "file") from error
+    return parse_charter(content)

@@ -53,16 +53,27 @@ def _check_request(charter: Charter, reasons: tuple[Reason, ...], evidence: Evid
         _check_interval(evidence.absolute, "absolute")
 
 
+def _required(charter: Charter, evidence: Evidence) -> dict[str, tuple[Interval, Decimal]]:
+    """Each required effect, with its threshold."""
+    required = {"excess": (evidence.excess, charter.e_min)}
+    if evidence.absolute is not None:
+        required["absolute"] = (evidence.absolute, Decimal(0))
+    return required
+
+
+def excluded_effects(charter: Charter, evidence: Evidence) -> tuple[str, ...]:
+    """The required effects that the evidence excludes. One is enough for `KILL`. The request is already checked."""
+    required = _required(charter, evidence).items()
+    return tuple(name for name, (interval, threshold) in required if interval.upper < threshold)
+
+
 def verdict(charter: Charter, reasons: tuple[Reason, ...], evidence: Evidence | None) -> Verdict:
     """The verdict on a hypothesis, from the answer of the filter at admission and the evidence of its trial."""
     _check_request(charter, reasons, evidence)
     if evidence is None:
         return Verdict.INFEASIBLE
-    required = [(evidence.excess, charter.e_min)]
-    if evidence.absolute is not None:
-        required.append((evidence.absolute, Decimal(0)))
-    if any(interval.upper < threshold for interval, threshold in required):
+    if excluded_effects(charter, evidence):
         return Verdict.KILL
-    if all(interval.lower > threshold for interval, threshold in required):
+    if all(interval.lower > threshold for interval, threshold in _required(charter, evidence).values()):
         return Verdict.PROMOTE
     return Verdict.INCONCLUSIVE
