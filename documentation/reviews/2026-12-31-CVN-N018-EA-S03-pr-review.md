@@ -168,9 +168,9 @@ Full diff: the same command from `92119997751046bbf8b1b34bb96713aa334bd7be`, SHA
 
 ## Verdict
 
-**Verdict**: pending · **Date**: · **Committee session**: · **Meeting**:
+**Verdict**: `PASSED` · **Date**: 2026-12-31 · **Committee session**: `a55b3787` · **Meeting**: `meeting#307`
 
-**Blockers**:
+**Blockers**: none
 
 **Owner decision**:
 
