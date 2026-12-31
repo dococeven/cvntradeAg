@@ -227,9 +227,9 @@ None. The amendment of A0004 (§3.5) is a change of the ADR, not a departure fro
 
 ## Verdict
 
-**Verdict**: pending · **Date**: · **Committee session**: · **Meeting**:
+**Verdict**: `PASSED` · **Date**: 2026-12-31 · **Committee session**: `f7426fd3` · **Meeting**: `meeting#311`
 
-**Blockers**:
+**Blockers**: none
 
 **Owner decision**:
 
