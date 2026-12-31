@@ -42,11 +42,11 @@ REMEDIES: Mapping[Reason, str] = MappingProxyType(
 )
 
 
-class AdmissionError(ValueError):
-    """A malformed request, which is not a refusal. It names the field, never its value (A0007 invariant 1)."""
+class RequestError(ValueError):
+    """A malformed request to the judge: not a refusal, not a verdict. It names the field, never its value (A0007)."""
 
     def __init__(self, field: str) -> None:
-        super().__init__(f"code=admission_request field={field}")
+        super().__init__(f"code=judge_request field={field}")
         self.field = field
 
 
@@ -61,24 +61,24 @@ class Screening:
     mde: Decimal | None  # for the family; None only if the judge is not qualified
 
 
-def _require(condition: bool, field: str) -> None:
+def require(condition: bool, field: str) -> None:
     if not condition:
-        raise AdmissionError(field)
+        raise RequestError(field)
 
 
-def _is_effect(value: Any) -> bool:
+def is_finite(value: Any) -> bool:
     return type(value) is Decimal and value.is_finite()
 
 
 def _check_request(charter: Charter, family: str, expected_effect: Decimal, screening: Screening) -> None:
     """Before any comparison: that of a NaN raises or is false, depending on the decimal context."""
-    _require(type(charter) is Charter, "charter")
-    _require(type(screening) is Screening, "screening")
-    _require(type(family) is str and bool(family.strip()), "family")
-    _require(_is_effect(expected_effect), "expected_effect")
+    require(type(charter) is Charter, "charter")
+    require(type(screening) is Screening, "screening")
+    require(type(family) is str and bool(family.strip()), "family")
+    require(is_finite(expected_effect), "expected_effect")
     for name in PREREQUISITES:
-        _require(type(getattr(screening, name)) is bool, name)
-    _require(_is_effect(screening.mde) or (screening.mde is None and not screening.judge_qualified), "mde")
+        require(type(getattr(screening, name)) is bool, name)
+    require(is_finite(screening.mde) or (screening.mde is None and not screening.judge_qualified), "mde")
 
 
 def refusal_reasons(

@@ -150,6 +150,15 @@ The Story ended before the comparison (its record, "Outcome"). The obligations o
 - [ ] `CVN-N018-ED-S01` gives the filter an expected effect on the scale and horizon of the charter. The hypothesis file of M0 has its own horizon: no implicit conversion.
 - [ ] `CVN-N018-EC-S04` replaces the dummy `MDE`, caps the compute of screening (`screening_seconds`), and checks the power at the proposed effect if power does not always grow with the effect (Need, section 2).
 
+### From the plan of `CVN-N018-EC-S02`
+
+- [ ] `CVN-N018-ED-S01` records the verdict with its two inputs: the reasons as recorded at admission, never computed again, and the evidence. The record says which required effect was excluded.
+- [ ] `CVN-N018-EC-S04` measures the joint power: the probability that every condition of `PROMOTE` holds at once, for a candidate that truly meets them all.
+- [ ] `CVN-N018-EC-S04` measures the false rejection: how often `KILL` falls on a candidate that truly meets every required effect. A0004 sets no limit for it; the Story reports it and proposes one if needed. A false `KILL` is only one way to miss a good candidate.
+- [ ] `CVN-N018-EC-S04` tells the promotion at the first look from the final one, under the registered extension rule. `KILL` instead of `INCONCLUSIVE` changes nothing at the first look; it can lower the final promotion, because it closes the way to a funded extension.
+- [ ] `CVN-N018-EC-S04` keeps the dependence between the excess and the absolute return in its simulations, and includes candidates that fail the absolute condition alone.
+- [ ] Epic E computes both intervals from the same simulated positions and costs, on the same calendar.
+
 ### Epic D, first Story
 
 - [ ] A0013 amended with the rule for the telemetry of the laboratory's runs, before any judge run (A0013 invariant 7).

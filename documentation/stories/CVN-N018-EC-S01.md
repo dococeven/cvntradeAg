@@ -1,6 +1,6 @@
 # Story `CVN-N018-EC-S01` — Admission filter before any debit
 
-**Epic**: `CVN-N018-EC` — Statistical feasibility · **wp**: `wp#313` · **Issue**: #23 · **State**: Developed
+**Epic**: `CVN-N018-EC` — Statistical feasibility · **wp**: `wp#313` · **Issue**: #23 · **State**: Closed
 
 > Identifiers only (A0011): no tracker address or link. States and their criteria: `documentation/process/STORY_WORKFLOW.md`.
 
@@ -36,4 +36,5 @@ Yes: a committee `pr_review` is required at PR time (G5).
 | Plan dossier | `documentation/reviews/2026-12-31-CVN-N018-EC-S01-admission-filter-plan.md` |
 | Plan review | Revision 1: `PASSED`, session `a44c3471`, `meeting#308` |
 | PR | #29 |
-| PR review | Revision 1: `REJECTED`, session `d3ba362e`, `meeting#309`: a screening or a charter of the wrong type could give a decision |
+| PR review | Revision 1: `REJECTED`, session `d3ba362e`, `meeting#309`: a screening or a charter of the wrong type could give a decision. Revision 2: `PASSED`, session `63a9c7f1`, `meeting#310` |
+| Merged | 2026-12-31 (by the owner), `b302c1c`; CI green on `main` |

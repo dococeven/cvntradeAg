@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from cvntradeag.admission import REMEDIES, AdmissionError, Reason, Screening, refusal_reasons
+from cvntradeag.admission import REMEDIES, Reason, RequestError, Screening, refusal_reasons
 from cvntradeag.charter import load_charter
 
 CHARTER = load_charter(Path(__file__).parent / "controls" / "dry_run_charter.toml")  # E_min 2, cap 10
@@ -97,15 +97,15 @@ def test_a_malformed_request_is_an_error_and_not_a_refusal(field: str, value: An
         request[field] = value
     else:
         request["screening"] = replace(READY, **{field: value})
-    with localcontext() as context, pytest.raises(AdmissionError) as caught:
+    with localcontext() as context, pytest.raises(RequestError) as caught:
         context.clear_traps()  # a comparison with NaN is then false instead of an exception
         refusal_reasons(**request)
     assert caught.value.field == field
-    assert str(caught.value) == f"code=admission_request field={field}"
+    assert str(caught.value) == f"code=judge_request field={field}"
 
 
 def test_a_malformed_request_comes_before_any_refusal() -> None:
-    with pytest.raises(AdmissionError):
+    with pytest.raises(RequestError):
         reasons("8", replace(READY, data_rights=False, mde=None), "other")
 
 
