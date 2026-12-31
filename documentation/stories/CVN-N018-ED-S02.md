@@ -1,6 +1,6 @@
 # Story `CVN-N018-ED-S02` — Every decision traced and replayed
 
-**Epic**: `CVN-N018-ED` — Judge and registry · **wp**: `wp#317` · **Issue**: #27 · **State**: Developed
+**Epic**: `CVN-N018-ED` — Judge and registry · **wp**: `wp#317` · **Issue**: #27 · **State**: In progress
 
 > Identifiers only (A0011): no tracker address or link. States and their criteria: `documentation/process/STORY_WORKFLOW.md`.
 
@@ -34,3 +34,4 @@ Yes: a committee `pr_review` is required at PR time (G5).
 | Plan review | Revision 1: `PASSED`, session `c11f1642`, `meeting#321` |
 | Owner's decision (Q1) | 2026-12-31, for M1: 0.000001 percentage point on each bound, included; none on the verdict, so that a smaller difference that changes the verdict fails the replay. Reviewed when real measures arrive. Text drafted by the reviewer and sent by the owner |
 | PR | #32 |
+| PR review | Revision 1: `REJECTED`, session `6fa5997f`, `meeting#322`: the version came from the files on the disk, and the code that runs could differ (late import, stale bytecode) |

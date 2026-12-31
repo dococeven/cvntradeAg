@@ -643,9 +643,9 @@ Full diff: `git diff --no-ext-diff --no-color --full-index 11ed9037344ce91c4db42
 
 ## Verdict
 
-**Verdict**: pending · **Date**: · **Committee session**: · **Meeting**:
+**Verdict**: `REJECTED` · **Date**: 2026-12-31 · **Committee session**: `6fa5997f` · **Meeting**: `meeting#322`
 
-**Blockers**:
+**Blockers**: B1, the registered judge can run a different tolerance
 
 **Owner decision**:
 
