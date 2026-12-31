@@ -272,9 +272,9 @@ Differential diff: `git diff --no-ext-diff --no-color --full-index c96a7e96c8553
 
 ## Verdict
 
-**Verdict**: pending · **Date**: · **Committee session**: · **Meeting**:
+**Verdict**: `REJECTED` · **Date**: 2026-12-31 · **Committee session**: `60e94b2e` · **Meeting**: `meeting#317`
 
-**Blockers**:
+**Blockers**: B6, a valid decimal can make the registry unreadable
 
 **Owner decision**:
 
