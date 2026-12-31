@@ -35,3 +35,4 @@ Yes: a committee `pr_review` is required at PR time (G5).
 |---|---|
 | Branch | `feat/cvn-n018-ec-s02-four-verdicts` |
 | Plan dossier | `documentation/reviews/2026-12-31-CVN-N018-EC-S02-four-verdicts-plan.md` |
+| Owner's decision | 2026-12-31: `KILL` when a required absolute return is statistically excluded, with the amendment of A0004 (plan, §9) |

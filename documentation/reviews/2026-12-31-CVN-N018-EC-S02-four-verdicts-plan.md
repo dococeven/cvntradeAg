@@ -4,7 +4,7 @@
 
 > Self-contained and public: nothing that may not be sent to an external model provider (A0012 invariant 4). Every figure of an effect or an interval is invented.
 >
-> **History.** Revision 1: first version.
+> **History.** Revision 1: first version, with the owner's answer to Q1 (§9).
 
 ## 1. Goal and scope
 
@@ -15,7 +15,7 @@
 **In scope.**
 - One pure function that returns the verdict.
 - The rule when the charter also requires a positive absolute return, which A0004 leaves open (§3.3), and the amendment of A0004 that states it.
-- The proof on the eleven reference cases, and on ten new cases for the absolute return.
+- The proof on the eleven reference cases, and on twelve new cases for the absolute return.
 
 **Exit** (Epic C). The four acceptance cases of A0004 give the four verdicts; changing the expected effect after admission changes nothing.
 
@@ -60,7 +60,7 @@
 
 ### 3.1 Order of work on the branch `feat/cvn-n018-ec-s02-four-verdicts`
 
-1. This plan; the owner's answer to Q1; committee; stop until `PASSED`.
+1. This plan; committee; stop until `PASSED`.
 2. The amendment of A0004, then the rule and its tests.
 3. `CLAUDE.md`, `COMMITTEE_CONTEXT.md`, the carried obligations; then the PR.
 
@@ -93,18 +93,19 @@ Each **required effect** has a threshold and a registered interval:
 | `PROMOTE` | For **every** required effect, the whole interval is above the threshold |
 | `INCONCLUSIVE` | Otherwise |
 
+- **An observed loss proves nothing by itself.** The rule never reads an observed return. The interval is about the true expected effect, for the absolute return as for the excess: the loss is shown only if the upper bound is strictly below zero.
 - "Below" and "above" are strict: a bound equal to the threshold proves neither, for both effects, as in R09 and R10.
 - `KILL` and `PROMOTE` cannot both hold, because a lower bound is below its upper bound. Their order has no consequence.
 
-**The open question: the excess clears `E_min`, but the absolute return is shown to be negative.** Example: +3 to +9 over the benchmark, −12 to −4 in absolute terms, under a charter that requires a gain. The strategy loses less than the market, and it loses. Proposed verdict: `KILL`.
+**The open question: the excess clears `E_min`, but the absolute return is shown to be negative.** Example: +3 to +9 over the benchmark, −12 to −4 in absolute terms, under a charter that requires a gain. The strategy loses less than the market, and it loses. Verdict: `KILL`, accepted by the owner on 2026-12-31 (§9).
 
 - The claim of that charter has two parts. The evidence excludes one of them, so it excludes the claim. The Need says exactly this ("a required effect").
 - `INCONCLUSIVE` would say that the data could not decide, although it did. It would also allow an extension to be paid for a claim already excluded.
 - `KILL` closes only the claim tested. The same strategy under a charter that does not require an absolute return is another claim, with a new registration.
 - It does not make promotion easier: `PROMOTE` needs every condition, whatever `KILL` does.
-- Its cost: a second way to reject a good strategy by chance. No limit of the charter bounds that error by itself. It lowers the power, and `CVN-N018-EC-S04` measures the power end to end, this rule included.
+- Its cost: a second way to reject a good strategy by chance. No limit of the charter bounds that error by itself. It lowers the power. `CVN-N018-EC-S04` measures both (§3.7).
 
-New cases, all admitted, with `E_min` = 2 and an absolute return **required**:
+New cases, which cover the nine combinations of a cleared, undecided or excluded excess and absolute return, and the bounds at a threshold. All are admitted, with `E_min` = 2 and an absolute return **required**:
 
 | Case | Excess | Absolute | Verdict | What it proves |
 |---|---|---|---|---|
@@ -118,6 +119,8 @@ New cases, all admitted, with `E_min` = 2 and an absolute return **required**:
 | A08 | −1 to +5 | +1 to +7 | `INCONCLUSIVE` | The excess remains undecided |
 | A09 | −3 to +1 | −12 to −4 | `KILL` | Both excluded |
 | A10 | +2 to +8 | +1 to +7 | `INCONCLUSIVE` | The limit of R10 holds with two effects |
+| A11 | −3 to +1 | −2 to +6 | `KILL` | An excluded excess, whatever the absolute return |
+| A12 | −1 to +5 | −2 to +6 | `INCONCLUSIVE` | Both undecided |
 
 ### 3.4 The function
 
@@ -159,7 +162,9 @@ A verdict is as good as the intervals it receives. The rule cannot see whether t
 | Story | Obligation |
 |---|---|
 | `CVN-N018-ED-S01` | Record the verdict with its two inputs: the reasons as recorded at admission, never computed again, and the evidence. The record says which required effect was excluded |
-| `CVN-N018-EC-S04` | Qualify the whole rule, absolute return included: candidates that fail this condition alone, and the power lost to the second way to `KILL` |
+| `CVN-N018-EC-S04` | Measure the **joint power**: the probability that every condition of `PROMOTE` holds at once, for a candidate that truly meets them all |
+| `CVN-N018-EC-S04` | Measure the **false rejection**: how often `KILL` falls on a candidate that truly meets every required effect. A0004 sets no limit for it; the Story reports it and proposes one if needed |
+| `CVN-N018-EC-S04` | Keep the **dependence** between the excess and the absolute return in the simulations, and include candidates that fail the absolute condition alone, such as a defensive strategy in a falling market |
 | Epic E | Compute both intervals from the same simulated positions and costs, on the same calendar |
 
 ## 4. ADR check
@@ -176,7 +181,7 @@ None.
 | # | Risk | Mitigation |
 |---|---|---|
 | R1 | A real verdict is given on dummy intervals | No default; no campaign without the K1–K4 evidence |
-| R2 | The absolute condition rejects a good strategy by chance | Measured by `CVN-N018-EC-S04` with the power (§3.7) |
+| R2 | The absolute condition rejects a good strategy by chance | False rejection and joint power measured by `CVN-N018-EC-S04` (§3.7) |
 | R3 | A caller gives the reasons of another hypothesis | Out of reach of this function; `CVN-N018-ED-S01` binds an admission to one hypothesis |
 | R4 | The shared error weakens the filter | Its tests stay, with the new name and code only; its broken rules are run again |
 
@@ -185,7 +190,7 @@ None.
 ## 7. Test plan
 
 1. **Control**: on the eleven frozen cases, the filter then the rule give the frozen verdict. R02 and R08, which differ by the expected effect alone, give the same one.
-2. **Absolute return**: the ten cases of §3.3.
+2. **Absolute return**: the twelve cases of §3.3.
 3. **Limits**: each bound at its threshold and one step of 10⁻²⁰ on each side, for both effects.
 4. **A refusal**: `INFEASIBLE` for each of the eight reasons alone.
 5. **Malformed requests**: each case of §3.4, lookalike objects included; the field is named, the value is absent, and the traps of the decimal context are cleared.
@@ -205,7 +210,7 @@ No test reads real market data or sealed data, calls the network or needs a real
 
 | # | Question | Recommendation |
 |---|---|---|
-| Q1 | A strategy beats its benchmark but is shown to lose money, under a charter that requires a gain. Which verdict? | `KILL` (§3.3) |
+| Q1 | A strategy beats its benchmark but is shown to lose money, under a charter that requires a gain. Which verdict? | **Answered on 2026-12-31: `KILL`**, with the amendment of A0004. The owner's condition: an observed loss is not enough; the upper bound must be strictly below zero, and a bound equal to zero stays inconclusive for this condition. `CVN-N018-EC-S04` must measure the joint power and the false rejection, and account for the dependence between the two effects (§3.7) |
 
 ## 10. Departures
 
@@ -216,7 +221,7 @@ None. The amendment of A0004 (§3.5) is a change of the ADR, not a departure fro
 1. Is `KILL` the right verdict when the absolute return alone is excluded (A02), and does the amendment of A0004 say it without opening another door?
 2. Are the limits right for the absolute return: a bound equal to zero is `INCONCLUSIVE` (A04, A05)?
 3. Is it right to refuse, as malformed, an interval without width, evidence with a refusal, and an absolute interval that the charter does not require?
-4. Is anything needed in the rule now that §1 or §3.7 leaves to a later Story?
+4. Are the three obligations given to `CVN-N018-EC-S04` the right ones, and is anything needed in the rule now that §1 or §3.7 leaves to a later Story?
 
 ---
 
