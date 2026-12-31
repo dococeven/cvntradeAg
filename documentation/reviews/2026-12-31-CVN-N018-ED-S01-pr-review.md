@@ -643,9 +643,9 @@ Differential diff: `git diff --no-ext-diff --no-color --full-index 9e9b6c9cf4c27
 
 ## Verdict
 
-**Verdict**: pending · **Date**: · **Committee session**: · **Meeting**:
+**Verdict**: `REJECTED` · **Date**: 2026-12-31 · **Committee session**: `48e65f57` · **Meeting**: `meeting#316`
 
-**Blockers**:
+**Blockers**: B3, stored evidence accepts invalid types; B5, a later closing can mask an access after a terminal failure
 
 **Owner decision**:
 
