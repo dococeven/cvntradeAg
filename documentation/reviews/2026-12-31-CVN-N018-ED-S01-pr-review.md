@@ -142,9 +142,9 @@ Differential diff: `git diff --no-ext-diff --no-color --full-index 59226776a06b7
 
 ## Verdict
 
-**Verdict**: pending · **Date**: · **Committee session**: · **Meeting**:
+**Verdict**: `PASSED` · **Date**: 2026-12-31 · **Committee session**: `8397ce88` · **Meeting**: `meeting#318`
 
-**Blockers**:
+**Blockers**: none
 
 **Owner decision**:
 
