@@ -10,6 +10,7 @@ import pytest
 from cvntradeag.admission import PREREQUISITES, Screening, refusal_reasons
 from cvntradeag.answers import parse
 from cvntradeag.charter import load_charter
+from cvntradeag.verdict import Evidence, Interval, verdict
 
 HERE = Path(__file__).parent
 CHARTER, REFERENCE = HERE / "dry_run_charter.toml", HERE / "reference_verdicts.json"
@@ -57,7 +58,7 @@ def test_the_four_cases_of_a0004_are_there() -> None:
     assert {table[name]["mde"] for name in ("R01", *given)} == {6}
 
 
-def test_the_filter_refuses_the_infeasible_cases_and_no_other() -> None:
+def test_the_judge_gives_the_reviewed_reasons_and_verdicts() -> None:
     charter = load_charter(CHARTER)
     (family,) = charter.caps
     expected = {
@@ -72,3 +73,6 @@ def test_the_filter_refuses_the_infeasible_cases_and_no_other() -> None:
         reasons = refusal_reasons(charter, family, Decimal(case["expected_effect"]), screening)
         assert reasons == expected.get(case_id, ())
         assert bool(reasons) == (case["verdict"] == "INFEASIBLE")
+        bounds = case["interval"]
+        evidence = Evidence(Interval(*map(Decimal, bounds)), None) if bounds else None
+        assert verdict(charter, reasons, evidence) == case["verdict"]
