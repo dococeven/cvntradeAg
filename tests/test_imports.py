@@ -74,7 +74,8 @@ def test_agents_and_judge_do_not_meet() -> None:
         nodes = list(ast.walk(ast.parse(path.read_text(encoding="utf-8"))))
         names = {alias.name for node in nodes if isinstance(node, ast.Import) for alias in node.names}
         for node in nodes:
-            if isinstance(node, ast.ImportFrom) and node.module:
+            if isinstance(node, ast.ImportFrom):
+                assert node.level == 0 and node.module, "a relative import would pass unseen"
                 names |= {node.module, *(f"{node.module}.{alias.name}" for alias in node.names)}
         return {name.split(".")[1] for name in names if name.startswith("cvntradeag.")}
 

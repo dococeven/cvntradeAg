@@ -38,9 +38,19 @@ def test_an_anchored_charter_is_accepted(approved: Path, charter: Charter) -> No
         ),
         ((), f"2027-01-02 another charter sha256:{hashlib.sha256(CHARTER).hexdigest()}\n", "charter_not_anchored"),
         ((CHARTER,), "2027-01-01 dry-run charter\n", "anchors_unreadable"),
+        ((CHARTER,), CLOSING.replace("dry-run", "another").replace("01-01", "02-31"), "anchors_unreadable"),
         ((CHARTER,), " # not a comment\n", "anchors_unreadable"),
     ],
-    ids=["absent", "superseded", "closed", "closed, then anchored again", "other campaign", "malformed", "indented"],
+    ids=[
+        "absent",
+        "superseded",
+        "closed",
+        "closed, then anchored again",
+        "other campaign",
+        "malformed",
+        "no such day",
+        "indented",
+    ],
 )
 def test_any_other_state_is_refused(
     approved: Path, charter: Charter, charters: tuple[bytes, ...], extra: str, code: str
