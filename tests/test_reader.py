@@ -3,21 +3,24 @@
 The races use real processes, which share the two files and nothing else.
 """
 
+import logging
 import multiprocessing
 import os
 import shutil
 import signal
+import traceback
 from collections.abc import Callable
 from multiprocessing.queues import Queue
 from multiprocessing.synchronize import Barrier, Event
 from pathlib import Path
-from typing import Any, NoReturn
+from typing import Any
+from unittest import mock
 
 import pytest
 
 from cvntradeag import journal, registry
 from cvntradeag.admission import RequestError
-from cvntradeag.journal import RegistryError
+from cvntradeag.journal import Line, RegistryError
 from cvntradeag.reader import open_once
 from cvntradeag.registry import (
     ACCESS_LOG,
@@ -28,15 +31,12 @@ from cvntradeag.registry import (
     record_confirmation_failure,
     record_result,
 )
-from tests.campaigns import ID, PROMOTED, ask, authorized, kinds, lines
+from tests.campaigns import ID, PROMOTED, ask, authorized, kinds, lines, unreachable
 from tests.conftest import CHARTER
 
 PROCESSES = multiprocessing.get_context("spawn")
 ROUNDS = 8
-
-
-def unreachable() -> NoReturn:
-    raise AssertionError("the source was called")
+HIDDEN = (OSError, ValueError, RuntimeError, KeyError)
 
 
 def outcome(action: Callable[[], object]) -> str:
@@ -89,18 +89,27 @@ def test_the_opening_is_on_disk_before_the_source_is_called(approved: Path) -> N
     assert seen == [["opening"]]
 
 
-@pytest.mark.parametrize("error", [OSError("SENTINEL"), ValueError("SENTINEL"), KeyboardInterrupt(), None])
-def test_a_source_that_fails_ends_the_confirmation(approved: Path, error: BaseException | None) -> None:
+@pytest.mark.parametrize("error", [*(kind("SENTINEL") for kind in HIDDEN), KeyboardInterrupt(), None])
+def test_a_source_that_fails_ends_the_confirmation_and_shows_nothing(
+    approved: Path,
+    error: BaseException | None,
+    caplog: pytest.LogCaptureFixture,
+    capfd: pytest.CaptureFixture[str],
+) -> None:
+    caplog.set_level(logging.DEBUG)
     authorized()
 
     def source() -> Any:
         if error:
             raise error
 
-    expected = {OSError: RegistryError, ValueError: RegistryError, type(None): RequestError}
-    with pytest.raises(expected.get(type(error), KeyboardInterrupt)):
+    expected = {type(None): RequestError, KeyboardInterrupt: KeyboardInterrupt}.get(type(error), RegistryError)
+    with pytest.raises(expected) as caught:
         open_once(ID, source)
     only_a_failure_is_left()
+    printed = capfd.readouterr()
+    for text in ("".join(traceback.format_exception(caught.value)), caplog.text, printed.out, printed.err):
+        assert "SENTINEL" not in text
 
 
 # Processes. Each one receives the temporary root: nothing else is patched in it.
@@ -226,12 +235,16 @@ def test_two_creations_give_one_campaign(approved: Path, monkeypatch: pytest.Mon
 
 def die_around_the_commit(root: Path, committed: bool) -> None:
     registry.ROOT = root
-    if committed:
-        ask()
-    else:
-        with registry.held(ID) as campaign:
-            campaign.write("requested", claim="a", outcome="reserved", reasons=[])
-            os.kill(os.getpid(), signal.SIGKILL)
+    write = registry.Campaign.write
+
+    def written_not_committed(campaign: registry.Campaign, kind: str, **fields: Any) -> Line:
+        write(campaign, kind, **fields)
+        os.kill(os.getpid(), signal.SIGKILL)
+        raise AssertionError
+
+    if not committed:
+        mock.patch.object(registry.Campaign, "write", written_not_committed).start()
+    ask()
     os.kill(os.getpid(), signal.SIGKILL)
 
 

@@ -1,13 +1,15 @@
 """What the tests of the registry and of the reader share: dummy requests, and a look at the two files."""
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from decimal import Decimal
 from pathlib import Path
-from typing import Any
+from typing import Any, NoReturn
+
+import pytest
 
 from cvntradeag import registry
 from cvntradeag.admission import Screening
-from cvntradeag.journal import locked
+from cvntradeag.journal import RegistryError, locked
 from cvntradeag.registry import Answer, Hypothesis, authorize_opening, open_campaign, record_result, request_trial
 from cvntradeag.verdict import Evidence, Interval
 from tests.conftest import CHARTER
@@ -67,3 +69,21 @@ def lines(name: str = registry.REGISTRY) -> list[Mapping[str, Any]]:
 
 def kinds(name: str = registry.REGISTRY) -> list[str]:
     return [line["kind"] for line in lines(name)]
+
+
+def unreachable() -> NoReturn:
+    """A source that must not be called."""
+    raise AssertionError("the source was called")
+
+
+def refused(action: Callable[[], object], code: str) -> None:
+    before = lines()
+    with pytest.raises(RegistryError, match=f"^code={code}$"):
+        action()
+    assert lines() == before
+
+
+def forge(name: str, kind: str, **fields: Any) -> None:
+    """A line with the right hashes, added without the checks of the registry."""
+    with locked(file(name)) as journal:
+        journal.append(kind, **fields)

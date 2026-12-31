@@ -17,17 +17,17 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from cvntradeag.admission import PREREQUISITES, Reason, Screening, is_finite, refusal_reasons, require
+from cvntradeag.admission import PREREQUISITES, Reason, Screening, check_request, is_finite, refusal_reasons, require
 from cvntradeag.anchors import CAMPAIGN, require_anchored
 from cvntradeag.charter import Charter, parse_charter
-from cvntradeag.journal import EMPTY, Journal, Line, RegistryError, create, locked
+from cvntradeag.journal import EMPTY, Journal, Line, RegistryError, create, is_sha256, locked
 from cvntradeag.verdict import Evidence, Interval, Verdict, excluded_effects, verdict
 
 # The home folder of the account, not the variable HOME: the caller cannot choose another place.
 ROOT = Path(pwd.getpwuid(os.getuid()).pw_dir) / ".cvntradeag" / "campaigns"
 REGISTRY, ACCESS_LOG = "registry.sqlite", "access.sqlite"
 ACCESSES = ("opening", "read")  # all that an access log may hold, in this order
-SHA256, CODE = re.compile(r"[0-9a-f]{64}"), re.compile(r"[a-z][a-z_]*")
+CODE = re.compile(r"[a-z][a-z_]*")
 
 
 @dataclass(frozen=True)
@@ -71,6 +71,34 @@ def _refuse_if(condition: bool, code: str) -> None:
         raise RegistryError(code)
 
 
+def _check_code(code: Any) -> None:
+    require(type(code) is str and CODE.fullmatch(code) is not None, "code")
+
+
+def _checked(hypothesis: Hypothesis) -> Hypothesis:
+    """A copy, checked. The caller may still change the parameters that it gave: only the copy is used."""
+    require(type(hypothesis) is Hypothesis, "hypothesis")
+    require(type(hypothesis.parameters) is dict, "parameters")
+    copy = replace(hypothesis, parameters=dict(hypothesis.parameters))
+    for name in ("family", "statement", "strategy_sha256", "justification"):
+        value = getattr(copy, name)
+        require(type(value) is str and bool(value.strip()), name)
+    require(is_sha256(copy.strategy_sha256), "strategy_sha256")
+    require(all(type(text) is str for pair in copy.parameters.items() for text in pair), "parameters")
+    require(is_finite(copy.expected_annual_excess), "expected_annual_excess")
+    return copy
+
+
+def _decimal(text: Any) -> Decimal:
+    require(type(text) is str, "number")
+    return Decimal(text)
+
+
+def _interval(bounds: Any) -> Interval:
+    lower, upper = bounds
+    return Interval(_decimal(lower), _decimal(upper))
+
+
 @dataclass
 class State:
     """What the lines of a registry say. `apply` refuses a line that the ones before it do not allow."""
@@ -106,6 +134,15 @@ class State:
             raise RegistryError("trial_not_open")
         return trial
 
+    def decision(self, trial: Trial, content: Mapping[str, Any]) -> Verdict:
+        """The verdict of a line, if its evidence is whole and gives that verdict."""
+        excess, absolute = (content["evidence"][name] for name in ("excess", "absolute"))
+        evidence = Evidence(_interval(excess), None if absolute is None else _interval(absolute))
+        decision = verdict(self.rules(), trial.reasons, evidence)
+        named = (content["verdict"], content["excluded"])
+        _refuse_if(named != (decision, list(excluded_effects(self.rules(), evidence))), "verdict_mismatch")
+        return decision
+
     def trial_to_confirm(self, number: int) -> Trial:
         _refuse_if(number not in self.unconfirmed, "not_pending")
         return self.trials[number]
@@ -120,7 +157,6 @@ class State:
         _refuse_if(content["access"] not in self.access, "reconciliation_failed")
         _refuse_if((self.charter is None) != (content["kind"] == "opened"), "campaign_incomplete")
         self.seen = self.access.index(content["access"])
-        _refuse_if(self.authorization is None and self.seen > 0, "reconciliation_failed")
         KINDS[content["kind"]](self, line)
 
     def _opened(self, line: Line) -> None:
@@ -129,19 +165,27 @@ class State:
 
     def _requested(self, line: Line) -> None:
         content = line.content
-        claim, reasons = content["claim"], tuple(map(Reason, content["reasons"]))
+        given, screened, reasons = content["hypothesis"], content["screening"], tuple(map(Reason, content["reasons"]))
+        effect = _decimal(given["expected_annual_excess"])
+        hypothesis = _checked(Hypothesis(**{**given, "expected_annual_excess": effect}))
+        mde = None if screened["mde"] is None else _decimal(screened["mde"])
+        check_request(self.rules(), hypothesis.family, effect, Screening(**{**screened, "mde": mde}))
+        claim, outcome = hypothesis.claim, content["outcome"]
+        _refuse_if(content["claim"] != claim, "claim_mismatch")
         _refuse_if(self.authorization is not None, "research_closed")
-        _refuse_if(content["outcome"] != self.outcome(claim, reasons), "outcome_mismatch")
-        if content["outcome"] == "reserved":
+        _refuse_if(outcome != self.outcome(claim, reasons), "outcome_mismatch")
+        _refuse_if(content["verdict"] != (Verdict.INFEASIBLE if outcome == "refused" else None), "verdict_mismatch")
+        if outcome == "reserved":
             number = len(self.trials) + 1
             self.trials[number] = Trial(number, claim, reasons)
 
     def _judged(self, line: Line) -> None:
         trial = self.open_trial(line.content["trial"])
-        self.trials[trial.number] = replace(trial, verdict=Verdict(line.content["verdict"]))
+        self.trials[trial.number] = replace(trial, verdict=self.decision(trial, line.content))
 
     def _failed(self, line: Line) -> None:
         trial = self.open_trial(line.content["trial"])
+        _check_code(line.content["code"])
         self.trials[trial.number] = replace(trial, failure=line.content["code"])
 
     def _opening_authorized(self, line: Line) -> None:
@@ -154,13 +198,14 @@ class State:
         self.authorization, self.unconfirmed = line.sha256, batch
 
     def _confirmed(self, line: Line) -> None:
-        confirmed = self.trial_to_confirm(line.content["trial"]).number
+        confirmed = self.trial_to_confirm(line.content["trial"])
         _refuse_if(self.seen < len(ACCESSES), "opening_incomplete")
-        Verdict(line.content["verdict"])
-        self.unconfirmed = tuple(number for number in self.unconfirmed if number != confirmed)
+        self.decision(confirmed, line.content)
+        self.unconfirmed = tuple(number for number in self.unconfirmed if number != confirmed.number)
 
     def _confirmation_failed(self, line: Line) -> None:
         _refuse_if(not self.unconfirmed, "not_pending")
+        _check_code(line.content["code"])
         self.confirmation_failed, self.unconfirmed = True, ()
 
     def _closed(self, line: Line) -> None:
@@ -199,7 +244,13 @@ def _reconcile(state: State, log: Sequence[Line]) -> None:
     """At most one opening, the authorised one, then its end; and nothing after a final line."""
     kinds = tuple(line.content["kind"] for line in log)
     _refuse_if(kinds != ACCESSES[: len(kinds)], "reconciliation_failed")
-    _refuse_if(bool(log) and log[0].content["authorization"] != state.authorization, "reconciliation_failed")
+    if log:
+        authorized = state.authorization is not None and log[0].content.get("authorization") == state.authorization
+        _refuse_if(not authorized, "reconciliation_failed")
+    for read in log[1:]:
+        size = read.content.get("size")
+        whole = is_sha256(read.content.get("sha256")) and type(size) is int and size >= 0
+        _refuse_if(not whole, "reconciliation_failed")
     _refuse_if((state.closed or state.confirmation_failed) and state.seen != len(log), "reconciliation_failed")
 
 
@@ -251,21 +302,9 @@ def open_campaign(content: bytes) -> str:
     return charter.id
 
 
-def _check_hypothesis(hypothesis: Hypothesis) -> None:
-    require(type(hypothesis) is Hypothesis, "hypothesis")
-    for name in ("family", "statement", "strategy_sha256", "justification"):
-        value = getattr(hypothesis, name)
-        require(type(value) is str and bool(value.strip()), name)
-    require(SHA256.fullmatch(hypothesis.strategy_sha256) is not None, "strategy_sha256")
-    parameters = hypothesis.parameters
-    require(type(parameters) is dict, "parameters")
-    require(all(type(text) is str for pair in parameters.items() for text in pair), "parameters")
-    require(is_finite(hypothesis.expected_annual_excess), "expected_annual_excess")
-
-
 def request_trial(campaign: str, hypothesis: Hypothesis, screening: Screening) -> Answer:
     """The answer of the filter and the debit are one line: an admission of A never pays for B."""
-    _check_hypothesis(hypothesis)
+    hypothesis = _checked(hypothesis)
     with held(campaign) as open_one:
         state, claim, effect = open_one.state, hypothesis.claim, hypothesis.expected_annual_excess
         reasons = refusal_reasons(state.rules(), hypothesis.family, effect, screening)
@@ -312,7 +351,7 @@ def record_result(campaign: str, number: int, evidence: Evidence) -> Verdict:
 def record_failure(campaign: str, number: int, code: str) -> None:
     """A trial that will have no result, an interrupted one included. Its debit remains."""
     require(type(number) is int, "trial")
-    require(type(code) is str and CODE.fullmatch(code) is not None, "code")
+    _check_code(code)
     with held(campaign) as open_one:
         open_one.write("failed", trial=number, code=code)
 
@@ -332,7 +371,7 @@ def record_confirmation(campaign: str, number: int, evidence: Evidence) -> Verdi
 
 def record_confirmation_failure(campaign: str, code: str) -> None:
     """Final: no opening and no confirmation after it. The research verdicts stay, as history."""
-    require(type(code) is str and CODE.fullmatch(code) is not None, "code")
+    _check_code(code)
     with held(campaign) as open_one:
         open_one.write("confirmation_failed", code=code)
 

@@ -1,7 +1,9 @@
 """A journal only grows, and shows an edit."""
 
+import json
 import sqlite3
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -57,6 +59,8 @@ def test_the_file_refuses_anything_but_the_next_line(path: Path, statement: str)
         "update line set sha256 = 'x' where number = 3",
         "delete from line where number = 2",
         "delete from line where number = 1",
+        "update line set number = 4 where number = 3",
+        "update line set number = 0 where number = 1",
     ],
 )
 def test_an_edit_around_the_triggers_is_seen(path: Path, statement: str) -> None:
@@ -68,9 +72,18 @@ def test_an_edit_around_the_triggers_is_seen(path: Path, statement: str) -> None
 def test_a_line_rewritten_with_its_own_hash_breaks_the_next_one(path: Path) -> None:
     with locked(path) as lines:
         first, second = lines.lines[0].sha256, lines.lines[1].sha256
-    text = '{"kind": "note", "text": "TWO"}'
+        text = json.dumps({**lines.lines[1].content, "text": "TWO"})
     change = f"update line set content = '{text}', sha256 = '{journal._hash(first, 2, text)}' where sha256 = '{second}'"
     edit(path, "drop trigger no_update", change)
+    with pytest.raises(RegistryError, match="journal_corrupt"), locked(path):
+        pass
+
+
+def test_a_gap_is_seen_even_with_the_right_hashes(path: Path) -> None:
+    with locked(path) as lines:
+        text = json.dumps(dict(lines.lines[2].content))
+        sha256 = journal._hash(lines.head, 5, text)
+    edit(path, "drop trigger only_the_next", f"insert into line values (5, '{text}', '{sha256}')")
     with pytest.raises(RegistryError, match="journal_corrupt"), locked(path):
         pass
 
@@ -79,6 +92,16 @@ def test_a_line_whose_hash_is_right_and_whose_text_is_not_json_is_refused(path: 
     with locked(path) as lines:
         sha256 = journal._hash(lines.head, 4, "SENTINEL")
     edit(path, f"insert into line values (4, 'SENTINEL', '{sha256}')")
+    with pytest.raises(RegistryError, match="^code=journal_corrupt$"), locked(path):
+        pass
+
+
+@pytest.mark.parametrize(
+    "fields", [{"at": None}, {"at": "SENTINEL"}, {"at": "2026-12-31T12:00:00"}, {"judge": None}, {"judge": "x"}]
+)
+def test_a_line_without_its_time_or_its_judge_is_refused(path: Path, fields: dict[str, Any]) -> None:
+    with locked(path) as lines:
+        lines.append("note", **fields)
     with pytest.raises(RegistryError, match="^code=journal_corrupt$"), locked(path):
         pass
 

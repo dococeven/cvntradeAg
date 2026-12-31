@@ -6,15 +6,17 @@ lines is not. Both files are read through SQLite only: closing them otherwise wo
 
 import hashlib
 import json
+import re
 import sqlite3
 from collections.abc import Iterator, Mapping
 from contextlib import closing, contextmanager
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 EMPTY = "0" * 64  # the hash before the first line
+SHA256 = re.compile(r"[0-9a-f]{64}")
 WAIT_SECONDS = 5.0  # for the write lock
 SCHEMA = """
 begin;
@@ -57,20 +59,33 @@ def _hash(previous: str, number: int, text: str) -> str:
     return hashlib.sha256(f"{previous}\n{number}\n{text}".encode()).hexdigest()
 
 
+def is_sha256(value: Any) -> bool:
+    return type(value) is str and SHA256.fullmatch(value) is not None
+
+
+def _parse(text: str) -> Mapping[str, Any]:
+    """The content of a line, with the fields that every line has: its kind, its UTC time, the version of the judge."""
+    try:
+        content = json.loads(text)
+        dated = datetime.fromisoformat(content["at"]).utcoffset() == timedelta(0)
+        if not dated or not is_sha256(content["judge"]) or type(content["kind"]) is not str:
+            raise ValueError
+    except ValueError, LookupError, TypeError:
+        raise RegistryError("journal_corrupt") from None
+    return cast("Mapping[str, Any]", content)
+
+
 class Journal:
     """The lines of a file whose write lock is held. A line is kept only if the block of `locked` ends normally."""
 
     def __init__(self, connection: sqlite3.Connection) -> None:
         self._connection = connection
         self.lines: list[Line] = []
-        rows = connection.execute("select content, sha256 from line order by number").fetchall()
-        for number, (text, sha256) in enumerate(rows, 1):
-            if sha256 != _hash(self.head, number, text):
+        rows = connection.execute("select number, content, sha256 from line order by number").fetchall()
+        for expected, (number, text, sha256) in enumerate(rows, 1):
+            if number != expected or sha256 != _hash(self.head, number, text):
                 raise RegistryError("journal_corrupt")
-            try:
-                self.lines.append(Line(json.loads(text), sha256))
-            except ValueError:
-                raise RegistryError("journal_corrupt") from None
+            self.lines.append(Line(_parse(text), sha256))
 
     @property
     def head(self) -> str:

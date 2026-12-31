@@ -29,7 +29,7 @@ from tests.conftest import CHARTER
 
 
 def interrupted() -> bytes:
-    raise OSError("SENTINEL")
+    raise RuntimeError("SENTINEL")
 
 
 def test_a_refusal_without_debit_one_reservation_one_opening_and_no_promotion(approved: Path) -> None:

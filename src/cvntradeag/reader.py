@@ -20,7 +20,7 @@ def open_once(campaign: str, source: Callable[[], bytes]) -> bytes:
             log.append("opening", authorization=state.authorization)
         try:
             data = source()
-        except OSError, ValueError:  # what a read or a decoding raises; the message may quote the data
+        except Exception:  # noqa: BLE001 -- any error of the source may quote the data; a coded one replaces it
             raise RegistryError("source_failed") from None
         require(type(data) is bytes, "source")
         with locked(open_one.access_log) as log:

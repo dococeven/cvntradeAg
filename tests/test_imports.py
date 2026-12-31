@@ -56,15 +56,19 @@ def test_lint_refuses_in_src(code: str, rule: str) -> None:
     assert result.returncode == 1 and rule in result.stdout
 
 
-def test_one_exception_to_the_network_ban() -> None:
-    """The model client; `log.py` holds the exception for `logging`."""
+def test_each_exception_to_the_lint_rules_is_known() -> None:
+    """One to the network ban, one for `logging`, and one so that no error of the sealed data keeps its message."""
     lines = [
-        (path.name, line.partition("  # noqa")[0])
+        (path.name, line.partition("  # noqa")[0].strip())
         for path in (ROOT / "src").rglob("*.py")
         for line in path.read_text(encoding="utf-8").splitlines()
         if "noqa" in line
     ]
-    assert sorted(lines) == [("client.py", "import http.client"), ("log.py", "import logging")]
+    assert sorted(lines) == [
+        ("client.py", "import http.client"),
+        ("log.py", "import logging"),
+        ("reader.py", "except Exception:"),
+    ]
 
 
 def test_agents_and_judge_do_not_meet() -> None:

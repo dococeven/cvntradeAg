@@ -2,7 +2,7 @@
 
 import os
 import pwd
-import shutil
+import threading
 from collections.abc import Callable
 from dataclasses import replace
 from decimal import Decimal
@@ -12,9 +12,9 @@ from typing import Any
 import pytest
 
 from cvntradeag import registry
-from cvntradeag.admission import RequestError
+from cvntradeag.admission import RequestError, refusal_reasons
 from cvntradeag.charter import CharterError
-from cvntradeag.journal import EMPTY, RegistryError, create, locked
+from cvntradeag.journal import RegistryError, create, locked
 from cvntradeag.reader import open_once
 from cvntradeag.registry import (
     ACCESS_LOG,
@@ -42,16 +42,12 @@ from tests.campaigns import (
     kinds,
     lines,
     promote,
+    refused,
 )
 from tests.conftest import CHARTER, anchor, git
 
 Action = Callable[[], object]
 BAD_PARAMETERS: list[Any] = [None, [], {"a": 1}, {1: "a"}]
-
-
-@pytest.fixture
-def campaign(approved: Path) -> str:
-    return open_campaign(CHARTER)
 
 
 # Opening a campaign
@@ -234,6 +230,32 @@ def test_a_hypothesis_of_m0_or_a_malformed_screening_leaves_no_line(campaign: st
     assert kinds() == ["opened", "requested"]
 
 
+def test_a_claim_is_the_one_of_the_recorded_parameters(campaign: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The caller changes its dictionary while the request is under way."""
+    given, step, admission = {"name": "a"}, threading.Barrier(2), refusal_reasons
+
+    def paused(*arguments: Any) -> Any:
+        step.wait(30)  # the claim is known
+        step.wait(30)  # the caller has changed the parameters
+        return admission(*arguments)
+
+    def change() -> None:
+        step.wait(30)
+        given["name"] = "b"
+        step.wait(30)
+
+    caller = threading.Thread(target=change, daemon=True)
+    caller.start()
+    with monkeypatch.context() as patch:
+        patch.setattr(registry, "refusal_reasons", paused)
+        assert ask(parameters=given).outcome == "reserved"
+    caller.join(30)
+    recorded = lines()[-1]
+    assert recorded["hypothesis"]["parameters"] == {"name": "a"}
+    assert recorded["claim"] == hypothesis("a").claim
+    assert [ask("a").outcome, ask("b").outcome] == ["duplicate", "reserved"]
+
+
 # Results
 
 
@@ -301,13 +323,6 @@ def test_a_result_needs_a_debit_and_evidence(campaign: str) -> None:
 def confirm() -> None:
     open_once(ID, lambda: b"dummy")
     record_confirmation(ID, 1, PROMOTED)
-
-
-def refused(action: Action, code: str) -> None:
-    before = lines()
-    with pytest.raises(RegistryError, match=f"^code={code}$"):
-        action()
-    assert lines() == before
 
 
 def test_an_opening_is_authorised_once_for_promoted_trials(campaign: str) -> None:
@@ -381,111 +396,3 @@ def test_nothing_follows_a_closed_campaign(campaign: str) -> None:
         with pytest.raises(RegistryError, match="campaign_closed|trial_not_open"):
             action()
     assert kinds()[-1] == "closed"
-
-
-# Files that say something impossible
-
-
-def forge(name: str, kind: str, **fields: Any) -> None:
-    """A line with the right hashes, added without the checks of the registry."""
-    with locked(file(name)) as journal:
-        journal.append(kind, **fields)
-
-
-REQUEST = {"access": EMPTY, "reasons": [], "outcome": "reserved"}
-
-
-@pytest.mark.parametrize(
-    ("kind", "fields"),
-    [
-        ("requested", REQUEST | {"claim": "d"}),  # a fourth debit
-        ("requested", REQUEST | {"claim": "d", "outcome": "exhausted", "reasons": ["coverage"]}),
-        ("requested", REQUEST | {"claim": "d", "outcome": "refused", "reasons": ["SENTINEL"]}),
-        ("judged", {"access": EMPTY, "trial": 4, "verdict": "PROMOTE"}),
-        ("judged", {"access": EMPTY, "trial": 1, "verdict": "SENTINEL"}),
-        ("opened", {"access": EMPTY, "charter": CHARTER.decode()}),
-        ("SENTINEL", {"access": EMPTY}),
-        ("closed", {}),
-        ("closed", {"access": EMPTY}),
-    ],
-)
-def test_right_hashes_do_not_make_a_line_acceptable(campaign: str, kind: str, fields: dict[str, Any]) -> None:
-    for name in "abc":
-        ask(name)
-    forge(REGISTRY, kind, **fields)
-    with pytest.raises(RegistryError, match="^code=journal_corrupt$"):
-        record_failure(ID, 1, "interrupted")
-
-
-def test_the_registry_of_another_campaign_is_refused(approved: Path) -> None:
-    open_campaign(CHARTER)
-    shutil.copytree(registry.ROOT / ID, registry.ROOT / "other")
-    with pytest.raises(RegistryError, match="journal_corrupt"):
-        request_trial("other", hypothesis(), READY)
-
-
-@pytest.mark.parametrize(
-    "log",
-    [
-        [("read", {})],
-        [("opening", {"authorization": "0" * 64})],
-        [("opening", {}), ("opening", {})],
-        [("opening", {}), ("read", {}), ("read", {})],
-        [("SENTINEL", {})],
-    ],
-    ids=["read alone", "other authorisation", "two openings", "two reads", "unknown"],
-)
-def test_an_abnormal_access_log_stops_everything(approved: Path, log: list[tuple[str, dict[str, str]]]) -> None:
-    authorized()
-    with locked(file(REGISTRY)) as journal:
-        authorization = journal.head
-    for kind, fields in log:
-        forge(ACCESS_LOG, kind, **{"authorization": authorization, **fields})
-    with pytest.raises(RegistryError, match="reconciliation_failed"):
-        record_confirmation_failure(ID, "cancelled")
-
-
-def test_a_confirmation_outside_the_batch_or_an_access_seen_backwards_is_refused(approved: Path) -> None:
-    open_campaign(CHARTER)
-    promote("a")
-    promote("b")
-    authorize_opening(ID, (1,))
-    open_once(ID, lambda: b"dummy")
-    with locked(file(ACCESS_LOG)) as log:
-        read = log.head
-    shutil.copy(file(REGISTRY), file("copy"))
-    for trial, verdict in ((2, "PROMOTE"), (1, "SENTINEL")):
-        forge(REGISTRY, "confirmed", access=read, trial=trial, verdict=verdict)
-        with pytest.raises(RegistryError, match="^code=journal_corrupt$"):
-            record_confirmation(ID, 1, PROMOTED)
-        shutil.copy(file("copy"), file(REGISTRY))
-    record_confirmation(ID, 1, PROMOTED)
-    forge(REGISTRY, "closed", access=EMPTY)
-    with pytest.raises(RegistryError, match="reconciliation_failed"):
-        close_campaign(ID)
-
-
-def test_an_opening_that_nobody_authorised_stops_everything(campaign: str) -> None:
-    ask()
-    forge(ACCESS_LOG, "opening", authorization=None)
-    with pytest.raises(RegistryError, match="reconciliation_failed"):
-        record_result(ID, 1, PROMOTED)
-
-
-def test_an_access_after_a_final_line_is_seen(approved: Path) -> None:
-    authorized()
-    with locked(file(REGISTRY)) as journal:
-        authorization = journal.head
-    record_confirmation_failure(ID, "cancelled")
-    forge(ACCESS_LOG, "opening", authorization=authorization)
-    with pytest.raises(RegistryError, match="reconciliation_failed"):
-        close_campaign(ID)
-
-
-def test_an_access_log_put_back_to_an_older_state_is_seen(approved: Path, tmp_path: Path) -> None:
-    authorized()
-    shutil.copy(file(ACCESS_LOG), tmp_path / "older")
-    confirm()
-    shutil.copy(tmp_path / "older", file(ACCESS_LOG))
-    with pytest.raises(RegistryError, match="reconciliation_failed"):
-        close_campaign(ID)

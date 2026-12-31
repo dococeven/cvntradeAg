@@ -128,3 +128,8 @@ def approved(anchored: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
     monkeypatch.setattr(anchors, "REPOSITORY", repository)
     monkeypatch.setattr(registry, "ROOT", tmp_path / "campaigns")
     return repository
+
+
+@pytest.fixture
+def campaign(approved: Path) -> str:
+    return registry.open_campaign(CHARTER)
