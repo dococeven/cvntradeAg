@@ -57,7 +57,7 @@ def test_lint_refuses_in_src(code: str, rule: str) -> None:
 
 
 def test_each_exception_to_the_lint_rules_is_known() -> None:
-    """One to the network ban, one for `logging`, and one so that no error of the sealed data keeps its message."""
+    """One to the network ban, one for `logging`, and two so that no error about the data keeps its message."""
     lines = [
         (path.name, line.partition("  # noqa")[0].strip())
         for path in (ROOT / "src").rglob("*.py")
@@ -68,6 +68,7 @@ def test_each_exception_to_the_lint_rules_is_known() -> None:
         ("client.py", "import http.client"),
         ("log.py", "import logging"),
         ("reader.py", "except Exception:"),
+        ("replay.py", "except Exception:"),
     ]
 
 

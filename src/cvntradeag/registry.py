@@ -2,7 +2,7 @@
 
 One campaign has one folder, named after it under `ROOT` and created once: no operation takes a folder. Each operation
 holds the write lock, checks both files and adds one line, kept only if `State.apply` accepts it. The same function
-checks every line when the file is read. Nothing is logged: a line never leaves the registry (A0008).
+checks every line when the file is read. No other judge may go on with it. Nothing is logged (A0008).
 """
 
 import hashlib
@@ -21,7 +21,7 @@ from cvntradeag import admission
 from cvntradeag.admission import PREREQUISITES, Reason, Screening, is_finite, refusal_reasons, require
 from cvntradeag.anchors import CAMPAIGN, require_anchored
 from cvntradeag.charter import Charter, parse_charter
-from cvntradeag.journal import EMPTY, Journal, Line, RegistryError, create, is_sha256, locked
+from cvntradeag.journal import EMPTY, JUDGE, Journal, Line, RegistryError, create, is_sha256, locked
 from cvntradeag.verdict import Evidence, Interval, Verdict, excluded_effects, verdict
 
 # The home folder of the account, not the variable HOME: the caller cannot choose another place.
@@ -50,8 +50,9 @@ class Hypothesis:
 @dataclass(frozen=True)
 class Trial:
     number: int
-    claim: str
+    hypothesis: Hypothesis
     reasons: tuple[Reason, ...]  # as recorded at admission
+    evidence: Evidence | None = None  # of the research; that of a confirmation stays in its line
     verdict: Verdict | None = None
     failure: str | None = None
 
@@ -126,7 +127,7 @@ class State:
         return self.charter
 
     def trial_of(self, claim: str) -> Trial | None:
-        return next((trial for trial in self.trials.values() if trial.claim == claim), None)
+        return next((trial for trial in self.trials.values() if trial.hypothesis.claim == claim), None)
 
     def outcome(self, claim: str, reasons: Sequence[Reason]) -> str:
         if self.trial_of(claim):
@@ -141,14 +142,14 @@ class State:
             raise RegistryError("trial_not_open")
         return trial
 
-    def decision(self, trial: Trial, content: Mapping[str, Any]) -> Verdict:
-        """The verdict of a line, if its evidence is whole and gives that verdict."""
+    def decided(self, trial: Trial, content: Mapping[str, Any]) -> Trial:
+        """The trial with the result of a line, if the evidence is whole and gives the verdict of the line."""
         excess, absolute = (content["evidence"][name] for name in ("excess", "absolute"))
         evidence = Evidence(_interval(excess), None if absolute is None else _interval(absolute))
         decision = verdict(self.rules(), trial.reasons, evidence)
         named = (content["verdict"], content["excluded"])
         _refuse_if(named != (decision, list(excluded_effects(self.rules(), evidence))), "verdict_mismatch")
-        return decision
+        return replace(trial, evidence=evidence, verdict=decision)
 
     def trial_to_confirm(self, number: int) -> Trial:
         _refuse_if(type(number) is not int or number not in self.unconfirmed, "not_pending")
@@ -192,11 +193,11 @@ class State:
         _refuse_if(content["verdict"] != (Verdict.INFEASIBLE if outcome == "refused" else None), "verdict_mismatch")
         if outcome == "reserved":
             number = len(self.trials) + 1
-            self.trials[number] = Trial(number, claim, reasons)
+            self.trials[number] = Trial(number, hypothesis, reasons)
 
     def _judged(self, line: Line) -> None:
         trial = self.open_trial(line.content["trial"])
-        self.trials[trial.number] = replace(trial, verdict=self.decision(trial, line.content))
+        self.trials[trial.number] = self.decided(trial, line.content)
 
     def _failed(self, line: Line) -> None:
         trial = self.open_trial(line.content["trial"])
@@ -215,7 +216,7 @@ class State:
     def _confirmed(self, line: Line) -> None:
         confirmed = self.trial_to_confirm(line.content["trial"])
         _refuse_if(self.seen < len(ACCESSES), "opening_incomplete")
-        self.decision(confirmed, line.content)
+        self.decided(confirmed, line.content)
         self.unconfirmed = tuple(number for number in self.unconfirmed if number != confirmed.number)
 
     def _confirmation_failed(self, line: Line) -> None:
@@ -277,7 +278,7 @@ def _folder(campaign: str) -> Path:
 
 @contextmanager
 def held(campaign: str) -> Iterator[Campaign]:
-    """The campaign, locked until the end of the block. Used by the reader too, which writes in the access log only."""
+    """The campaign, locked to the end of the block. The reader and the replay use it too, and write nothing in it."""
     require(type(campaign) is str and re.fullmatch(CAMPAIGN, campaign) is not None, "campaign")
     registry, access_log = (_folder(campaign) / name for name in (REGISTRY, ACCESS_LOG))
     _refuse_if(not (registry.is_file() and access_log.is_file()), "campaign_incomplete")
@@ -286,6 +287,8 @@ def held(campaign: str) -> Iterator[Campaign]:
             lines = tuple(log.lines)
         state = State(campaign, (EMPTY, *(line.sha256 for line in lines)))
         _refuse_if(not journal.lines, "campaign_incomplete")
+        # Before any rule: the lines of another judge may be right under its own rules.
+        _refuse_if(any(line.content["judge"] != JUDGE for line in (*journal.lines, *lines)), "judge_changed")
         try:
             for line in journal.lines:
                 state.apply(line)

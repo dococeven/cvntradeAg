@@ -28,7 +28,7 @@ create trigger no_update before update on line begin select raise(abort, 'append
 create trigger no_delete before delete on line begin select raise(abort, 'append_only'); end;
 commit;
 """
-MODULES = ("admission", "anchors", "charter", "journal", "reader", "registry", "verdict")
+MODULES = ("admission", "anchors", "charter", "journal", "reader", "registry", "replay", "verdict")
 JUDGE = hashlib.sha256(b"".join(Path(__file__).with_name(f"{name}.py").read_bytes() for name in MODULES)).hexdigest()
 
 

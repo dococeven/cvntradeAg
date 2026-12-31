@@ -15,7 +15,7 @@ Prove that a recorded decision can be found again from its record: same hypothes
 
 ## Acceptance criteria
 
-- [ ] On a synthetic case, replaying the frozen agent output reproduces the verdict exactly and the metrics within tolerances.
+- [x] On a synthetic case, replaying the frozen agent output reproduces the verdict exactly and the metrics within tolerances.
 
 ### Carried obligations
 
