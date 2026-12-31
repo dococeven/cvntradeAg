@@ -67,6 +67,16 @@ class HiddenRecordsRulesTest(unittest.TestCase):
         self.assertFalse(bash_denied("make m0 ARGS=\"score --help\""))
 
 
+class RegistryRulesTest(unittest.TestCase):
+    """The campaigns (A0002 invariants 2 and 4). Their root is a constant of ``src/cvntradeag/registry.py``."""
+
+    def test_rules(self) -> None:
+        self.assertIn("Read(~/.cvntradeag/**)", DENY)
+        self.assertIn("Edit(~/.cvntradeag/**)", DENY)
+        self.assertTrue(bash_denied("cat ~/.cvntradeag/campaigns/dry-run/registry.sqlite"))
+        self.assertFalse(bash_denied("uv run --locked mypy --strict src tests"))
+
+
 class PushRulesTest(unittest.TestCase):
     """T13."""
 

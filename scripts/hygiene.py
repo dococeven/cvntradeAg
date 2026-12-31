@@ -9,6 +9,8 @@ Each subcommand is one rule and prints `rule=<id> result=pass|fail`:
                           status, and the founding ones (A0002 to A0004) are present
   policy-render           .coderabbit.yaml policy block matches policy.toml (--write regenerates)
   secrets-scan            detect-secrets against .secrets.baseline, on every tracked file
+  anchors-append-only     anchors/anchors.txt only grows, by well-formed lines, since the first parent of HEAD: the
+                          base branch for the merge commit of a PR, the previous state after a squash merge
   private-files [FILE..]  no private, data, log, registry or database file (tracked, or the given files)
 """
 
@@ -21,6 +23,7 @@ import shutil
 import subprocess
 import sys
 import tomllib
+from datetime import date
 from pathlib import Path
 from typing import Any, Callable
 
@@ -197,12 +200,40 @@ def check_private_files(root: Path, files: list[str], policy: Policy) -> list[st
     return [f for f in files if any(p.search(f) for p in patterns)]
 
 
+ANCHORS_REL = "anchors/anchors.txt"
+# The judge has its own copy of this format (src/cvntradeag/anchors.py): scripts import nothing from src/.
+ANCHOR = re.compile(r"([0-9]{4}-[0-9]{2}-[0-9]{2}) [a-z0-9][a-z0-9-]{0,62} (?:charter|registry) sha256:[0-9a-f]{64}")
+
+
+def _is_anchor(line: str) -> bool:
+    match = ANCHOR.fullmatch(line)
+    try:
+        return match is not None and bool(date.fromisoformat(match[1]))
+    except ValueError:
+        return False
+
+
+def check_anchors_append_only(root: Path, files: list[str], policy: Policy) -> list[str]:
+    shown = subprocess.run(["git", "show", f"HEAD^1:{ANCHORS_REL}"], cwd=root, capture_output=True)
+    if shown.returncode != 0:
+        return ["the previous version cannot be read: nothing was compared"]
+    path = root / ANCHORS_REL
+    current = path.read_bytes() if path.is_file() else b""
+    if not current.startswith(shown.stdout):
+        return ["an existing line was edited, moved or removed"]
+    added = current[len(shown.stdout) :].decode("utf-8", errors="replace")
+    if added and not (added.endswith("\n") and shown.stdout.endswith(b"\n")):
+        return ["the last line has no end"]
+    return [f"added line {n} is not an anchor" for n, line in enumerate(added.split("\n")[:-1], 1) if not _is_anchor(line)]
+
+
 CHECKS: dict[str, tuple[str, Check]] = {
     "actions-unpinned": ("actions_unpinned", check_actions_unpinned),
     "publish-permission": ("publish_permission", check_publish_permission),
     "adr-index": ("adr_index", check_adr_index),
     "policy-render": ("policy_render_stale", check_policy_render),
     "secrets-scan": ("secrets_scan", check_secrets_scan),
+    "anchors-append-only": ("anchors_append_only", check_anchors_append_only),
     "private-files": ("private_files", check_private_files),
 }
 
