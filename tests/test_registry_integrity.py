@@ -84,6 +84,13 @@ def test_right_hashes_do_not_make_a_line_acceptable(campaign: str, kind: str, fi
         record_failure(ID, 1, "interrupted")
 
 
+REFUSED = request_line(
+    "b",
+    screening=request_line("b")["screening"] | {"coverage": False},
+    outcome="refused",
+    reasons=["coverage"],
+    verdict="INFEASIBLE",
+)
 INCOMPLETE = [
     *(("requested", without(request_line("b"), name)) for name in request_line("b")),
     *(
@@ -105,10 +112,14 @@ INCOMPLETE = [
             request_line("b")["screening"] | {"coverage": "yes"},
             request_line("b")["screening"] | {"mde": None},
             request_line("b")["screening"] | {"mde": 6},
+            request_line("b")["screening"] | {"coverage": False},  # refused by the filter, and yet reserved
+            request_line("b")["screening"] | {"mde": "9"},
         )
     ),
     ("requested", request_line("b", verdict="PROMOTE")),
-    ("requested", request_line("b", outcome="refused", reasons=["coverage"])),
+    ("requested", REFUSED | {"verdict": None}),
+    ("requested", REFUSED | {"reasons": ["causality"]}),
+    ("requested", REFUSED | {"reasons": ["coverage", "causality"]}),
     *(("judged", without(DECIDED, name)) for name in DECIDED),
     *(
         ("judged", DECIDED | {"evidence": given})
@@ -118,6 +129,7 @@ INCOMPLETE = [
             {"excess": None, "absolute": None},
             {"excess": ["3"], "absolute": None},
             {"excess": [3, 9], "absolute": None},
+            {"excess": "39", "absolute": None},
             {"excess": ["3", "NaN"], "absolute": None},
             {"excess": ["3", "9"], "absolute": ["3", "9"]},  # not required by the charter
         )
@@ -133,7 +145,7 @@ def test_a_line_without_all_its_evidence_stops_everything(campaign: str) -> None
     """Each line is right but for one thing. The first loop shows that the whole lines are accepted."""
     ask()
     shutil.copy(file(REGISTRY), file("copy"))
-    for kind, fields in (("requested", request_line("b")), ("judged", DECIDED)):
+    for kind, fields in (("requested", request_line("b")), ("requested", REFUSED), ("judged", DECIDED)):
         forge(REGISTRY, kind, **fields)
         assert ask("z").outcome == "reserved"
         shutil.copy(file("copy"), file(REGISTRY))

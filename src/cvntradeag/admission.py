@@ -70,7 +70,7 @@ def is_finite(value: Any) -> bool:
     return type(value) is Decimal and value.is_finite()
 
 
-def check_request(charter: Charter, family: str, expected_effect: Decimal, screening: Screening) -> None:
+def _check_request(charter: Charter, family: str, expected_effect: Decimal, screening: Screening) -> None:
     """Before any comparison: that of a NaN raises or is false, depending on the decimal context."""
     require(type(charter) is Charter, "charter")
     require(type(screening) is Screening, "screening")
@@ -85,7 +85,7 @@ def refusal_reasons(
     charter: Charter, family: str, expected_effect: Decimal, screening: Screening
 ) -> tuple[Reason, ...]:
     """Every reason to refuse, in the order of `Reason`. Empty: admitted. Otherwise the verdict is `INFEASIBLE`."""
-    check_request(charter, family, expected_effect, screening)
+    _check_request(charter, family, expected_effect, screening)
     mde, cap = screening.mde, charter.caps.get(family)
     mde_too_low = mde is not None and mde <= charter.e_min
     reasons = [name for name in PREREQUISITES if not getattr(screening, name)]

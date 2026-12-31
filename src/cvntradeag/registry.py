@@ -17,7 +17,8 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from cvntradeag.admission import PREREQUISITES, Reason, Screening, check_request, is_finite, refusal_reasons, require
+from cvntradeag import admission
+from cvntradeag.admission import PREREQUISITES, Reason, Screening, is_finite, refusal_reasons, require
 from cvntradeag.anchors import CAMPAIGN, require_anchored
 from cvntradeag.charter import Charter, parse_charter
 from cvntradeag.journal import EMPTY, Journal, Line, RegistryError, create, is_sha256, locked
@@ -95,6 +96,7 @@ def _decimal(text: Any) -> Decimal:
 
 
 def _interval(bounds: Any) -> Interval:
+    require(type(bounds) is list, "interval")
     lower, upper = bounds
     return Interval(_decimal(lower), _decimal(upper))
 
@@ -169,7 +171,9 @@ class State:
         effect = _decimal(given["expected_annual_excess"])
         hypothesis = _checked(Hypothesis(**{**given, "expected_annual_excess": effect}))
         mde = None if screened["mde"] is None else _decimal(screened["mde"])
-        check_request(self.rules(), hypothesis.family, effect, Screening(**{**screened, "mde": mde}))
+        # A line must agree with its own inputs. The verdict on the trial still takes the reasons as recorded.
+        own = admission.refusal_reasons(self.rules(), hypothesis.family, effect, Screening(**{**screened, "mde": mde}))
+        _refuse_if(reasons != own, "reasons_mismatch")
         claim, outcome = hypothesis.claim, content["outcome"]
         _refuse_if(content["claim"] != claim, "claim_mismatch")
         _refuse_if(self.authorization is not None, "research_closed")
