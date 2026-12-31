@@ -15,6 +15,8 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, cast
 
+import cvntradeag
+
 EMPTY = "0" * 64  # the hash before the first line
 SHA256 = re.compile(r"[0-9a-f]{64}")
 WAIT_SECONDS = 5.0  # for the write lock
@@ -28,8 +30,7 @@ create trigger no_update before update on line begin select raise(abort, 'append
 create trigger no_delete before delete on line begin select raise(abort, 'append_only'); end;
 commit;
 """
-MODULES = ("admission", "anchors", "charter", "journal", "reader", "registry", "replay", "verdict")
-JUDGE = hashlib.sha256(b"".join(Path(__file__).with_name(f"{name}.py").read_bytes() for name in MODULES)).hexdigest()
+JUDGE = cvntradeag.JUDGE  # its version, in every line
 
 
 class RegistryError(Exception):

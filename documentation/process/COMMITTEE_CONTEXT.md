@@ -52,7 +52,7 @@ The project follows a pilot of 2026-12-26: twelve pre-registered hypotheses, non
 - Story `CVN-N018-EC-S01` brings the first part of the judge: the admission filter (`admission.py`), a pure function that gives every reason to refuse a hypothesis before any trial is spent, on a dummy `MDE`. It is merged.
 - Story `CVN-N018-EC-S02` brings the verdict rule (`verdict.py`), a pure function from registered intervals to one of the four verdicts, and amends A0004, invariant 6, for a required absolute return. It is merged.
 - Story `CVN-N018-ED-S01` brings the registry (`registry.py`, on `journal.py`): one place per campaign, the debit in the same transaction as the admission, refusal of an unanchored charter (`anchors.py`). It simulates the one opening of the sealed data (`reader.py`) and amends A0013, invariant 7. Dummy data only: nothing computes the intervals yet, and no real sealed data is handled. It is merged.
-- Story `CVN-N018-ED-S02` brings the replay (`replay.py`): the recorded hypotheses are measured and judged again; the verdict must be the same, each bound within 0.000001 percentage point. Every operation refuses the lines of another version of the judge. The measure is still a dummy.
+- Story `CVN-N018-ED-S02` brings the replay (`replay.py`): the recorded hypotheses are measured and judged again; the verdict must be the same, each bound within 0.000001 percentage point. Every operation refuses the lines of another version of the judge. The version is the hash of the very bytes that run (`src/cvntradeag/__init__.py`). The measure is still a dummy.
 - All ADRs are `draft`.
 
 ### Roadmap

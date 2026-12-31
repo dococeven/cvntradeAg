@@ -3,6 +3,7 @@
 import logging
 import multiprocessing
 import os
+import py_compile
 import shutil
 import subprocess
 import sys
@@ -11,6 +12,7 @@ from collections.abc import Callable, Iterable
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
 from decimal import ROUND_DOWN, Decimal, localcontext
+from importlib.machinery import SourceFileLoader
 from itertools import product
 from pathlib import Path
 from typing import Any
@@ -311,26 +313,103 @@ def test_a_version_changed_by_hand_is_a_corrupt_file(campaign: str) -> None:
         replay(ID, lambda _: unreachable())
 
 
-def test_another_tolerance_is_another_judge(campaign: str, tmp_path: Path) -> None:
-    """With the real modules, copied: the constant alone is changed."""
+# The version is the one of the code that runs. In a copy of the real modules, only the tolerance is changed.
+
+
+PROGRAM = """
+import pathlib, sys
+from decimal import Decimal
+from cvntradeag import registry
+root, late = sys.argv[1:]
+registry.ROOT = pathlib.Path(root)
+if late:
+    assert "cvntradeag.replay" not in sys.modules
+    path = pathlib.Path(registry.__file__).with_name("replay.py")
+    path.write_text(path.read_text().replace("0.000001", "0.000002"))
+from cvntradeag.replay import replay
+from cvntradeag.verdict import Evidence, Interval
+
+def measure(_):
+    print("measured")
+    return Evidence(Interval(Decimal("3.0000015"), Decimal(9)), None)  # recorded: 3 and 9
+
+try:
+    print(len(replay("dry-run", measure)))
+except Exception as error:
+    print(error)
+"""
+
+
+@pytest.fixture
+def copied(campaign: str, tmp_path: Path) -> Path:
+    """The module of the replay, in a copy of the source; the campaign has one trial, judged by the original."""
     promote()
-    code = (
-        "import sys, pathlib\n"
-        "from cvntradeag import registry, replay\n"
-        "registry.ROOT = pathlib.Path(sys.argv[1])\n"
-        "try: print(len(replay.replay('dry-run', lambda _: print('measured'))))\n"
-        "except Exception as error: print(error)\n"
-    )
-    copy = shutil.copytree(SOURCE, tmp_path / "src", ignore=shutil.ignore_patterns("__pycache__"))
+    ignored = shutil.ignore_patterns("__pycache__")
+    return shutil.copytree(SOURCE, tmp_path / "src", ignore=ignored) / "cvntradeag" / "replay.py"
 
-    def run() -> str:
-        command = [sys.executable, "-c", code, str(registry.ROOT)]
-        environment = os.environ | {"PYTHONPATH": str(copy)}
-        return subprocess.run(command, env=environment, capture_output=True, text=True, check=True).stdout
 
-    assert run() == "measured\ncode=judge_request field=evidence\n"  # the same judge: it calls the measure
-    module = copy / "cvntradeag" / "replay.py"
+def widen(module: Path, old: str = '"0.000001"', new: str = '"0.000002"') -> None:
     text = module.read_text(encoding="utf-8")
-    assert text.count('"0.000001"') == 1
-    module.write_text(text.replace('"0.000001"', '"0.000002"'), encoding="utf-8")
-    assert run() == "code=judge_changed\n"
+    assert text.count(old) == 1
+    module.write_text(text.replace(old, new), encoding="utf-8")
+
+
+def run(module: Path, late: str = "", program: str = PROGRAM) -> str:
+    """What the program prints, then the last line of its error if it has one."""
+    command = [sys.executable, "-c", program, str(registry.ROOT), late]
+    environment = {name: value for name, value in os.environ.items() if not name.startswith("PYTHON")}
+    environment["PYTHONPATH"] = str(module.parents[1])
+    done = subprocess.run(command, env=environment, capture_output=True, text=True)
+    return done.stdout + "".join(done.stderr.splitlines(keepends=True)[-1:])
+
+
+BEYOND = "measured\ncode=metric_not_reproduced\n"
+
+
+def test_another_tolerance_is_another_judge(copied: Path) -> None:
+    assert run(copied) == BEYOND
+    widen(copied)
+    assert run(copied) == "code=judge_changed\n"
+
+
+def test_a_module_changed_before_its_import_does_not_change_the_rules(copied: Path) -> None:
+    assert run(copied, late="late") == BEYOND
+    assert run(copied) == "code=judge_changed\n"  # the file has really changed
+
+
+def make_stale(module: Path, old: str, new: str) -> None:
+    """Python takes a bytecode for current if the size and the time of the file, in seconds, have not changed."""
+    original, times = module.read_bytes(), (1_800_000_000, 1_800_000_000)
+    widen(module, old, new)
+    os.utime(module, times)
+    py_compile.compile(str(module), doraise=True, invalidation_mode=py_compile.PycInvalidationMode.TIMESTAMP)
+    module.write_bytes(original)
+    os.utime(module, times)
+    # What Python alone would run is not the file.
+    assert SourceFileLoader("x", str(module)).get_code("x") != compile(original, str(module), "exec")
+
+
+def test_a_stale_bytecode_does_not_change_the_rules(copied: Path) -> None:
+    make_stale(copied, '"0.000001"', '"0.000002"')
+    assert run(copied) == BEYOND
+    make_stale(copied.with_name("__init__.py"), "insert(0,", "insert(9,")  # the judge would run from its bytecodes
+    assert run(copied) == "ImportError: code=judge_stale\n"
+
+
+def test_the_version_covers_the_loader_and_the_limits_between_modules(copied: Path) -> None:
+    def version() -> str:
+        return run(copied, program="import cvntradeag; print(cvntradeag.JUDGE)").strip()
+
+    assert version() == journal.JUDGE
+    verdict = copied.with_name("verdict.py")
+    before = copied.read_bytes(), verdict.read_bytes()
+    copied.write_bytes(before[0] + b"X = 1\n")
+    moved = version()
+    copied.write_bytes(before[0])
+    verdict.write_bytes(b"X = 1\n" + before[1])  # the same bytes, end to end
+    assert len({journal.JUDGE, moved, version()}) == 3
+    verdict.write_bytes(before[1])
+    assert version() == journal.JUDGE
+    loader = copied.with_name("__init__.py")
+    loader.write_bytes(loader.read_bytes() + b"# A comment\n")
+    assert version() != journal.JUDGE

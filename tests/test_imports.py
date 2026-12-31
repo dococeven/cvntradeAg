@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from cvntradeag.journal import MODULES
+from cvntradeag import MODULES
 
 ROOT = Path(__file__).resolve().parents[1]
 
