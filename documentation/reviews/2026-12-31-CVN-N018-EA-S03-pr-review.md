@@ -1,7 +1,7 @@
 # PR review — `CVN-N018-EA-S03` — PR #22 — Charter and reference verdicts frozen before the judge
 
-**Story**: `CVN-N018-EA-S03` · **PR**: #22 · **Plan**: `documentation/reviews/2026-12-31-CVN-N018-EA-S03-charter-baseline-plan.md` · **Date**: 2026-12-31 · **Revision**: 1 · **Size**: 285 lines, ~3,900 tokens
-**Reviewed base**: `92119997751046bbf8b1b34bb96713aa334bd7be` · **Reviewed content**: commit `5b21099deabaaf33285ad96e2891ce4c10c3f141`. The next commit adds this dossier with no other change; it is the evidence block's `reviewed_head_sha` (the PR head commit, not the synthetic merge commit)
+**Story**: `CVN-N018-EA-S03` · **PR**: #22 · **Plan**: `documentation/reviews/2026-12-31-CVN-N018-EA-S03-charter-baseline-plan.md` · **Date**: 2026-12-31 · **Revision**: 1 · **Size**: 386 lines, ~5,400 tokens
+**Reviewed base**: `92119997751046bbf8b1b34bb96713aa334bd7be` · **Reviewed content**: commit `5b21099deabaaf33285ad96e2891ce4c10c3f141`. What follows it adds this dossier with no other change; the last commit is the evidence block's `reviewed_head_sha` (the PR head commit, not the synthetic merge commit)
 
 > Self-contained and public (A0012 invariant 4). The text above `## Verdict` is digested into the `committee_review` evidence block (`dossier_sha256`): after the review, only the verdict block may change. Every figure of the charter and of the table is invented.
 
@@ -106,7 +106,31 @@ def _check_values(charter: Charter) -> None:
     _require(first <= charter.confirmation_end, "charter_periods", "periods.confirmation_end")
 ```
 
-**E2** — types, fields and reading. `src/cvntradeag/charter.py`, lines 64–98:
+**E2** — types, fields and reading. `src/cvntradeag/charter.py`, lines 17–35:
+
+```text
+FIRST_CONFIRMATION = date(2026, 5, 1)  # earlier dates were inspected by the pilot (Need, section 5)
+FALSE_PROMOTION_LIMIT, POWER_LIMIT = Decimal("0.05"), Decimal("0.80")  # A0004 invariant 3
+# By section; "campaign" names the top of the file. No field name is used twice: `Charter` is flat.
+FIELDS: Mapping[str, Mapping[str, type]] = {
+    "campaign": {"id": str, "version": int, "claim": str, "stopping_rule": str},
+    "market": {"universe": str, "benchmark": str, "cost_table": str, "capacity_usd": int},
+    "periods": dict.fromkeys(("research_start", "research_end", "confirmation_start", "confirmation_end"), date),
+    "effects": {"e_min": Decimal, "absolute_return_required": bool, "caps": dict},
+    "errors": {"false_promotion_max": Decimal, "power_min": Decimal},
+    "budgets": dict.fromkeys(("trials", "confirmation_slots", "screening_seconds", "compute_seconds"), int),
+}
+
+
+class CharterError(ValueError):
+    """A refused charter. It names the field, never its value (A0007 invariant 1)."""
+
+    def __init__(self, code: str, field: str) -> None:
+        super().__init__(f"code={code} field={field}")
+        self.code, self.field = code, field
+```
+
+`src/cvntradeag/charter.py`, lines 64–98:
 
 ```text
 def _require(condition: bool, code: str, field: str) -> None:
@@ -263,7 +287,84 @@ def check_adr_index(root: Path, files: list[str], policy: Policy) -> list[str]:
     return problems
 ```
 
-Full diff: `git diff --no-ext-diff --no-color --full-index 92119997751046bbf8b1b34bb96713aa334bd7be 5b21099deabaaf33285ad96e2891ce4c10c3f141`, SHA-256 of its output `9a312b543516dceda4ae4adc8f2043ae40afd9e88b168ab5380ca31d71de85c8`. This dossier is not in it: the next commit adds it.
+**E5** — the limits accepted and refused. `tests/test_charter.py`, lines 42–113:
+
+```text
+ACCEPTED = {
+    "a whole number": ("e_min = 2.0", "e_min = 2"),
+    "a cap just above e_min": ("dummy-family = 10.0", "dummy-family = 2.01"),
+    "a period of one day": ("confirmation_end = 2027-12-31", "confirmation_end = 2027-01-01"),
+    "the first fresh date": ("confirmation_start = 2027-01-01", "confirmation_start = 2026-05-01"),
+    "a stricter error": ("false_promotion_max = 0.05", "false_promotion_max = 0.01"),
+    "a higher power": ("power_min = 0.80", "power_min = 0.99"),
+}
+
+
+@pytest.mark.parametrize("change", ACCEPTED.values(), ids=ACCEPTED)
+def test_a_value_at_its_limit_is_accepted(tmp_path: Path, change: tuple[str, str]) -> None:
+    load_charter(write(tmp_path, change))
+
+
+SCHEMA, EFFECTS, ERRORS = "charter_schema", "charter_effects", "charter_errors"
+BUDGETS, PERIODS, UNREADABLE = "charter_budgets", "charter_periods", "charter_unreadable"
+REFUSED = [
+    ("schema = 1", "schema = 1 1", UNREADABLE, "file"),
+    ("e_min = 2.0", "e_min = 1e99999999999999999999", UNREADABLE, "file"),
+    ("schema = 1", "", SCHEMA, "schema"),
+    ("schema = 1", "schema = 2", SCHEMA, "schema"),
+    ("schema = 1", "schema = true", SCHEMA, "schema"),
+    ("version = 1", "", SCHEMA, "campaign.version"),
+    ("version = 1", "version = 1\nextra = 777", SCHEMA, "campaign.extra"),
+    ("trials = 3", "trials = 3\nextra = 777", SCHEMA, "budgets.extra"),
+    ("trials = 3", "", SCHEMA, "budgets.trials"),
+    ("trials = 3", "trials = true", SCHEMA, "budgets.trials"),
+    ("trials = 3", "trials = 3.0", SCHEMA, "budgets.trials"),
+    ("absolute_return_required = false", "absolute_return_required = 0", SCHEMA, "effects.absolute_return_required"),
+    ('id = "dry-run"', 'id = " "', SCHEMA, "campaign.id"),
+    ("e_min = 2.0", "e_min = nan", SCHEMA, "effects.e_min"),
+    ("e_min = 2.0", "e_min = true", SCHEMA, "effects.e_min"),
+    ("dummy-family = 10.0", "dummy-family = inf", SCHEMA, "effects.caps.dummy-family"),
+    ("dummy-family = 10.0", '"" = 10.0', SCHEMA, "effects.caps"),
+    ("2026-04-30", "2026-04-30T00:00:00", SCHEMA, "periods.research_end"),
+    ("[effects.caps]\ndummy-family = 10.0", "caps = 777", SCHEMA, "effects.caps"),
+    ("[market]", "[markets]", SCHEMA, "campaign.markets"),
+    ("e_min = 2.0", "e_min = 0.0", EFFECTS, "effects.e_min"),
+    ("dummy-family = 10.0", "", EFFECTS, "effects.caps"),
+    ("dummy-family = 10.0", "dummy-family = 2.0", EFFECTS, "effects.caps.dummy-family"),
+    ("false_promotion_max = 0.05", "false_promotion_max = 0.0", ERRORS, "errors.false_promotion_max"),
+    ("false_promotion_max = 0.05", "false_promotion_max = 0.0501", ERRORS, "errors.false_promotion_max"),
+    ("power_min = 0.80", "power_min = 0.7999", ERRORS, "errors.power_min"),
+    ("power_min = 0.80", "power_min = 1.0", ERRORS, "errors.power_min"),
+    ("version = 1", "version = 0", BUDGETS, "campaign.version"),
+    ("capacity_usd = 10000", "capacity_usd = 0", BUDGETS, "market.capacity_usd"),
+    ("trials = 3", "trials = 0", BUDGETS, "budgets.trials"),
+    ("confirmation_slots = 1", "confirmation_slots = 0", BUDGETS, "budgets.confirmation_slots"),
+    ("screening_seconds = 60", "screening_seconds = 0", BUDGETS, "budgets.screening_seconds"),
+    ("compute_seconds = 600", "compute_seconds = -1", BUDGETS, "budgets.compute_seconds"),
+    ("research_start = 2020-01-01", "research_start = 2026-05-01", PERIODS, "periods.research_end"),
+    ("research_end = 2026-04-30", "research_end = 2027-01-01", PERIODS, "periods.confirmation_start"),
+    ("confirmation_end = 2027-12-31", "confirmation_end = 2026-12-31", PERIODS, "periods.confirmation_end"),
+]
+
+
+@pytest.mark.parametrize(("old", "new", "code", "field"), REFUSED, ids=[new or f"no {old}" for old, new, *_ in REFUSED])
+def test_a_broken_rule_is_refused_with_its_code_and_field(
+    tmp_path: Path, old: str, new: str, code: str, field: str
+) -> None:
+    with pytest.raises(CharterError) as refusal:
+        load_charter(write(tmp_path, (old, new)))
+    assert (refusal.value.code, refusal.value.field) == (code, field)
+    assert str(refusal.value) == f"code={code} field={field}"  # never the value
+
+
+def test_confirmation_never_uses_an_inspected_date(tmp_path: Path) -> None:
+    """2026-04-30 comes after the end of research here: only the first fresh date refuses it."""
+    path = write(tmp_path, ("research_end = 2026-04-30", "research_end = 2026-04-01"), ("2027-01-01", "2026-04-30"))
+    with pytest.raises(CharterError, match="code=charter_periods field=periods.confirmation_start"):
+        load_charter(path)
+```
+
+Full diff: `git diff --no-ext-diff --no-color --full-index 92119997751046bbf8b1b34bb96713aa334bd7be 5b21099deabaaf33285ad96e2891ce4c10c3f141`, SHA-256 of its output `9a312b543516dceda4ae4adc8f2043ae40afd9e88b168ab5380ca31d71de85c8`. This dossier is not in it: it is added after.
 
 ## 7. Question for the committee
 
