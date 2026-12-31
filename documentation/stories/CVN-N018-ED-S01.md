@@ -1,6 +1,6 @@
 # Story `CVN-N018-ED-S01` — Trial reservation and sealed data
 
-**Epic**: `CVN-N018-ED` — Judge and registry · **wp**: `wp#316` · **Issue**: #26 · **State**: In progress
+**Epic**: `CVN-N018-ED` — Judge and registry · **wp**: `wp#316` · **Issue**: #26 · **State**: Developed
 
 > Identifiers only (A0011): no tracker address or link. States and their criteria: `documentation/process/STORY_WORKFLOW.md`.
 
