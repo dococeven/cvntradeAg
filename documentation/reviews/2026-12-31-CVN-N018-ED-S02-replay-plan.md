@@ -203,9 +203,9 @@ None. §3.3 applies the carried obligation to every operation, not only to the r
 
 ## Verdict
 
-**Verdict**: pending · **Date**: · **Committee session**: · **Meeting**:
+**Verdict**: `PASSED` · **Date**: 2026-12-31 · **Committee session**: `c11f1642` · **Meeting**: `meeting#321`
 
-**Blockers**:
+**Blockers**: none
 
 **Owner decision**:
 
