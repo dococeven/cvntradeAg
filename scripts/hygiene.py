@@ -90,10 +90,11 @@ def check_publish_permission(root: Path, files: list[str], policy: Policy) -> li
 
 
 ADR_FILE = re.compile(r"^A[0-9]{4}[^/]*\.md$")
-ADR_LINK = re.compile(r"\]\((?:\./)?(A[0-9]{4}[^)/\s]*\.md)\)")
+# A file name anywhere in the page, whatever the link around it; `](` ends the label of a link.
+ADR_NAME = re.compile(r"A[0-9]{4}(?:(?!\]\()[^)/\s])*\.md")
 ADR_ID = re.compile(r"A[0-9]{4}")
 ADR_ROW = re.compile(r"\| \[(A[0-9]{4})\]\((\1[^)/\s]*\.md)\) \| [^|]+ \| (draft|active)(?:, amended [^|]*)? \|")
-ADR_STATUS = re.compile(r"^\s*\*\*Status\*\*(.*)$", re.MULTILINE)
+ADR_STATUS = re.compile(r"^[^\w\n]*Status[^\w\n]*:.*$", re.MULTILINE)
 FOUNDING_ADRS = ("A0002", "A0003", "A0004")  # plan of CVN-N018-EA-S03, §3.6
 
 
@@ -104,10 +105,12 @@ def check_adr_index(root: Path, files: list[str], policy: Policy) -> list[str]:
     if not index_path.exists():
         return ["documentation/adr/index.md missing"]
     index = index_path.read_text(encoding="utf-8")
-    listed = set(ADR_LINK.findall(index))
+    listed = set(ADR_NAME.findall(index))
     problems = [f"not in index: {a}" for a in sorted(adrs - listed)]
     problems += [f"listed but missing: {a}" for a in sorted(listed - adrs)]
     problems += [f"founding ADR missing: {f}" for f in FOUNDING_ADRS if not any(a.startswith(f + "-") for a in adrs)]
+    numbers = [a[:5] for a in sorted(adrs)]
+    problems += [f"number used by two files: {n}" for n in sorted({n for n in numbers if numbers.count(n) > 1})]
     statuses: dict[str, list[str]] = {}
     for n, line in enumerate(index.splitlines(), 1):
         if "|" in line and ADR_ID.search(line):  # never skipped: an unread row would hide what it says
@@ -115,7 +118,7 @@ def check_adr_index(root: Path, files: list[str], policy: Policy) -> list[str]:
             if row is None:
                 problems.append(f"index.md:{n}: not a row `| [A0000](A0000-file.md) | title | draft or active |`")
             else:
-                statuses.setdefault(row[2], []).append(f": {row[3]}")
+                statuses.setdefault(row[2], []).append(f"**Status**: {row[3]}")
     for adr in sorted(adrs & listed):
         declared = ADR_STATUS.findall((root / prefix / adr).read_text(encoding="utf-8"))
         if len(declared) != 1 or declared != statuses.get(adr):
