@@ -398,7 +398,9 @@ def test_a_stale_bytecode_does_not_change_the_rules(copied: Path) -> None:
 
 def test_the_version_covers_the_loader_and_the_limits_between_modules(copied: Path) -> None:
     def version() -> str:
-        return run(copied, program="import cvntradeag; print(cvntradeag.JUDGE)").strip()
+        printed = run(copied, program="import cvntradeag; print(cvntradeag.JUDGE)").strip()
+        assert journal.is_sha256(printed)  # an import that fails would be another text too
+        return printed
 
     assert version() == journal.JUDGE
     verdict = copied.with_name("verdict.py")
