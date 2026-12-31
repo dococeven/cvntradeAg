@@ -35,3 +35,4 @@ Yes: a committee `pr_review` is required at PR time (G5).
 | Branch | `feat/cvn-n018-ec-s01-admission-filter` |
 | Plan dossier | `documentation/reviews/2026-12-31-CVN-N018-EC-S01-admission-filter-plan.md` |
 | Plan review | Revision 1: `PASSED`, session `a44c3471`, `meeting#308` |
+| PR | #29 |
