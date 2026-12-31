@@ -15,7 +15,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from cvntradeag import admission
 from cvntradeag.admission import PREREQUISITES, Reason, Screening, is_finite, refusal_reasons, require
@@ -91,13 +91,18 @@ def _checked(hypothesis: Hypothesis) -> Hypothesis:
 
 
 def _decimal(text: Any) -> Decimal:
-    require(type(text) is str, "number")
+    """As the registry writes it: `str` of the value, and nothing that `Decimal` would only tolerate."""
+    require(type(text) is str and str(Decimal(text)) == text, "number")
     return Decimal(text)
 
 
+def _list(value: Any) -> list[Any]:
+    require(type(value) is list, "list")
+    return cast("list[Any]", value)
+
+
 def _interval(bounds: Any) -> Interval:
-    require(type(bounds) is list, "interval")
-    lower, upper = bounds
+    lower, upper = _list(bounds)
     return Interval(_decimal(lower), _decimal(upper))
 
 
@@ -132,7 +137,7 @@ class State:
 
     def open_trial(self, number: int) -> Trial:
         trial = self.trials.get(number)
-        if trial is None or not trial.is_open:
+        if type(number) is not int or trial is None or not trial.is_open:  # 1.0 and true would find trial 1
             raise RegistryError("trial_not_open")
         return trial
 
@@ -146,7 +151,7 @@ class State:
         return decision
 
     def trial_to_confirm(self, number: int) -> Trial:
-        _refuse_if(number not in self.unconfirmed, "not_pending")
+        _refuse_if(type(number) is not int or number not in self.unconfirmed, "not_pending")
         return self.trials[number]
 
     def require_unopened(self) -> None:
@@ -158,7 +163,9 @@ class State:
         _refuse_if(self.closed, "campaign_closed")
         _refuse_if(content["access"] not in self.access, "reconciliation_failed")
         _refuse_if((self.charter is None) != (content["kind"] == "opened"), "campaign_incomplete")
-        self.seen = self.access.index(content["access"])
+        seen = self.access.index(content["access"])
+        _refuse_if(self.confirmation_failed and seen != self.seen, "reconciliation_failed")  # an access after a failure
+        self.seen = seen
         KINDS[content["kind"]](self, line)
 
     def _opened(self, line: Line) -> None:
@@ -167,7 +174,11 @@ class State:
 
     def _requested(self, line: Line) -> None:
         content = line.content
-        given, screened, reasons = content["hypothesis"], content["screening"], tuple(map(Reason, content["reasons"]))
+        given, screened, reasons = (
+            content["hypothesis"],
+            content["screening"],
+            tuple(map(Reason, _list(content["reasons"]))),
+        )
         effect = _decimal(given["expected_annual_excess"])
         hypothesis = _checked(Hypothesis(**{**given, "expected_annual_excess": effect}))
         mde = None if screened["mde"] is None else _decimal(screened["mde"])
@@ -198,7 +209,7 @@ class State:
         _refuse_if(any(trial.is_open for trial in self.trials.values()), "trial_open")
         _refuse_if(not 1 <= len(batch) <= self.rules().confirmation_slots or len(set(batch)) < len(batch), "batch")
         promoted = {number for number, trial in self.trials.items() if trial.verdict is Verdict.PROMOTE}
-        _refuse_if(not promoted.issuperset(batch), "batch")
+        _refuse_if(any(type(number) is not int for number in batch) or not promoted.issuperset(batch), "batch")
         self.authorization, self.unconfirmed = line.sha256, batch
 
     def _confirmed(self, line: Line) -> None:

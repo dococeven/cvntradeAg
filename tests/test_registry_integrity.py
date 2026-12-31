@@ -91,6 +91,8 @@ REFUSED = request_line(
     reasons=["coverage"],
     verdict="INFEASIBLE",
 )
+FAILED = {"access": EMPTY, "trial": 1, "code": "interrupted"}
+NOT_LISTS: list[Any] = [{}, "", None, [None]]
 INCOMPLETE = [
     *(("requested", without(request_line("b"), name)) for name in request_line("b")),
     *(
@@ -116,11 +118,18 @@ INCOMPLETE = [
             request_line("b")["screening"] | {"mde": "9"},
         )
     ),
+    *(("requested", request_line("b", reasons=given)) for given in NOT_LISTS),
+    (
+        "requested",
+        request_line("b") | {"hypothesis": request_line("b")["hypothesis"] | {"expected_annual_excess": " 8"}},
+    ),
     ("requested", request_line("b", verdict="PROMOTE")),
     ("requested", REFUSED | {"verdict": None}),
     ("requested", REFUSED | {"reasons": ["causality"]}),
     ("requested", REFUSED | {"reasons": ["coverage", "causality"]}),
     *(("judged", without(DECIDED, name)) for name in DECIDED),
+    *(("judged", DECIDED | {"trial": given}) for given in (True, 1.0, "1", [1], None, 0)),
+    *(("failed", {"access": EMPTY, "trial": given, "code": "interrupted"}) for given in (True, 1.0, "1", None)),
     *(
         ("judged", DECIDED | {"evidence": given})
         for given in (
@@ -145,7 +154,12 @@ def test_a_line_without_all_its_evidence_stops_everything(campaign: str) -> None
     """Each line is right but for one thing. The first loop shows that the whole lines are accepted."""
     ask()
     shutil.copy(file(REGISTRY), file("copy"))
-    for kind, fields in (("requested", request_line("b")), ("requested", REFUSED), ("judged", DECIDED)):
+    for kind, fields in (
+        ("requested", request_line("b")),
+        ("requested", REFUSED),
+        ("judged", DECIDED),
+        ("failed", FAILED),
+    ):
         forge(REGISTRY, kind, **fields)
         assert ask("z").outcome == "reserved"
         shutil.copy(file("copy"), file(REGISTRY))
@@ -166,6 +180,7 @@ def test_a_line_without_all_its_evidence_stops_everything(campaign: str) -> None
         ("confirmed", without(DECIDED, "evidence")),
         ("confirmed", without(DECIDED, "excluded")),
         ("confirmed", DECIDED | {"verdict": "INFEASIBLE"}),
+        *(("confirmed", DECIDED | {"trial": given}) for given in (True, 1.0, "1", None)),
         ("confirmation_failed", {}),
         ("confirmation_failed", {"code": "The value was 87.5"}),
     ],
@@ -268,14 +283,54 @@ def test_an_opening_that_nobody_authorised_stops_everything(campaign: str) -> No
         raise AssertionError("the campaign was given")
 
 
-def test_an_access_after_a_final_line_is_seen(approved: Path) -> None:
+@pytest.mark.parametrize("closed", [False, True])
+def test_an_access_after_a_final_line_is_seen(approved: Path, closed: bool) -> None:
     authorized()
     with locked(file(REGISTRY)) as journal:
         authorization = journal.head
     record_confirmation_failure(ID, "cancelled")
-    forge(ACCESS_LOG, "opening", authorization=authorization)
-    with pytest.raises(RegistryError, match="reconciliation_failed"):
+    if closed:
         close_campaign(ID)
+    forge(ACCESS_LOG, "opening", authorization=authorization)
+    refused(lambda: close_campaign(ID), "reconciliation_failed")
+    with pytest.raises(RegistryError, match="^code=reconciliation_failed$"), registry.held(ID):
+        raise AssertionError("the campaign was given")
+
+
+@pytest.mark.parametrize("before", [0, 1])
+def test_a_closing_does_not_hide_an_access_after_a_failure(approved: Path, before: int) -> None:
+    """The closing line has seen the late access: only the failure shows that it came too late."""
+    authorized()
+    with locked(file(REGISTRY)) as journal:
+        accesses: list[tuple[str, dict[str, Any]]] = [("opening", {"authorization": journal.head}), ("read", READ)]
+    for kind, fields in accesses[:before]:
+        forge(ACCESS_LOG, kind, **fields)
+    record_confirmation_failure(ID, "cancelled")
+    shutil.copy(file(REGISTRY), file("copy"))
+    close_campaign(ID)  # without a late access, the same history is accepted
+    with registry.held(ID) as campaign:
+        assert campaign.state.closed
+    shutil.copy(file("copy"), file(REGISTRY))
+    for kind, fields in accesses[before:]:
+        forge(ACCESS_LOG, kind, **fields)
+        with locked(file(ACCESS_LOG)) as log:
+            late = log.head
+        forge(REGISTRY, "closed", access=late)
+        with pytest.raises(RegistryError, match="^code=reconciliation_failed$"), registry.held(ID):
+            raise AssertionError("the campaign was given")
+        shutil.copy(file("copy"), file(REGISTRY))
+
+
+@pytest.mark.parametrize("trials", [[True], [1.0], ["1"], "1", {"1": 1}, 1, None, [2], [1, 1], []])
+def test_a_batch_that_is_not_a_list_of_promoted_trials_opens_nothing(campaign: str, trials: Any) -> None:
+    promote()
+    shutil.copy(file(REGISTRY), file("copy"))
+    forge(REGISTRY, "opening_authorized", access=EMPTY, trials=trials)
+    refused(lambda: open_once(ID, unreachable), "journal_corrupt")
+    assert lines(ACCESS_LOG) == []
+    shutil.copy(file("copy"), file(REGISTRY))
+    forge(REGISTRY, "opening_authorized", access=EMPTY, trials=[1])
+    assert open_once(ID, lambda: b"dummy") == b"dummy"
 
 
 def test_an_access_log_put_back_to_an_older_state_is_seen(approved: Path, tmp_path: Path) -> None:
