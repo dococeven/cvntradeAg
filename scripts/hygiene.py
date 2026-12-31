@@ -5,7 +5,8 @@ Each subcommand is one rule and prints `rule=<id> result=pass|fail`:
 
   actions-unpinned        every third-party `uses:` is a 40-hex commit SHA
   publish-permission      no `packages: write`, `id-token: write` or publish/push step
-  adr-index               the ADR files equal the set listed in documentation/adr/index.md
+  adr-index               the ADR files equal the set listed in documentation/adr/index.md, with the same
+                          status, and the founding ones (A0002 to A0004) are present
   policy-render           .coderabbit.yaml policy block matches policy.toml (--write regenerates)
   secrets-scan            detect-secrets against .secrets.baseline, on every tracked file
   private-files [FILE..]  no private, data, log, registry or database file (tracked, or the given files)
@@ -89,7 +90,12 @@ def check_publish_permission(root: Path, files: list[str], policy: Policy) -> li
 
 
 ADR_FILE = re.compile(r"^A[0-9]{4}[^/]*\.md$")
-ADR_LINK = re.compile(r"\]\((?:\./)?(A[0-9]{4}[^)/\s]*\.md)\)")
+# A file name anywhere in the page, whatever the link around it; `](` ends the label of a link.
+ADR_NAME = re.compile(r"A[0-9]{4}(?:(?!\]\()[^)/\s])*\.md")
+ADR_ID = re.compile(r"A[0-9]{4}")
+ADR_ROW = re.compile(r"\| \[(A[0-9]{4})\]\((\1[^)/\s]*\.md)\) \| [^|]+ \| (draft|active)(?:, amended [^|]*)? \|")
+ADR_STATUS = re.compile(r"^[^\w\n]*Status[^\w\n]*:.*$", re.MULTILINE)
+FOUNDING_ADRS = ("A0002", "A0003", "A0004")  # plan of CVN-N018-EA-S03, §3.6
 
 
 def check_adr_index(root: Path, files: list[str], policy: Policy) -> list[str]:
@@ -97,10 +103,26 @@ def check_adr_index(root: Path, files: list[str], policy: Policy) -> list[str]:
     adrs = {f[len(prefix) :] for f in files if f.startswith(prefix) and ADR_FILE.match(f[len(prefix) :])}
     index_path = root / ADR_DIR_REL / "index.md"
     if not index_path.exists():
-        return ["documentation/adr/index.md missing"] if adrs else []
-    listed = set(ADR_LINK.findall(index_path.read_text(encoding="utf-8")))
+        return ["documentation/adr/index.md missing"]
+    index = index_path.read_text(encoding="utf-8")
+    listed = set(ADR_NAME.findall(index))
     problems = [f"not in index: {a}" for a in sorted(adrs - listed)]
     problems += [f"listed but missing: {a}" for a in sorted(listed - adrs)]
+    problems += [f"founding ADR missing: {f}" for f in FOUNDING_ADRS if not any(a.startswith(f + "-") for a in adrs)]
+    numbers = [a[:5] for a in sorted(adrs)]
+    problems += [f"number used by two files: {n}" for n in sorted({n for n in numbers if numbers.count(n) > 1})]
+    statuses: dict[str, list[str]] = {}
+    for n, line in enumerate(index.splitlines(), 1):
+        if "|" in line and ADR_ID.search(line):  # never skipped: an unread row would hide what it says
+            row = ADR_ROW.fullmatch(line)
+            if row is None:
+                problems.append(f"index.md:{n}: not a row `| [A0000](A0000-file.md) | title | draft or active |`")
+            else:
+                statuses.setdefault(row[2], []).append(f"**Status**: {row[3]}")
+    for adr in sorted(adrs & listed):
+        declared = ADR_STATUS.findall((root / prefix / adr).read_text(encoding="utf-8"))
+        if len(declared) != 1 or declared != statuses.get(adr):
+            problems.append(f"not one status, the same in the file and in one row of the index: {adr}")
     return problems
 
 

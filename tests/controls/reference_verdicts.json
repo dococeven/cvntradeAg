@@ -1,0 +1,17 @@
+{
+  "e_min": 2,
+  "cap": 10,
+  "cases": [
+    {"id": "R01", "expected_effect": 4, "mde": 6, "missing": [], "interval": null, "verdict": "INFEASIBLE"},
+    {"id": "R02", "expected_effect": 6, "mde": 6, "missing": [], "interval": [3, 9], "verdict": "PROMOTE"},
+    {"id": "R03", "expected_effect": 8, "mde": 2, "missing": [], "interval": null, "verdict": "INFEASIBLE"},
+    {"id": "R04", "expected_effect": 12, "mde": 6, "missing": [], "interval": null, "verdict": "INFEASIBLE"},
+    {"id": "R05", "expected_effect": 8, "mde": 6, "missing": ["data_rights"], "interval": null, "verdict": "INFEASIBLE"},
+    {"id": "R06", "expected_effect": 8, "mde": 6, "missing": [], "interval": [-1, 5], "verdict": "INCONCLUSIVE"},
+    {"id": "R07", "expected_effect": 8, "mde": 6, "missing": [], "interval": [-3, 1], "verdict": "KILL"},
+    {"id": "R08", "expected_effect": 8, "mde": 6, "missing": [], "interval": [3, 9], "verdict": "PROMOTE"},
+    {"id": "R09", "expected_effect": 8, "mde": 6, "missing": [], "interval": [-3, 2], "verdict": "INCONCLUSIVE"},
+    {"id": "R10", "expected_effect": 8, "mde": 6, "missing": [], "interval": [2, 8], "verdict": "INCONCLUSIVE"},
+    {"id": "R11", "expected_effect": 8, "mde": 6, "missing": [], "interval": [2.5, 5], "verdict": "PROMOTE"}
+  ]
+}

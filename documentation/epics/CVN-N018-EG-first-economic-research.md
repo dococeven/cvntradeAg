@@ -1,12 +1,12 @@
 # Epic `CVN-N018-EG` — First economic research
 
-**Letter**: G · **Milestones**: M0, M3, M4 · **wp**: `wp#306` · **Issue**: #8 · **Status**: open
+**Letter**: G · **Milestones**: M0, M1b, M3, M4 · **wp**: `wp#306` · **Issue**: #8 · **Status**: open
 
 > Identifiers only (A0011): no tracker address or link.
 
 ## Goal
 
-First the measure of what the research agent contributes, against a script and a single model call, on hidden files (M0). Then one new, authorised campaign on a family chosen by the owner, ending in a verdict, an independent review and separate conclusions (M3).
+First the measure of what the research agent contributes, against a script and a single model call, on hidden files (M0). That comparison ended without a result; it is asked again on a task that iterates (M1b). Then one new, authorised campaign on a family chosen by the owner, ending in a verdict, an independent review and separate conclusions (M3).
 
 ## Out of scope
 
@@ -25,6 +25,7 @@ First the measure of what the research agent contributes, against a script and a
 | G5 | `CVN-N018-EG-S05` | B023 | M4 | Episodic memory evaluated | A future or sealed case can never resurface; repeated errors measured with and without consultation |
 | G6 | `CVN-N018-EG-S06` | B025 | M4 | Adaptive against fixed allocation | Net difference, drawdown and turnover cost at comparable risk |
 | G7 | `CVN-N018-EG-S07` | B054 | M4 | Validity on another universe | Second population, benchmark and limits fixed before the test; a period already seen is a robustness control only |
+| G8 | `CVN-N018-EG-S08` | — | M1b | Contribution of an agent that iterates | On synthetic worlds with known true effects, one call, several independent calls and an agent with feedback compared at the same total budget, with the verdicts of the judge of M1; every attempt counted; minimum gain fixed before the run; the owner's decision recorded. The simulation of the worlds belongs to this Story: the engine of Epic E comes later |
 
 Milestones M0 to M4 are defined in the Need, section 6. The backlog reference is the owner's working reference; the Story id is the identifier used everywhere else.
 

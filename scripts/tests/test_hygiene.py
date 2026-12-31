@@ -60,14 +60,20 @@ class ActionsAndPublishTest(TempTree):
 
 
 class AdrIndexTest(TempTree):
+    STATUS = "not one status, the same in the file and in one row of the index: A0002-two.md"
+
     def setUp(self) -> None:
         super().setUp()
-        self.write("documentation/adr/A0001-one.md", "# A0001\n")
-        self.write("documentation/adr/A0002-two.md", "# A0002\n")
-        self.index("A0001-one.md", "A0002-two.md")
+        self.adrs = ("A0001-one.md", "A0002-two.md", "A0003-three.md", "A0004-four.md")
+        for name in self.adrs:
+            self.adr(name)
+        self.index(*self.adrs)
 
-    def index(self, *names: str) -> None:
-        rows = "\n".join(f"| [{n[:5]}]({n}) | t | draft |" for n in names)
+    def adr(self, name: str, status: str = "draft") -> None:
+        self.write(f"documentation/adr/{name}", f"# {name[:5]}\n\n**Status**: {status}\n")
+
+    def index(self, *names: str, status: str = "draft") -> None:
+        rows = "\n".join(f"| [{n[:5]}]({n}) | t | {status} |" for n in names)
         self.write("documentation/adr/index.md", f"| ADR | Title | Status |\n|---|---|---|\n{rows}\n")
 
     def problems(self) -> list[str]:
@@ -77,16 +83,124 @@ class AdrIndexTest(TempTree):
         self.assertEqual(self.problems(), [])
 
     def test_addition_not_indexed(self) -> None:
-        self.write("documentation/adr/A0003-three.md", "# A0003\n")
-        self.assertEqual(self.problems(), ["not in index: A0003-three.md"])
+        self.adr("A0006-six.md")
+        self.assertEqual(self.problems(), ["not in index: A0006-six.md"])
 
     def test_rename_not_indexed(self) -> None:
         (self.root / "documentation/adr/A0002-two.md").rename(self.root / "documentation/adr/A0002-renamed.md")
         self.assertEqual(len(self.problems()), 2)
 
     def test_deletion_still_indexed(self) -> None:
-        (self.root / "documentation/adr/A0002-two.md").unlink()
-        self.assertEqual(self.problems(), ["listed but missing: A0002-two.md"])
+        (self.root / "documentation/adr/A0001-one.md").unlink()
+        self.assertEqual(self.problems(), ["listed but missing: A0001-one.md"])
+
+    def test_every_adr_deleted_with_the_index(self) -> None:
+        shutil.rmtree(self.root / "documentation")
+        self.assertEqual(self.problems(), ["documentation/adr/index.md missing"])
+
+    def test_founding_adr_deleted_with_its_index_line(self) -> None:
+        for founding in self.adrs[1:]:
+            with self.subTest(founding=founding):
+                (self.root / "documentation/adr" / founding).unlink()
+                self.index(*(name for name in self.adrs if name != founding))
+                self.assertEqual(self.problems(), [f"founding ADR missing: {founding[:5]}"])
+                self.adr(founding)
+
+    def test_status_is_that_of_the_index(self) -> None:
+        self.index(*self.adrs, status="draft, amended 2026-12-30 (`X`)")
+        self.assertEqual(self.problems(), [])
+        for status in ("active", "unknown", "", "draft, active"):
+            with self.subTest(status=status):
+                self.adr("A0002-two.md", status)
+                self.assertEqual(self.problems(), [self.STATUS])
+
+    def append_to(self, name: str, text: str) -> None:
+        with (self.root / "documentation/adr" / name).open("a", encoding="utf-8") as handle:
+            handle.write(text)
+
+    def test_two_rows_for_one_adr(self) -> None:
+        """In both orders, and when the two rows agree."""
+        row = "| [A0002](A0002-two.md) | t | {} |\n"
+        others = [name for name in self.adrs if name != "A0002-two.md"]
+        for pair in (("active", "draft"), ("draft", "active"), ("draft", "draft")):
+            with self.subTest(pair=pair):
+                self.index(*others)
+                for status in pair:
+                    self.append_to("index.md", row.format(status))
+                self.assertEqual(self.problems(), [self.STATUS])
+
+    def test_two_statuses_in_one_file(self) -> None:
+        for first, second in (("draft", "active"), ("active", "draft"), ("draft", "draft"), ("draft", "unknown")):
+            with self.subTest(first=first, second=second):
+                self.adr("A0002-two.md", first)
+                self.append_to("A0002-two.md", f"\n**Status**: {second}\n")
+                self.assertEqual(self.problems(), [self.STATUS])
+
+    def test_the_same_duplicate_in_the_file_and_in_the_index(self) -> None:
+        self.append_to("index.md", "| [A0002](A0002-two.md) | t | draft |\n")
+        self.append_to("A0002-two.md", "\n**Status**: draft\n")
+        self.assertEqual(self.problems(), [self.STATUS])
+
+    def test_a_row_is_never_skipped(self) -> None:
+        """A complete row for a missing file gives one problem; an incomplete one gives two."""
+        missing = "listed but missing: A0099-absent.md"
+        self.append_to("index.md", "| [A0099](A0099-absent.md) | t | draft |\n")
+        self.assertEqual(self.problems(), [missing])
+        for row in (
+            "| [A0099](A0099-absent.md) | t | draft",
+            "| [A0099](A0099-absent.md) | t |",
+            "| [A0099](A0099-absent.md) | t",
+            "[A0099](A0099-absent.md) | t | draft |",
+            "| [A0099](A0099-absent.md) | t | unknown |",
+            "| [A0098](A0099-absent.md) | t | draft |",
+        ):
+            with self.subTest(row=row):
+                self.index(*self.adrs)
+                self.append_to("index.md", row + "\n")
+                problems = self.problems()
+                self.assertEqual((len(problems), problems[0]), (2, missing))
+                self.assertIn("index.md:7: not a row", problems[1])
+
+    def test_an_unreadable_row_for_an_existing_adr(self) -> None:
+        for row in ("| [A0002](A0002-two.md) | t | active", "| A0002 | t | active |", "| [A0002](A0002-two.md#x) | t | active |"):
+            with self.subTest(row=row):
+                self.index(*self.adrs)
+                self.append_to("index.md", row + "\n")
+                self.assertEqual(len(self.problems()), 1)
+
+    def test_a_missing_file_is_seen_in_every_form(self) -> None:
+        forms = ("[x]({})", "[x]({}#history)", "[x](./{})", "[x](../adr/{}#a)", '[x]({} "t")', "[x](<{}>)", "[x]: {}", "`{}`")
+        for form in forms:
+            for place in ("\nSee {}\n", "| [A0006](A0006-six.md) | See {} | draft |\n"):
+                with self.subTest(form=form, place=place):
+                    self.adr("A0006-six.md")
+                    self.index(*self.adrs)
+                    row = place if place.startswith("|") else "| [A0006](A0006-six.md) | t | draft |\n" + place
+                    self.append_to("index.md", row.format(form.format("A0001-one.md")))
+                    self.assertEqual(self.problems(), [])
+                    self.index(*self.adrs)
+                    self.append_to("index.md", row.format(form.format("A0099-absent.md")))
+                    self.assertEqual(self.problems(), ["listed but missing: A0099-absent.md"])
+
+    def test_a_number_has_one_file(self) -> None:
+        """Each file agrees with its own row, in both orders and when the statuses are equal."""
+        for status in ("active", "draft"):
+            for first in (True, False):
+                with self.subTest(status=status, first=first):
+                    self.adr("A0002-other.md", status)
+                    row = f"| [A0002](A0002-other.md) | t | {status} |\n"
+                    self.index(*(() if first else self.adrs))
+                    self.append_to("index.md", row)
+                    for name in self.adrs if first else ():
+                        self.append_to("index.md", f"| [{name[:5]}]({name}) | t | draft |\n")
+                    self.assertEqual(self.problems(), ["number used by two files: A0002"])
+
+    def test_a_status_written_in_another_way(self) -> None:
+        for line in ("**Status:** active", "Status: active", "- **Status**: active", "## Status: active"):
+            with self.subTest(line=line):
+                self.adr("A0002-two.md")
+                self.append_to("A0002-two.md", f"\n{line}\n")
+                self.assertEqual(self.problems(), [self.STATUS])
 
     def test_repository_index_passes(self) -> None:
         files = [str(p.relative_to(ROOT)) for p in (ROOT / "documentation/adr").iterdir()]

@@ -8,7 +8,7 @@ The repository is public. Market data, the trial registry and access logs are pr
 
 ## Status
 
-**First code: the bench and the agent of M0.** `src/cvntradeag/` holds `log_event`, the bench (`bench.py`) and its attempt record (`attempts.py`), from Story `CVN-N018-EA-S02`; the agent (`agent/`), the check and score of an answer (`answers.py`), the rates of a batch (`rates.py`, from `CVN-N018-EF-S02`), the model client (`client.py`) and the commands (`m0.py`), from `CVN-N018-EF-S01`. No judge, registry or data reader exists yet. The committee review context is `documentation/process/COMMITTEE_CONTEXT.md`.
+**M0 is over, M1 has started.** M0 ended on 2026-12-30 without the comparison of its three methods: the added value of the agent is not demonstrated, and a single model call is the provisional reference. The script and the single call are not on `main` (Story `CVN-N018-EG-S01`). `src/cvntradeag/` holds `log_event`, the bench (`bench.py`) and its attempt record (`attempts.py`), from Story `CVN-N018-EA-S02`; the agent (`agent/`), the check and score of an answer (`answers.py`), the rates of a batch (`rates.py`, from `CVN-N018-EF-S02`), the model client (`client.py`) and the commands (`m0.py`), from `CVN-N018-EF-S01`. For M1, `charter.py` reads the charter of a campaign (`CVN-N018-EA-S03`); the dummy charter and the verdicts that the judge must give are frozen in `tests/controls/`. No judge, registry or data reader exists yet, and no new agent Story starts before the owner's decision after `CVN-N018-EG-S08` (Need, section 6). The committee review context is `documentation/process/COMMITTEE_CONTEXT.md`.
 
 ## Simplicity
 
