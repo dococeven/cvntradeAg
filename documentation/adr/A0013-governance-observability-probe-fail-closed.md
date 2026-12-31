@@ -1,10 +1,10 @@
-# A0013 — Governance observability probe, fail-closed; run telemetry is decided with the judge
+# A0013 — Governance observability probe, fail-closed; judge runs export no telemetry
 
 **Status**: draft
 **Date**: 2026-12-26
 **Introduced by**: `CVN-N018-EA-S01`
 **Supersedes**: none · **Superseded by**: none
-**History**: New. Adapted from the ADR of the same number in the owner's other governed repositories, where it also governs a running service. This repository has no service: the part that concerns the governance skills is kept, and the telemetry of the laboratory's own runs is left as an open decision. Amended 2026-12-27 (plan revisions 2 and 2.1): the runs of M0 are allowed without export, and every attempt counts.
+**History**: New. Adapted from the ADR of the same number in the owner's other governed repositories, where it also governs a running service. This repository has no service: the part that concerns the governance skills is kept, and the telemetry of the laboratory's own runs is left as an open decision. Amended 2026-12-27 (plan revisions 2 and 2.1): the runs of M0 are allowed without export, and every attempt counts. Amended 2026-12-31 by `CVN-N018-ED-S01`, on the owner's decision (plan session `ca418170`): judge runs export no telemetry.
 
 ## Context
 
@@ -12,7 +12,7 @@ In the owner's other repositories, nothing runs without the full chain OpenTelem
 
 ## Decision
 
-Every governance skill starts with `make obs-check`, an end-to-end probe through the owner's observability chain, with no default success. Whether the laboratory's runs also export telemetry, and with which fail-closed rule, is decided by the Story that builds the judge (`CVN-N018-ED`), by amending this ADR before any judge run. The runs of the agentic MVP (M0) precede the judge: they are allowed without telemetry export, with a local trace and their cost.
+Every governance skill starts with `make obs-check`, an end-to-end probe through the owner's observability chain, with no default success. The runs of the judge export no telemetry: the registry and the access log are the proof and must work without a network, and an export would add a way out for results that agents must not see. The owner looks at this decision again before the first real campaign (`CVN-N018-ED-S05`). The runs of the agentic MVP (M0) precede the judge: they are allowed without telemetry export, with a local trace and their cost.
 
 ## Invariants
 
@@ -22,7 +22,7 @@ Every governance skill starts with `make obs-check`, an end-to-end probe through
 4. The collector's address and credentials are runtime configuration on the owner's machine only; none appears in this repository (A0009, A0011).
 5. Dashboards, if any, are JSON under `observability/dashboards/`, with no address.
 6. No telemetry field carries market data, a candidate result or registry content (A0008 invariant 2).
-7. No judge run exports telemetry before this ADR is amended with the rule that governs it *(process: the plan dossier of the first `CVN-N018-ED` Story)*.
+7. Judge runs export no telemetry. The audit trail is the registry and the access log; if either cannot be written or read, the run stops. A Story that needs an export amends this ADR first. Checked by the sentinel test (`tests/controls/test_reception.py`) and the import boundary (`tests/test_imports.py`).
 8. M0 runs export no telemetry. Each attempt is recorded outside the repository before its launch (method and version, case id), then completed with its output, outcome and cost. Every assigned attempt stays in the denominator, for every method: an error, a timeout, an invalid output or a lost trace scores zero, and a relaunch never replaces an attempt. A justified abstention is not an error; the correction grid scores it. If a trace or a cost that the comparison needs cannot be recovered, no positive conclusion is drawn. This rule is frozen before any M0 evaluation *(process: the plan dossiers of the M0 Stories)*.
 
 ## Alternatives rejected
@@ -31,7 +31,7 @@ Requiring an OTLP export for every local run now (a decision about a judge that 
 
 ## Consequences
 
-The skills behave as in the owner's other repositories. One decision stays open and is named.
+The skills behave as in the owner's other repositories. A campaign has no live dashboard.
 
 ## Rollback
 

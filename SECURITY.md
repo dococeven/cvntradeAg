@@ -6,7 +6,7 @@ Report vulnerabilities **privately** through GitHub: open the repository's **Sec
 
 Include what you found, how to reproduce it, and its impact. Do not include real secrets, keys, market data or private results in the report; describe them instead.
 
-Status: **first code, the isolated bench and the agent of M0.** There is no released version and nothing is deployed: the laboratory runs locally, places no order and holds no venue credential. Reports about the bench's isolation and the governance layer (guardrails, CI, hooks) are welcome.
+Status: **first code: the isolated bench and the agent of M0, and the judge's registry on dummy data.** There is no released version and nothing is deployed: the laboratory runs locally, places no order and holds no venue credential. Reports about the bench's isolation and the governance layer (guardrails, CI, hooks) are welcome.
 
 ## Threat model
 
@@ -34,6 +34,8 @@ cvntradeAg decides which research hypotheses are promoted. Its inputs are writte
 | Risk | Why it is accepted | Source |
 |---|---|---|
 | Sealed data is downloaded outside the data reader | No local mechanism can prevent it and the access log would not show it; one operator holds every human role, so independence is mechanical, not personal | A0002, consequences; Need, section 5 |
+| The files of a campaign are replaced: folder deleted and opened again, both files rewritten, an older copy put back, another account or machine | The hashes show an edit or a gap, not a careful forgery, nor the removal of the last lines. The access log put back to empty is not seen from the commit of an opening until the registry records a later line, a reader killed in between included. Accepted on dummy data only; an independent copy of the last hashes is an obligation of `CVN-N018-ED-S05` | Plan of `CVN-N018-ED-S01`, §3.7 |
+| An old local copy of `main` hides that a charter was superseded or a campaign closed | The judge has no network; the command that opens a campaign fetches first and stops if it cannot (`CVN-N018-EA-S04`) | Plan of `CVN-N018-ED-S01`, §3.7 |
 | A flaw of the judge that no control exercises | Negative and positive controls run before trials; the decisive statistics of the first campaign are recomputed independently | A0002; Need, K3 |
 | A look-ahead the truncation test cannot see, such as a data vendor's revised history | Dated inventories, checksums and a recorded data version per verdict | A0003, consequences |
 | Planted effects that do not resemble a real one | Several shapes are planted: persistent, episodic, concentrated | A0004, consequences |
@@ -51,7 +53,7 @@ cvntradeAg decides which research hypotheses are promoted. Its inputs are writte
 Each item has a recorded proof (test run, registry record or PR) before the first economic trial (`CVN-N018-EG`).
 
 - [ ] The judge release is qualified: false promotion per campaign at most 5 % and power at the declared minimum detectable effect at least 80 %, with simultaneous bounds (Need, K1).
-- [ ] The reception test of the registry and the data reader passes: a too-weak hypothesis, two concurrent requests for the last slot and a confirmation interrupted after reading give a refusal without debit, one reservation, one opening and no promotion.
+- [ ] The reception test of the registry and the data reader passes (on dummy data: `tests/controls/test_reception.py`; again with the real reader): a too-weak hypothesis, two concurrent requests for the last slot and a confirmation interrupted after reading give a refusal without debit, one reservation, one opening and no promotion.
 - [ ] Nothing dated 2026-05-01 or later is on the machine; the confirmation period is disjoint from every research period.
 - [ ] A strategy attempting a file or network access fails; a deliberately leaking strategy fails the truncation test.
 - [ ] The charter hash is in `anchors/anchors.txt` on the default branch before the first trial, and CI refuses an edit of an existing anchor.

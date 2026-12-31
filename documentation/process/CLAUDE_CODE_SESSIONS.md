@@ -145,26 +145,35 @@ The Story ended before the comparison (its record, "Outcome"). The obligations o
 
 ### From the plan of `CVN-N018-EC-S01`
 
-- [ ] `CVN-N018-ED-S01` records every screening attempt, admitted or refused, with its inputs, the justification of the expected effect, its reasons and the hash of the charter. A larger expected effect after a refusal stays visible.
-- [ ] `CVN-N018-ED-S01` binds an admission to one hypothesis with its parameters, one screening and one charter, and debits only that hypothesis. The hash of the charter alone is not enough: an admission of A never pays for B.
-- [ ] `CVN-N018-ED-S01` gives the filter an expected effect on the scale and horizon of the charter. The hypothesis file of M0 has its own horizon: no implicit conversion.
+- [x] `CVN-N018-ED-S01` records every screening attempt, admitted or refused, with its inputs, the justification of the expected effect, its reasons and the hash of the charter. A larger expected effect after a refusal stays visible.
+- [x] `CVN-N018-ED-S01` binds an admission to one hypothesis with its parameters, one screening and one charter, and debits only that hypothesis. The hash of the charter alone is not enough: an admission of A never pays for B.
+- [x] `CVN-N018-ED-S01` gives the filter an expected effect on the scale and horizon of the charter. The hypothesis file of M0 has its own horizon: no implicit conversion.
 - [ ] `CVN-N018-EC-S04` replaces the dummy `MDE`, caps the compute of screening (`screening_seconds`), and checks the power at the proposed effect if power does not always grow with the effect (Need, section 2).
 
 ### From the plan of `CVN-N018-EC-S02`
 
-- [ ] `CVN-N018-ED-S01` records the verdict with its two inputs: the reasons as recorded at admission, never computed again, and the evidence. The record says which required effect was excluded.
+- [x] `CVN-N018-ED-S01` records the verdict with its two inputs: the reasons as recorded at admission, never computed again, and the evidence. The record says which required effect was excluded.
 - [ ] `CVN-N018-EC-S04` measures the joint power: the probability that every condition of `PROMOTE` holds at once, for a candidate that truly meets them all.
 - [ ] `CVN-N018-EC-S04` measures the false rejection: how often `KILL` falls on a candidate that truly meets every required effect. A0004 sets no limit for it; the Story reports it and proposes one if needed. A false `KILL` is only one way to miss a good candidate.
 - [ ] `CVN-N018-EC-S04` tells the promotion at the first look from the final one, under the registered extension rule. `KILL` instead of `INCONCLUSIVE` changes nothing at the first look; it can lower the final promotion, because it closes the way to a funded extension.
 - [ ] `CVN-N018-EC-S04` keeps the dependence between the excess and the absolute return in its simulations, and includes candidates that fail the absolute condition alone.
 - [ ] Epic E computes both intervals from the same simulated positions and costs, on the same calendar.
 
+### From the plan of `CVN-N018-ED-S01`
+
+- [ ] `CVN-N018-ED-S02` compares the version of the judge recorded in each line with the one that replays.
+- [ ] `CVN-N018-ED-S04` declares the batch before any research verdict; the reader checks the authorisation and the expected checksums by itself; decide whether it needs its own journal code; hide every error that the real source can raise (the simulated one hides `OSError` and `ValueError` only).
+- [ ] `CVN-N018-ED-S05` refuses a judge whose version changes during a campaign, and keeps an independent copy of the last hash of both files, against a replaced campaign or a restored access log. The window to cover starts when a line of the access log is committed and ends when the registry, or an independent witness, records its hash. It includes a reader killed after `opening` and before `read`.
+- [ ] `CVN-N018-ED-S05`, before the first real campaign: the owner looks again at telemetry (A0013 invariant 7), for example neutral events only: start, end, duration, code.
+- [ ] `CVN-N018-EC-S04` debits the statistical error and the compute in the same transaction as the trial.
+- [ ] `CVN-N018-EA-S04` uses an anchored charter, or a temporary repository; never a way around the check. It fetches `main` before it opens a campaign, and a failed fetch stops it. It records interrupted trials as failed when it starts again.
+
 ### Epic D, first Story
 
-- [ ] A0013 amended with the rule for the telemetry of the laboratory's runs, before any judge run (A0013 invariant 7).
-- [ ] The sentinel test of A0008 invariant 5.
-- [ ] With the registry (`CVN-N018-ED-S01`), `anchors/anchors.txt`: a CI check that an existing anchor is never edited or removed; the judge refuses an unanchored charter (A0002 invariants 4 and 5).
-- [ ] The reception test of `SECURITY.md`, "Before the first campaign".
+- [x] A0013 amended with the rule for the telemetry of the laboratory's runs, before any judge run (A0013 invariant 7).
+- [x] The sentinel test of A0008 invariant 5.
+- [x] With the registry (`CVN-N018-ED-S01`), `anchors/anchors.txt`: a CI check that an existing anchor is never edited or removed; the judge refuses an unanchored charter (A0002 invariants 4 and 5).
+- [x] The reception test of `SECURITY.md`, "Before the first campaign", on dummy data. The item of `SECURITY.md` stays open for the real reader (`CVN-N018-ED-S04`).
 
 ### Epic E
 

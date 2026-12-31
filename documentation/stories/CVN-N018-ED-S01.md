@@ -1,6 +1,6 @@
 # Story `CVN-N018-ED-S01` — Trial reservation and sealed data
 
-**Epic**: `CVN-N018-ED` — Judge and registry · **wp**: `wp#316` · **Issue**: #26 · **State**: Specified
+**Epic**: `CVN-N018-ED` — Judge and registry · **wp**: `wp#316` · **Issue**: #26 · **State**: In progress
 
 > Identifiers only (A0011): no tracker address or link. States and their criteria: `documentation/process/STORY_WORKFLOW.md`.
 
@@ -15,8 +15,8 @@ Give the judge a private registry to which lines are only added, which debits a 
 
 ## Acceptance criteria
 
-- [ ] Two requests for the last trial give one atomic debit; a repeated request returns the same state.
-- [ ] After an interrupted read, a second opening fails and no promotion is possible.
+- [x] Two requests for the last trial give one atomic debit; a repeated request returns the same state.
+- [x] After an interrupted read, a second opening fails and no promotion is possible.
 
 ### Carried obligations
 
@@ -33,3 +33,4 @@ Yes: a committee `pr_review` is required at PR time (G5), with the owner checkli
 | Branch | `feat/cvn-n018-ed-s01-registry` |
 | Plan dossier | `documentation/reviews/2026-12-31-CVN-N018-ED-S01-registry-plan.md` |
 | Plan review | Revision 1: `REJECTED`, session `8d7b7684`, `meeting#313`: two registries possible for one campaign; closing possible before the reader has finished. Revision 2: `PASSED`, session `ca418170`, `meeting#314` |
+| Owner's decision | 2026-12-31: judge runs export no telemetry (A0013 amended), with a reminder in `CVN-N018-ED-S05` before the first real campaign |
