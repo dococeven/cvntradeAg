@@ -66,9 +66,9 @@ def test_the_filter_refuses_the_infeasible_cases_and_no_other() -> None:
         "R04": ("effect_above_cap",),
         "R05": ("data_rights",),
     }
-    for name, case in cases().items():
-        holds = {str(prerequisite): prerequisite not in case["missing"] for prerequisite in PREREQUISITES}
+    for case_id, case in cases().items():
+        holds = {name: name not in case["missing"] for name in PREREQUISITES}
         screening = Screening(**holds, mde=Decimal(case["mde"]))
         reasons = refusal_reasons(charter, family, Decimal(case["expected_effect"]), screening)
-        assert reasons == expected.get(name, ())
+        assert reasons == expected.get(case_id, ())
         assert bool(reasons) == (case["verdict"] == "INFEASIBLE")

@@ -1,6 +1,6 @@
 # Story `CVN-N018-EC-S01` — Admission filter before any debit
 
-**Epic**: `CVN-N018-EC` — Statistical feasibility · **wp**: `wp#313` · **Issue**: #23 · **State**: In progress
+**Epic**: `CVN-N018-EC` — Statistical feasibility · **wp**: `wp#313` · **Issue**: #23 · **State**: Developed
 
 > Identifiers only (A0011): no tracker address or link. States and their criteria: `documentation/process/STORY_WORKFLOW.md`.
 
@@ -15,14 +15,14 @@ Say, before any trial is spent, whether a hypothesis may be tried at all, and wh
 
 ## Acceptance criteria
 
-- [ ] Admitted only if the prerequisites hold and `E_expected ≥ MDE > E_min`.
-- [ ] Otherwise `INFEASIBLE`, with its reason and a remedy, no debit and no performance revealed.
+- [x] Admitted only if the prerequisites hold and `E_expected ≥ MDE > E_min`: `admission.py`, `tests/test_admission.py`.
+- [x] Otherwise `INFEASIBLE`, with its reason and a remedy, no debit and no performance revealed.
 
 ### Carried obligations
 
 Copied from `documentation/process/CLAUDE_CODE_SESSIONS.md`:
 
-- [ ] The judge gives the verdicts of `tests/controls/reference_verdicts.json`, which does not change: here, the split between refused and admitted. The rest belongs to `CVN-N018-EC-S02`.
+- [x] The judge gives the verdicts of `tests/controls/reference_verdicts.json`, which does not change: here, the split between refused and admitted. The rest belongs to `CVN-N018-EC-S02`.
 
 ## Sensitive paths expected
 
