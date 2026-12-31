@@ -1,6 +1,6 @@
 # cvntradeAg — committee review context
 
-**Context**: `cvntradeag` · **Version**: 8 · **Date**: 2026-12-31 · **Source**: Need `CVN-N018`, ADRs A0001–A0013, plans of `CVN-N018-EA-S01`, `CVN-N018-EA-S02`, `CVN-N018-EF-S01`, `CVN-N018-EF-S02`, `CVN-N018-EG-S01` and `CVN-N018-EA-S03`
+**Context**: `cvntradeag` · **Version**: 9 · **Date**: 2026-12-31 · **Source**: Need `CVN-N018`, ADRs A0001–A0013, plans of `CVN-N018-EA-S01`, `CVN-N018-EA-S02`, `CVN-N018-EF-S01`, `CVN-N018-EF-S02`, `CVN-N018-EG-S01`, `CVN-N018-EA-S03` and `CVN-N018-EC-S01`
 
 > **What this file is.** The review context of the cvntradeAg repository: everything a committee expert needs to judge a cvntradeAg dossier, in one self-contained file. It is given to the committee ahead of each dossier and depends on no file of another repository. It is public, like the dossiers (A0012 invariant 4): no market data, no registry content, no result.
 >
@@ -48,7 +48,8 @@ The project follows a pilot of 2026-12-26: twelve pre-registered hypotheses, non
 - Story `CVN-N018-EF-S01` brings the agent of M0 (`agent/`), the check and score of an answer (`answers.py`), the real model client (`client.py`) and the commands of M0 (`m0.py`). It is merged.
 - Story `CVN-N018-EF-S02` brings the one run of the agent on the first hidden batch: its checks and budget (`run` and `score` in `m0.py`), the rates and the reading fixed before the run (`rates.py`). It is merged; every attempt was right, so the batch could not separate methods.
 - Story `CVN-N018-EG-S01` ended before the comparison, under the stop rule of its plan: a single model call was right on almost every visible example, even made harder. **M0 is over; the added value of the agent is not demonstrated.** The single call is the provisional reference, without comparative validation. The script and the single call are not on `main`.
-- Story `CVN-N018-EA-S03` opens M1: the strict reader of a campaign charter (`charter.py`), a dummy charter, and eleven reference verdicts frozen before any judge is written (`tests/controls/`). The pilot is not replayed: its judge, its data and the right to use them could not be established. There is no runtime dependency.
+- Story `CVN-N018-EA-S03` opens M1: the strict reader of a campaign charter (`charter.py`), a dummy charter, and eleven reference verdicts frozen before any judge is written (`tests/controls/`). The pilot is not replayed: its judge, its data and the right to use them could not be established. It is merged. There is no runtime dependency.
+- Story `CVN-N018-EC-S01` brings the first part of the judge: the admission filter (`admission.py`), a pure function that gives every reason to refuse a hypothesis before any trial is spent, on a dummy `MDE`. No verdict rule, registry or data reader exists yet.
 - All ADRs are `draft`.
 
 ### Roadmap

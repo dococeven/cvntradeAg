@@ -143,6 +143,13 @@ The Story ended before the comparison (its record, "Outcome"). The obligations o
 - [ ] The judge gives the eleven verdicts of `tests/controls/reference_verdicts.json`, which does not change. R02 and R08 differ by the expected effect alone: a change of it after admission changes nothing.
 - [ ] Settle, before writing the verdict rule, the verdict when a charter requires a positive absolute return and only this condition fails: the Need speaks of excluding "a required effect", A0004 of excluding `E_min`.
 
+### From the plan of `CVN-N018-EC-S01`
+
+- [ ] `CVN-N018-ED-S01` records every screening attempt, admitted or refused, with its inputs, the justification of the expected effect, its reasons and the hash of the charter. A larger expected effect after a refusal stays visible.
+- [ ] `CVN-N018-ED-S01` binds an admission to one hypothesis with its parameters, one screening and one charter, and debits only that hypothesis. The hash of the charter alone is not enough: an admission of A never pays for B.
+- [ ] `CVN-N018-ED-S01` gives the filter an expected effect on the scale and horizon of the charter. The hypothesis file of M0 has its own horizon: no implicit conversion.
+- [ ] `CVN-N018-EC-S04` replaces the dummy `MDE`, caps the compute of screening (`screening_seconds`), and checks the power at the proposed effect if power does not always grow with the effect (Need, section 2).
+
 ### Epic D, first Story
 
 - [ ] A0013 amended with the rule for the telemetry of the laboratory's runs, before any judge run (A0013 invariant 7).
