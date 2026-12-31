@@ -272,9 +272,9 @@ None.
 
 ## Verdict
 
-**Verdict**: pending · **Date**: · **Committee session**: · **Meeting**:
+**Verdict**: `PASSED` · **Date**: 2026-12-31 · **Committee session**: `ca418170` · **Meeting**: `meeting#314`
 
-**Blockers**:
+**Blockers**: none
 
 **Owner decision**:
 
