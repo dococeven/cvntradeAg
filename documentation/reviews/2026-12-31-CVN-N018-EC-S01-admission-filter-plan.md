@@ -177,9 +177,9 @@ None.
 
 ## Verdict
 
-**Verdict**: pending · **Date**: · **Committee session**: · **Meeting**:
+**Verdict**: `PASSED` · **Date**: 2026-12-31 · **Committee session**: `a44c3471` · **Meeting**: `meeting#308`
 
-**Blockers**:
+**Blockers**: none
 
 **Owner decision**:
 
