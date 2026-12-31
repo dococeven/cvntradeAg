@@ -161,8 +161,8 @@ The Story ended before the comparison (its record, "Outcome"). The obligations o
 
 ### From the plan of `CVN-N018-ED-S01`
 
-- [ ] `CVN-N018-ED-S02` compares the version of the judge recorded in each line with the one that replays.
-- [ ] `CVN-N018-ED-S04` declares the batch before any research verdict; the reader checks the authorisation and the expected checksums by itself; decide whether it needs its own journal code; hide every error that the real source can raise (the simulated one hides `OSError` and `ValueError` only).
+- [ ] `CVN-N018-ED-S02` compares the version of the judge recorded in each line with the one that replays, before it checks the lines: the registry checks each recorded verdict with the current rule.
+- [ ] `CVN-N018-ED-S04` declares the batch before any research verdict; the reader checks the authorisation and the expected checksums by itself; decide whether it needs its own journal code.
 - [ ] `CVN-N018-ED-S05` refuses a judge whose version changes during a campaign, and keeps an independent copy of the last hash of both files, against a replaced campaign or a restored access log. The window to cover starts when a line of the access log is committed and ends when the registry, or an independent witness, records its hash. It includes a reader killed after `opening` and before `read`.
 - [ ] `CVN-N018-ED-S05`, before the first real campaign: the owner looks again at telemetry (A0013 invariant 7), for example neutral events only: start, end, duration, code.
 - [ ] `CVN-N018-EC-S04` debits the statistical error and the compute in the same transaction as the trial.

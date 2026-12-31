@@ -866,9 +866,9 @@ Full diff: `git diff --no-ext-diff --no-color --full-index a623894fbc05fe306b26d
 
 ## Verdict
 
-**Verdict**: pending · **Date**: · **Committee session**: · **Meeting**:
+**Verdict**: `REJECTED` · **Date**: 2026-12-31 · **Committee session**: `16ee26d8` · **Meeting**: `meeting#315`
 
-**Blockers**:
+**Blockers**: B1, ordinary source exceptions leak their messages; B2, claim identity and recorded parameters can diverge; B3, a valid event name can substitute for missing evidence; B4, journal verification ignores the stored line number
 
 **Owner decision**:
 

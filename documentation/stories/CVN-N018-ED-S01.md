@@ -1,6 +1,6 @@
 # Story `CVN-N018-ED-S01` — Trial reservation and sealed data
 
-**Epic**: `CVN-N018-ED` — Judge and registry · **wp**: `wp#316` · **Issue**: #26 · **State**: Developed
+**Epic**: `CVN-N018-ED` — Judge and registry · **wp**: `wp#316` · **Issue**: #26 · **State**: In progress
 
 > Identifiers only (A0011): no tracker address or link. States and their criteria: `documentation/process/STORY_WORKFLOW.md`.
 
@@ -35,3 +35,4 @@ Yes: a committee `pr_review` is required at PR time (G5), with the owner checkli
 | Plan review | Revision 1: `REJECTED`, session `8d7b7684`, `meeting#313`: two registries possible for one campaign; closing possible before the reader has finished. Revision 2: `PASSED`, session `ca418170`, `meeting#314` |
 | Owner's decision | 2026-12-31: judge runs export no telemetry (A0013 amended), with a reminder in `CVN-N018-ED-S05` before the first real campaign |
 | PR | #31 |
+| PR review | Revision 1: `REJECTED`, session `16ee26d8`, `meeting#315`: errors of the source shown; parameters that change during a request; incomplete lines accepted; a changed line number not seen |
