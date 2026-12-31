@@ -9,6 +9,7 @@ import sys
 import traceback
 from collections.abc import Callable, Iterable
 from concurrent.futures import ProcessPoolExecutor
+from dataclasses import replace
 from decimal import ROUND_DOWN, Decimal, localcontext
 from itertools import product
 from pathlib import Path
@@ -148,7 +149,8 @@ def test_only_the_judged_trials_are_measured_again(approved: Path) -> None:
     received: list[Hypothesis] = []
 
     def recorded(given: Hypothesis) -> Evidence:
-        received.append(given)
+        received.append(replace(given, parameters=dict(given.parameters)))
+        given.parameters.clear()  # type: ignore[attr-defined]
         return PROMOTED
 
     ask("open")
@@ -159,6 +161,7 @@ def test_only_the_judged_trials_are_measured_again(approved: Path) -> None:
     record_confirmation(ID, 1, evidence(4, 5))
     assert [trial.number for trial in replay(ID, recorded)] == [1]
     assert received == [hypothesis("a")] * 2
+    assert [trial.hypothesis for trial in replay(ID, recorded)] == [hypothesis("a")]
 
 
 # What differs
