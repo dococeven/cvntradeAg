@@ -1,95 +1,91 @@
 # PR review — `CVN-N018-EA-S03` — PR #22 — Charter and reference verdicts frozen before the judge
 
-**Story**: `CVN-N018-EA-S03` · **PR**: #22 · **Plan**: `documentation/reviews/2026-12-31-CVN-N018-EA-S03-charter-baseline-plan.md` · **Date**: 2026-12-31 · **Revision**: 2 (differential) · **Size**: 212 lines, ~3,300 tokens
-**Reviewed base**: `92119997751046bbf8b1b34bb96713aa334bd7be` · **Reviewed content**: commit `eec22270f4cb46bd0ba12cdc704a98ea7b301dc5`. The next commit changes this dossier only; it is the evidence block's `reviewed_head_sha` (the PR head commit, not the synthetic merge commit)
+**Story**: `CVN-N018-EA-S03` · **PR**: #22 · **Plan**: `documentation/reviews/2026-12-31-CVN-N018-EA-S03-charter-baseline-plan.md` · **Date**: 2026-12-31 · **Revision**: 3 (differential) · **Size**: 177 lines, ~3,100 tokens
+**Reviewed base**: `92119997751046bbf8b1b34bb96713aa334bd7be` · **Reviewed content**: commit `b3a5e209093d8bfed3b5c98ddff599be8d91f941`. The next commit changes this dossier only; it is the evidence block's `reviewed_head_sha` (the PR head commit, not the synthetic merge commit)
 
 > Self-contained and public (A0012 invariant 4). The text above `## Verdict` is digested into the `committee_review` evidence block (`dossier_sha256`): after the review, only the verdict block may change.
 
-**Previous review**: revision 1, session `03608e27`, `meeting#305`, `REJECTED` with two blockers. Its dossier digest was `d5602c1b112a0c6a93018bee680b2344cf4e0d798bb392ca3efaa6c363a0843c` and its reviewed head `237bb2dffbe27077e07e3574dde2f1324ab29f9e`.
+**Previous reviews**: revision 1, session `03608e27`, `meeting#305`, `REJECTED`; revision 2, session `9bb15c6e`, `meeting#306`, `REJECTED`, with dossier digest `00cd992c090ed7dee5676bf53e4243b5a234e2fb66c5f49d9ded7eeb03badfa6` and reviewed head `c9b6e6d8ff420e005512d604add27fd701579f31`. The two blockers of revision 1 were closed for their five counterexamples; revision 2 left these two:
 
-| Finding | Treatment |
+| Finding of `9bb15c6e` | Treatment |
 |---|---|
-| **B1** Contradictory statuses can pass | Closed. A file declares one status, and one row of the index gives the same: all the rows and all the declarations are kept and compared (E1). Two rows or two declarations are refused in both orders, even if they agree |
-| **B2** A reference to a missing file can disappear | Closed. Existence is checked again on every link of the page, whatever its row looks like. A line with a bar and an ADR number that is not a whole row is refused by its line number, never skipped (E1) |
-| Recommendation: quote the Need and the Story on M0 and the pilot | Done, §3 |
-| Recommendation: separate the first objective of M0 from its outcome in the roadmap | Done, §3 |
+| **B1** Two files can share an ADR number, with two statuses | Closed. A number used by two files is refused, whatever the rows and the statuses say (E1, `numbers`) |
+| **B2** A missing file is not seen when its link has a fragment | Closed, by a change of principle: **every ADR file name written anywhere in the page must exist**, whatever the link around it (E1, `ADR_NAME`). The check no longer depends on the form of a link |
+| Recommendation: limit the review to the check, and give the former link rule if a comparison is kept | Done: §2, "Comparison with the check before this PR" |
 
-B2 was a regression of this PR: before it, the check read every link of the page. A simplification made before revision 1 had narrowed it to whole rows. Revision 1 presented the narrower check as a small exception for links outside the table, which was wrong. That exception is withdrawn: such links are checked again.
+In the same spirit, a second status is now seen whatever its form (`**Status:** active`, `Status: active`, a list item, a heading), not only in the form of the template.
 
-## 1. What changed since revision 1
+## 1. What changed since revision 2
 
 | File | +/− | Risk | Evidence |
 |---|---|---|---|
-| `documentation/process/COMMITTEE_CONTEXT.md` | +1/−1 | low | §3 |
-| `documentation/stories/CVN-N018-EA-S03.md` | +1/−0 | low | Record of revision 1 |
-| `scripts/hygiene.py` | +17/−7 | control | E1 |
-| `scripts/tests/test_hygiene.py` | +62/−2 | control | E2; the status test expects the new message and one more status; no assertion removed |
+| `documentation/stories/CVN-N018-EA-S03.md` | +1/−1 | low | Record of revision 2 |
+| `scripts/hygiene.py` | +7/−4 | control | E1 |
+| `scripts/tests/test_hygiene.py` | +33/−3 | control | E2; the test of a link outside the table becomes a wider one; no assertion lost |
 
-**Maintenance delta** since revision 1: `production +17/−7 | tests +62/−2 | docs +2/−1 | files +0/−0 | dependencies +0/−0`. The whole PR, this dossier excluded: 15 files changed, 801 insertions(+), 24 deletions(-).
+**Maintenance delta** since revision 2: `production +7/−4 | tests +33/−3 | docs +1/−1 | files +0/−0 | dependencies +0/−0`. The whole PR, this dossier excluded: 15 files changed, 835 insertions(+), 25 deletions(-).
 
-**Unchanged since revision 1**: `charter.py`, its tests, the dummy charter, the eleven verdicts and their hashes. The accepted findings on them are inherited.
+**Unchanged since revision 1**: `charter.py`, its tests, the dummy charter, the eleven verdicts and their hashes. The sentences on M0 and the pilot, accepted by revision 2, have not changed either. The accepted findings on all of them are inherited.
 
 ## 2. Tests and evidence
 
-**The cases of the review, replayed on both versions of the check.** Synthetic index and files, three founding ADRs, rows in the format of the repository (`| [A0002](A0002-x.md) | title | status |`):
+**The cases of both reviews, replayed on the three versions of the check.** Synthetic index and files, three founding ADRs, rows in the format of the repository (`| [A0002](A0002-x.md) | title | status |`):
 
-| Case | Revision 1 | Revision 2 |
-|---|---|---|
-| one matching row | accepted | accepted |
-| one mismatched row | refused | refused |
-| rows active, draft | accepted | refused |
-| rows draft, active | refused | refused |
-| file draft, active | accepted | refused |
-| file active, draft | refused | refused |
-| absent, whole row | refused | refused |
-| absent, no last bar | accepted | refused |
-| absent, no status cell | accepted | refused |
-| absent, title only | accepted | refused |
-| founder deleted with its row | refused | refused |
+| Case | Revision 1 | Revision 2 | Revision 3 |
+|---|---|---|---|
+| one matching row | accepted | accepted | accepted |
+| one mismatched row | refused | refused | refused |
+| rows active, draft | accepted | refused | refused |
+| rows draft, active | refused | refused | refused |
+| file draft, active | accepted | refused | refused |
+| file active, draft | refused | refused | refused |
+| absent, whole row | refused | refused | refused |
+| absent, no last bar | accepted | refused | refused |
+| absent, no status cell | accepted | refused | refused |
+| absent, title only | accepted | refused | refused |
+| founder deleted with its row | refused | refused | refused |
+| one number, two files, draft then active | accepted | accepted | refused |
+| the same, active then draft | accepted | accepted | refused |
+| one number, two files, equal statuses | accepted | accepted | refused |
+| two distinct numbers | accepted | accepted | accepted |
+| absent, with a fragment, in a title | accepted | accepted | refused |
+| absent, without it, in a title | accepted | refused | refused |
+| absent, with a fragment, in prose | accepted | accepted | refused |
+| existing, with a fragment, in a title | accepted | accepted | accepted |
+| existing, with a fragment, in prose | accepted | accepted | accepted |
 
-- **Committed tests** (E2): each case above, and also an unknown status in a row, a row without its first bar, a number that is not that of its file, an unreadable row for an ADR that exists, a link outside the table, and the same duplicate in the file and in the index.
-- **Broken rules**: 18 changes that weaken the check were made one at a time in a copy; the tests detect all 18, and the unbroken copy passes. The last test of the list above comes from there: one change survived without it.
+**Comparison with the check before this PR.** That check only compared the set of files with the links found by `\]\((?:\./)?(A[0-9]{4}[^)/\s]*\.md)\)`, over the whole page. Both versions were run on the same 56,169 synthetic pages, the first ones of a seeded random draw stopped after 40 seconds: files present or absent, eight forms of link, whole and broken rows, one or two statuses, odd file names. The former check refused 24,718 of them; **the new one accepts none of these**. It accepts 6,146 pages in all. This is evidence on drawn cases, not a proof.
+
+- **Committed tests** (E2): a missing file is seen in eight forms, in a title and in prose, and the same forms pass when the file exists; two files for one number, in both orders and with equal statuses; a second status in four other forms. The tests of revision 2 stay.
+- **Broken rules**: 23 changes that weaken the check were made one at a time in a copy; the tests detect all 23, and the unbroken copy passes.
 - **The repository itself passes**: its twelve ADRs have one row and one status each.
-- **CI** on the reviewed content: `qa` and `repo-hygiene` pass (run 52868475485). `guardrails` fails on G3 and G5 alone, both for the missing evidence block.
-- **CodeRabbit**: on the head of revision 1, one comment, the same defect as B1; on the reviewed content, no actionable comment.
-- **Whole suite, locally**: 381 tests and 131 tests of the scripts.
+- **CI** on the reviewed content: `qa` and `repo-hygiene` pass (run 52872031154). `guardrails` fails on G3 and G5 alone, both for the missing evidence block.
+- **CodeRabbit**: three comments on this check over the three heads. The first is B1 of revision 1, the second is B2 of `9bb15c6e`; both are closed. The third, on the reviewed content, asks to accept a link such as `[x](A0001-one.md#history.md)`, now refused although the file exists. Not applied: it is a refusal in excess, with a clear message, on a form that the index does not use; stopping at `#` would hide a cited name that holds this character, which the check before this PR saw.
+- **Whole suite, locally**: 381 tests and 133 tests of the scripts.
 
-**Limits.** The check reads text, not rendered Markdown: a row inside a comment or a code block counts as a row. A line of prose that holds both a bar and an ADR number is refused. The index has neither.
+**Limits.** The check reads text, not rendered Markdown. This errs on the side of refusal: a name or a row inside a comment counts, so does the name of an ADR file of another repository, and a link whose section itself ends in `.md` is refused although its file exists. Two things are not seen: the name of a section after `#`, and a cited name that holds a space, a slash or a closing parenthesis, or that does not end in `.md`. No ADR file has such a name, and the check before this PR did not see them either. The index has none of these cases.
 
 No test reads real market data or sealed data, calls the network or needs a real key.
 
-## 3. The sentences on M0 and the pilot
-
-**Need, section 6:**
-
-> **M0 ended on 2026-12-30 without the comparison of the three methods**, under the stop rule of the plan of `CVN-N018-EG-S01`: a single model call was right on almost every visible example, even made harder. The added value of the agent is not demonstrated; the single call is the provisional reference, without comparative validation.
-
-**Story, "Gap of the pilot":**
-
-> The twelve verdicts of the pilot of 2026-12-26 are **not replayed**. The owner confirmed on 2026-12-31 that the recorded verdicts exist, in the original report, but could not confirm the exact version of the judge, the exact data with their checksums, nor the right to keep and use them. The verdicts are therefore neither confirmed nor contradicted here. The pilot is not rebuilt, and its confirmation is not reopened. The eleven synthetic cases of the plan (§3.5) are used instead.
-
-**Context, roadmap, row M0, changed in this revision** (its objective, then its outcome):
-
-> M0 — Agentic MVP — Does an agent add value when it prepares and checks a hypothesis? — Governance layer; no real order, no private data; an isolated bench for the three methods, with cost tracing; a hypothesis from a brief; the agent tested on hidden files, then, as first planned, compared with a script and a single model call on separate hidden files. Synthetic files only. **Outcome**: ended before that comparison (Status, above)
-
-## 4. Departures from the plan
+## 3. Departures from the plan
 
 None. `adr_index` still refuses a repository without an index in every case, as in revision 1.
 
-## 5. Critical excerpts
+## 4. Critical excerpts
 
-**E1** — the check. `scripts/hygiene.py`, lines 92–97:
+**E1** — the check. `scripts/hygiene.py`, lines 92–98:
 
 ```text
 ADR_FILE = re.compile(r"^A[0-9]{4}[^/]*\.md$")
-ADR_LINK = re.compile(r"\]\((?:\./)?(A[0-9]{4}[^)/\s]*\.md)\)")
+# A file name anywhere in the page, whatever the link around it; `](` ends the label of a link.
+ADR_NAME = re.compile(r"A[0-9]{4}(?:(?!\]\()[^)/\s])*\.md")
 ADR_ID = re.compile(r"A[0-9]{4}")
 ADR_ROW = re.compile(r"\| \[(A[0-9]{4})\]\((\1[^)/\s]*\.md)\) \| [^|]+ \| (draft|active)(?:, amended [^|]*)? \|")
-ADR_STATUS = re.compile(r"^\s*\*\*Status\*\*(.*)$", re.MULTILINE)
+ADR_STATUS = re.compile(r"^[^\w\n]*Status[^\w\n]*:.*$", re.MULTILINE)
 FOUNDING_ADRS = ("A0002", "A0003", "A0004")  # plan of CVN-N018-EA-S03, §3.6
 ```
 
-`scripts/hygiene.py`, lines 100–123:
+`scripts/hygiene.py`, lines 101–126:
 
 ```text
 def check_adr_index(root: Path, files: list[str], policy: Policy) -> list[str]:
@@ -99,10 +95,12 @@ def check_adr_index(root: Path, files: list[str], policy: Policy) -> list[str]:
     if not index_path.exists():
         return ["documentation/adr/index.md missing"]
     index = index_path.read_text(encoding="utf-8")
-    listed = set(ADR_LINK.findall(index))
+    listed = set(ADR_NAME.findall(index))
     problems = [f"not in index: {a}" for a in sorted(adrs - listed)]
     problems += [f"listed but missing: {a}" for a in sorted(listed - adrs)]
     problems += [f"founding ADR missing: {f}" for f in FOUNDING_ADRS if not any(a.startswith(f + "-") for a in adrs)]
+    numbers = [a[:5] for a in sorted(adrs)]
+    problems += [f"number used by two files: {n}" for n in sorted({n for n in numbers if numbers.count(n) > 1})]
     statuses: dict[str, list[str]] = {}
     for n, line in enumerate(index.splitlines(), 1):
         if "|" in line and ADR_ID.search(line):  # never skipped: an unread row would hide what it says
@@ -110,7 +108,7 @@ def check_adr_index(root: Path, files: list[str], policy: Policy) -> list[str]:
             if row is None:
                 problems.append(f"index.md:{n}: not a row `| [A0000](A0000-file.md) | title | draft or active |`")
             else:
-                statuses.setdefault(row[2], []).append(f": {row[3]}")
+                statuses.setdefault(row[2], []).append(f"**Status**: {row[3]}")
     for adr in sorted(adrs & listed):
         declared = ADR_STATUS.findall((root / prefix / adr).read_text(encoding="utf-8"))
         if len(declared) != 1 or declared != statuses.get(adr):
@@ -118,86 +116,53 @@ def check_adr_index(root: Path, files: list[str], policy: Policy) -> list[str]:
     return problems
 ```
 
-**E2** — its new tests. `scripts/tests/test_hygiene.py`, lines 109–175:
+**E2** — its new tests. `scripts/tests/test_hygiene.py`, lines 171–205:
 
 ```text
-    def test_status_is_that_of_the_index(self) -> None:
-        self.index(*self.adrs, status="draft, amended 2026-12-30 (`X`)")
-        self.assertEqual(self.problems(), [])
-        for status in ("active", "unknown", "", "draft, active"):
-            with self.subTest(status=status):
-                self.adr("A0002-two.md", status)
+    def test_a_missing_file_is_seen_in_every_form(self) -> None:
+        forms = ("[x]({})", "[x]({}#history)", "[x](./{})", "[x](../adr/{}#a)", '[x]({} "t")', "[x](<{}>)", "[x]: {}", "`{}`")
+        for form in forms:
+            for place in ("\nSee {}\n", "| [A0006](A0006-six.md) | See {} | draft |\n"):
+                with self.subTest(form=form, place=place):
+                    self.adr("A0006-six.md")
+                    self.index(*self.adrs)
+                    row = place if place.startswith("|") else "| [A0006](A0006-six.md) | t | draft |\n" + place
+                    self.append_to("index.md", row.format(form.format("A0001-one.md")))
+                    self.assertEqual(self.problems(), [])
+                    self.index(*self.adrs)
+                    self.append_to("index.md", row.format(form.format("A0099-absent.md")))
+                    self.assertEqual(self.problems(), ["listed but missing: A0099-absent.md"])
+
+    def test_a_number_has_one_file(self) -> None:
+        """Each file agrees with its own row, in both orders and when the statuses are equal."""
+        for status in ("active", "draft"):
+            for first in (True, False):
+                with self.subTest(status=status, first=first):
+                    self.adr("A0002-other.md", status)
+                    row = f"| [A0002](A0002-other.md) | t | {status} |\n"
+                    self.index(*(() if first else self.adrs))
+                    self.append_to("index.md", row)
+                    for name in self.adrs if first else ():
+                        self.append_to("index.md", f"| [{name[:5]}]({name}) | t | draft |\n")
+                    self.assertEqual(self.problems(), ["number used by two files: A0002"])
+
+    def test_a_status_written_in_another_way(self) -> None:
+        for line in ("**Status:** active", "Status: active", "- **Status**: active", "## Status: active"):
+            with self.subTest(line=line):
+                self.adr("A0002-two.md")
+                self.append_to("A0002-two.md", f"\n{line}\n")
                 self.assertEqual(self.problems(), [self.STATUS])
-
-    def append_to(self, name: str, text: str) -> None:
-        with (self.root / "documentation/adr" / name).open("a", encoding="utf-8") as handle:
-            handle.write(text)
-
-    def test_two_rows_for_one_adr(self) -> None:
-        """In both orders, and when the two rows agree."""
-        row = "| [A0002](A0002-two.md) | t | {} |\n"
-        others = [name for name in self.adrs if name != "A0002-two.md"]
-        for pair in (("active", "draft"), ("draft", "active"), ("draft", "draft")):
-            with self.subTest(pair=pair):
-                self.index(*others)
-                for status in pair:
-                    self.append_to("index.md", row.format(status))
-                self.assertEqual(self.problems(), [self.STATUS])
-
-    def test_two_statuses_in_one_file(self) -> None:
-        for first, second in (("draft", "active"), ("active", "draft"), ("draft", "draft"), ("draft", "unknown")):
-            with self.subTest(first=first, second=second):
-                self.adr("A0002-two.md", first)
-                self.append_to("A0002-two.md", f"\n**Status**: {second}\n")
-                self.assertEqual(self.problems(), [self.STATUS])
-
-    def test_the_same_duplicate_in_the_file_and_in_the_index(self) -> None:
-        self.append_to("index.md", "| [A0002](A0002-two.md) | t | draft |\n")
-        self.append_to("A0002-two.md", "\n**Status**: draft\n")
-        self.assertEqual(self.problems(), [self.STATUS])
-
-    def test_a_row_is_never_skipped(self) -> None:
-        """A complete row for a missing file gives one problem; an incomplete one gives two."""
-        missing = "listed but missing: A0099-absent.md"
-        self.append_to("index.md", "| [A0099](A0099-absent.md) | t | draft |\n")
-        self.assertEqual(self.problems(), [missing])
-        for row in (
-            "| [A0099](A0099-absent.md) | t | draft",
-            "| [A0099](A0099-absent.md) | t |",
-            "| [A0099](A0099-absent.md) | t",
-            "[A0099](A0099-absent.md) | t | draft |",
-            "| [A0099](A0099-absent.md) | t | unknown |",
-            "| [A0098](A0099-absent.md) | t | draft |",
-        ):
-            with self.subTest(row=row):
-                self.index(*self.adrs)
-                self.append_to("index.md", row + "\n")
-                problems = self.problems()
-                self.assertEqual((len(problems), problems[0]), (2, missing))
-                self.assertIn("index.md:7: not a row", problems[1])
-
-    def test_an_unreadable_row_for_an_existing_adr(self) -> None:
-        for row in ("| [A0002](A0002-two.md) | t | active", "| A0002 | t | active |", "| [A0002](A0002-two.md#x) | t | active |"):
-            with self.subTest(row=row):
-                self.index(*self.adrs)
-                self.append_to("index.md", row + "\n")
-                self.assertEqual(len(self.problems()), 1)
-
-    def test_a_link_outside_the_table_is_still_checked(self) -> None:
-        self.append_to("index.md", "\nSee [this](A0099-absent.md).\n")
-        self.assertEqual(self.problems(), ["listed but missing: A0099-absent.md"])
 ```
 
-Differential diff: `git diff --no-ext-diff --no-color --full-index 237bb2dffbe27077e07e3574dde2f1324ab29f9e eec22270f4cb46bd0ba12cdc704a98ea7b301dc5 -- . ':(exclude)documentation/reviews/2026-12-31-CVN-N018-EA-S03-pr-review.md'`, SHA-256 of its output `7d770df1e091d38327c59db301da74da69cd48689a00842ccb980343580f5c31`.
+Differential diff: `git diff --no-ext-diff --no-color --full-index c9b6e6d8ff420e005512d604add27fd701579f31 b3a5e209093d8bfed3b5c98ddff599be8d91f941 -- . ':(exclude)documentation/reviews/2026-12-31-CVN-N018-EA-S03-pr-review.md'`, SHA-256 of its output `daa63f840812052957565afc56c6875a03f9377846509da973af478fcda1014f`.
 
-Full diff: the same command from `92119997751046bbf8b1b34bb96713aa334bd7be`, SHA-256 `8496cf6f7acf8ff8bb2bb9326880cc75dfade8274f236a5c1e446d6aa45ef04c`.
+Full diff: the same command from `92119997751046bbf8b1b34bb96713aa334bd7be`, SHA-256 `208ce39c87a39cc65caed6a865c111cf7b184a958d69efccebd76e436147ce70`.
 
-## 6. Question for the committee
+## 5. Question for the committee
 
-1. Is B1 closed: can two statuses for one ADR still pass, in the file or in the index?
-2. Is B2 closed: can a reference to a missing file, or a row that the check cannot read, still go unseen?
-3. Is the check at least as strong as before this PR in every case?
-4. Do the sentences of §3 say correctly what M0 did and did not show, and what the pilot leaves unproved?
+1. Is B1 closed: can one ADR number still carry two statuses in the current files and index?
+2. Is B2 closed: can the name of a missing ADR file still go unseen in the index?
+3. Is the check at least as strong as before this PR, on the evidence of §2?
 
 ---
 
