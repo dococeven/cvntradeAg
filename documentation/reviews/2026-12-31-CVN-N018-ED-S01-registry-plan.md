@@ -1,10 +1,20 @@
 # Plan — `CVN-N018-ED-S01` — Trial reservation and sealed data
 
-**Story**: `CVN-N018-ED-S01` (Epic D — Judge and registry, Story D1) · **wp**: `wp#316` · **Issue**: #26 · **Date**: 2026-12-31 · **Revision**: 1
+**Story**: `CVN-N018-ED-S01` (Epic D — Judge and registry, Story D1) · **wp**: `wp#316` · **Issue**: #26 · **Date**: 2026-12-31 · **Revision**: 2
 
 > Self-contained and public: nothing that may not be sent to an external model provider (A0012 invariant 4). Every figure of an effect is invented.
 >
-> **History.** Revision 1: first version.
+> **History.** Revision 1: first version; `REJECTED`, session `8d7b7684`, `meeting#313`. Revision 2 answers it:
+>
+> | Finding | Answer |
+> |---|---|
+> | **B1** One campaign could be opened in two folders | One private root, fixed in the code; the folder of a campaign comes from its identifier and is created once (§3.4) |
+> | **B2** A campaign could be closed before the reader has finished | The reader holds the write lock of the registry during the whole opening; closing needs a finished or a failed confirmation (§3.4, §3.6) |
+> | **R1** Who marks a stranded reservation failed | §3.5 |
+> | **R2** Restoring the access log alone | Each line of the registry keeps the last hash of the access log (§3.3); the rest goes to `CVN-N018-ED-S05` (§3.9) |
+> | Freshness of the anchors | A failed fetch stops the launch (§3.9) |
+
+> **Size.** Above the token budget of a plan (5,000): this Story joins two critical controls, the registry and the custody of sealed data, and their order is the subject of B2.
 
 ## 1. Goal and scope
 
@@ -51,7 +61,11 @@
 6. CI checks out the merge commit of a PR, with the full history. Its first parent is the head of the base branch. After a squash merge, the first parent of `main` is the previous `main`.
 7. Database files (`.sqlite`, `.db` and their journals) are already refused by `repo-hygiene` (`policy.toml`).
 8. `anchors.txt` holds comments only. Its format: `<UTC date> <campaign id> <charter|registry> sha256:<64 hex>`.
-9. A0002, A0008 and A0013 are `draft`: they may be amended in place (A0001 invariant 2).
+9. Observed, 3 rounds each: while a process holds `BEGIN IMMEDIATE` on the registry and writes in the access log, a second process that asks for the same lock gets `SQLITE_BUSY`. When the first ends, the second sees `opening` and `read`. When the first is killed, its lock is freed and the second sees `opening` alone.
+10. Observed, 4 rounds: two processes create the same folder with `mkdir`; one succeeds, the other is told that it exists.
+11. Observed: `Path.home()` follows the variable `HOME`; the home folder of the account (`pwd`) does not.
+12. A process that opens and closes a SQLite file by another means loses its locks on it (`sqlite.org/howtocorrupt.html`). The code reads the two files through SQLite only.
+13. A0002, A0008 and A0013 are `draft`: they may be amended in place (A0001 invariant 2).
 
 **Assumed (not re-verified):** the disk of the owner's machine honours the full flush.
 
@@ -77,6 +91,7 @@
 | `src/cvntradeag/verdict.py` | One function names the excluded effects; the rule uses it for `KILL`. The verdicts do not change |
 | `scripts/hygiene.py`, `.github/workflows/ci.yml` | The check `anchors-append-only` |
 | `documentation/adr/A0013-…`, `documentation/adr/index.md`, `observability/README.md` | The rule for telemetry (§3.8) |
+| `.claude/settings.json`, `scripts/tests/test_settings.py` | The root of the campaigns is denied to Claude Code |
 | Tests | One file per module; the reception test in `tests/controls/`; the import boundary in `tests/test_imports.py`; the CI check in `scripts/tests/` |
 | `CLAUDE.md`, `COMMITTEE_CONTEXT.md`, `SECURITY.md`, `anchors/README.md`, `CLAUDE_CODE_SESSIONS.md`, Story records | What exists; the obligations of §3.9 |
 
@@ -88,20 +103,31 @@ One SQLite file (standard library), one table: line number, content (JSON), hash
 - **Append-only**: triggers refuse any update, any deletion and any insertion that is not the next line. They stop mistakes. An edit made around them breaks the chain of hashes, and every operation then stops with `journal_corrupt`.
 - **Creation is separate and exclusive.** Opening a file that does not exist is an error, never a new empty journal: a lost registry must not give new trials.
 - Every line has its UTC time and the version of the judge: the SHA-256 of the judge's own modules (A0002, Rollback).
+- Every line of the registry also has the last hash of the access log at that time. A log put back to an older state than the last line of the registry saw is detected.
 
 Why not one file per slot, as in the record of M0: the debit, its reasons and the check of duplicates must be written together or not at all.
 
-### 3.4 The states of a campaign
+### 3.4 One place, and the states of a campaign
+
+**One campaign, one pair of files.** The root is `.cvntradeag/campaigns/` in the home folder of the account, a constant of the code that no variable changes. A campaign lives in `<root>/<campaign id>/`, with `registry.sqlite` and `access.sqlite`.
+
+- **No operation takes a folder**: the caller gives the identifier of the campaign. Two working folders lead to the same files. The tests replace the root by a temporary one.
+- The identifier has only lower-case letters, digits and hyphens. It is the one of the charter and of its anchor.
+- **Opening a campaign** checks the anchor, then creates the folder with `mkdir`, which succeeds once. If it exists, complete or not, with this charter or another version of it: `campaign_exists`. Nothing is recreated or completed.
+- **Every other operation** needs both files. A missing one gives `campaign_incomplete`. The charter in the first line must have the identifier of the folder.
+- A new version of the charter never restarts a campaign. After the opening, another protocol is another campaign, with its own identifier and anchor.
+- The root is refused inside a Git working tree. `.claude/settings.json` denies it to Claude Code, as it does for private files (A0002 invariants 2 and 4).
 
 | Line | Content | Accepted only if |
 |---|---|---|
-| `opened` | The charter file itself | It is the first line; the charter is anchored; the folder is outside any Git working tree; no access log exists yet |
+| `opened` | The charter file itself | It is the first line; the charter is anchored; the folder has just been created |
 | `requested` | Hypothesis, claim, screening, outcome, reasons | Research is open |
 | `judged` | Trial, evidence, excluded effects, verdict | The trial is reserved and has neither result nor failure |
 | `failed` | Trial, code | Same |
 | `opening_authorized` | The trials to confirm | Not done before; at least one trial, at most `confirmation_slots`, no repetition; each has the research verdict `PROMOTE`; no trial is still reserved |
-| `confirmed` | Trial, evidence, excluded effects, verdict | The opening is complete (§3.6); the trial is in the authorised list and not yet confirmed |
-| `closed` | Nothing | No trial is still reserved. Nothing follows. The hash of this line is the closing hash to anchor |
+| `confirmed` | Trial, evidence, excluded effects, verdict | The opening is complete (§3.6) and not failed; the trial is in the authorised list and not yet confirmed |
+| `confirmation_failed` | Code | Authorised, not failed before, and at least one authorised trial is not confirmed. Final: no opening and no confirmation after it |
+| `closed` | Nothing | No trial is still reserved; and either no opening was authorised, or every authorised trial is confirmed, or the confirmation failed. Nothing follows, in either file. The hash of this line is the closing hash to anchor; through §3.3, it covers the access log too |
 
 - Research closes at `opening_authorized`: no new trial once fresh data may have been seen.
 - **The same function** checks a line before it is written and each line when the file is read. A fourth debit for three trials is refused even if its hashes are right.
@@ -125,24 +151,34 @@ One operation does it all in one transaction, and writes exactly one line per re
 - **An admission of A cannot pay for B**: no admission exists on its own that could be presented later. The filter's answer and the debit are in the same line.
 - After a refusal, the claim can be asked again, for example when a prerequisite is met. Each attempt has its line, so an expected effect that grows is visible.
 - **A result** is computed inside the registry by the verdict rule, from the reasons **recorded** at admission and the evidence received. The caller never supplies a verdict.
-- **An interrupted trial** stays `reserved`: nothing resumes it. It is recorded `failed`, with a code. Its debit remains, and a repeated request returns `failed`.
+- **Only a fresh `reserved` gives the right to evaluate.** `duplicate` never does, even if the trial has no result yet.
+- **An interrupted trial** stays `reserved`: nothing resumes it, and the registry does not guess that a process died. The command that runs the campaign records it `failed`, with the code `interrupted`, when it starts again; on dummy data, the owner starts it (`CVN-N018-EA-S04`). The debit remains, a repeated request returns `failed`, and a late result is refused.
 
 ### 3.6 The one opening, simulated
 
-The access log is a second journal, in its own file, created empty with the campaign. The reader writes it; the registry only reads it.
+The access log is a second journal, created empty with the campaign. The reader writes it; the registry only reads it. The registry first records `opening_authorized`. Then the reader does everything below **while it holds the write lock of the registry**, without writing in it:
 
-1. The registry records `opening_authorized`.
-2. The reader adds the line `opening`, with the hash of that authorisation, and commits it **before** any read.
+1. It takes the lock and checks both files: the campaign is live, the opening is authorised and not failed, the access log is empty. Otherwise it stops: the source is not called.
+2. It adds the line `opening` to the access log, with the hash of the authorisation, and commits it.
 3. It reads the data, here a dummy source given by the test.
-4. It adds the line `read`, with the SHA-256 and the size of what it read.
+4. It adds the line `read`, with the SHA-256 and the size of what it read, commits, and frees the lock.
 
-If the reader stops between 2 and 4, whatever the cause, the opening stays without `read`. A second opening is refused in every case, and `confirmed` is impossible for good: no promotion.
+Every operation that writes in the registry needs the same lock. So:
 
-**Reconciliation.** Every operation of the registry first checks both files. Four situations are normal: nothing authorised and an empty log; authorised and an empty log; authorised and `opening`; authorised, `opening` and `read`. Anything else, a missing log included, stops with `reconciliation_failed`: no request, no result, no verdict.
+| Moment | What a closing or a failure finds |
+|---|---|
+| Before step 1 | It may record `confirmation_failed`, then `closed`. The late reader sees it at step 1 and stops |
+| During steps 1 to 4 | The lock is taken: refused with `campaign_busy`, nothing is written |
+| After step 4 | `opening` and `read`: the confirmation can go on |
+| The reader was killed, or its source failed | The lock is free and `opening` has no `read`: the reader is surely gone or has stopped. A second opening and any confirmation are refused for good. The only way out is `confirmation_failed`, then `closed` |
+
+Two readers cannot both pass step 1: the second waits, then finds a line in the access log. The research verdict `PROMOTE` stays in the registry as history. It is never a confirmation.
+
+**Reconciliation.** Every operation first checks both files. The access log is normal if it is empty, or holds `opening` tied to the recorded authorisation, or `opening` then `read`; if it holds the last hash that the registry saw (§3.3); and, after a final line, if nothing was added. Anything else stops with `reconciliation_failed`: no request, no result, no verdict.
 
 ### 3.7 What this does not prove
 
-- **A replaced registry.** Someone who holds the machine can rewrite both files with right hashes, or put back an older copy, until the closing hash is public. The chain shows an edit or a gap, not a careful forgery, nor the removal of the **last** lines. The project has one operator (A0002): this residual risk goes in `SECURITY.md`.
+- **A replaced campaign.** Someone who holds the machine can delete the folder of a campaign and open it again, use another account or another machine, rewrite both files with right hashes, or put back an older copy, until the closing hash is public. The chain shows an edit or a gap, not a careful forgery, nor the removal of the **last** lines. An access log put back to empty between the end of a read and the next line of the registry is not seen either. The project has one operator (A0002): this residual risk goes in `SECURITY.md`.
 - **An old copy of `main`.** It can hide that a charter was superseded or a campaign closed. The command that starts a campaign fetches first (`CVN-N018-EA-S04`); the judge itself has no network.
 - **A download outside the reader** (already recorded in A0002).
 - **Two independent custodians.** The registry and the access log use the same journal code. `CVN-N018-ED-S04` decides whether the reader needs its own.
@@ -163,9 +199,9 @@ Amendment of A0013, invariant 7, subject to Q1:
 |---|---|
 | `CVN-N018-ED-S02` | Compare the version of the judge recorded in each line with the one that replays |
 | `CVN-N018-ED-S04` | The batch is declared before any research verdict; the reader checks the authorisation and the expected checksums by itself; decide on separate journal code |
-| `CVN-N018-ED-S05` | Refuse a judge whose version changes during a campaign; an independent copy of the last hash, against a replaced registry |
+| `CVN-N018-ED-S05` | Refuse a judge whose version changes during a campaign; an independent copy of the last hash of both files, against a replaced campaign or a restored access log |
 | `CVN-N018-EC-S04` | Debit the statistical error and the compute, in the same transaction as the trial |
-| `CVN-N018-EA-S04` | The dry run uses an anchored charter, or a temporary repository; never a way around the check. It fetches `main` before it opens a campaign |
+| `CVN-N018-EA-S04` | The dry run uses an anchored charter, or a temporary repository; never a way around the check. It fetches `main` before it opens a campaign, and a failed fetch stops it. It records interrupted trials as failed (§3.5) |
 
 ## 4. ADR check
 
@@ -181,22 +217,25 @@ None: `sqlite3` is in the standard library.
 | # | Risk | Mitigation |
 |---|---|---|
 | R1 | Two debits for one slot | The decision is inside one write transaction; tested with real processes |
-| R2 | A lost or new registry gives trials back | Explicit creation; refusal if an access log exists; residual in §3.7 |
-| R3 | A registry on a synchronised or network folder | Documented as forbidden; the owner chooses a local folder |
+| R2 | A lost or second registry gives trials back | One fixed root, one folder per identifier, created once, never completed; residual in §3.7 |
+| R3 | The home folder is synchronised or on a network | Documented as forbidden (fact 5) |
 | R4 | The new CI check can pass without checking | It fails if the previous version cannot be read; negative tests |
 | R5 | The change of `verdict.py` or `charter.py` alters accepted rules | Their tests stay as they are; their one-shot grids and broken rules are run again |
+| R6 | A reader that hangs blocks its campaign | Wanted: nothing else may happen during an opening. Killing it frees the lock and fails the confirmation |
 
 **Rollback.** Revert the PR: no campaign exists.
 
 ## 7. Test plan
 
 1. **Last slot**: two processes, started together, ask for the last trial with two claims: one `reserved`, one `exhausted`. Same with one claim: one `reserved`, one `duplicate`. Several rounds.
-2. **Interruption**: a process killed before the commit leaves no debit; killed after, the debit is there and the repeated request returns it. A reader killed during the read: second opening refused, confirmation refused.
+   **One pair of files** (B1): the same anchored charter opened twice, one after the other then at the same time, from two working folders and with two values of `HOME`: one campaign, one pair, one debit for the last slot, one opening. Another version of the charter, a folder with one file missing, a folder that is empty: refused, and nothing is created.
+2. **Interruption**: a process killed before the commit leaves no debit; killed after, the debit is there and the repeated request returns it. A result that arrives after `failed` is refused, and the debit remains.
+   **Closing against the reader** (B2), counting the calls of the source: the reader paused before step 1, then a failure and a closing: no call, no line. The reader paused after step 2: closing refused with `campaign_busy`. The reader killed there, or its source failing: no second call, no confirmation, closing possible only after `confirmation_failed`. Two readers at once: one call.
 3. **States**: each line of §3.4 accepted once, and refused for each condition that is not met.
 4. **Requests**: the four outcomes, their order, and one line each; a refused claim asked again with a larger effect leaves two lines; an admitted claim asked again with another effect returns the same trial.
 5. **Journal**: update, deletion, replacement and skipped number refused; a content changed, a line removed before the last, a chain with right hashes but a fourth debit: each stops every operation.
 6. **Anchors**: a hash only in the working tree, a superseded charter, a closed campaign, a malformed line, a missing branch: refused. The CI check refuses an edited, removed, reordered or malformed line and accepts an added one.
-7. **Reconciliation**: each abnormal pair of §3.6, and a missing log.
+7. **Reconciliation**: each abnormal state of §3.6, a missing log, and a log put back to an older state.
 8. **Sentinel** (A0008 invariant 5): marked values in every field of a hypothesis, in the evidence and in the dummy data; every failure path is forced; none appears in a log line, an error or the standard output.
 9. **Boundary**: the methods and the agent import no module of the judge, and the judge imports no model client (A0002 invariants 1 and 2).
 10. **Reception test** (`SECURITY.md`), in `tests/controls/`: the whole sequence, on the frozen dummy charter.
@@ -210,7 +249,7 @@ No test reads real market data or sealed data, calls the network or needs a real
 - The eleven reference verdicts and the dummy charter are unchanged.
 - `make lint typecheck test`, the script tests and `pre-commit` pass.
 
-**Sensitive paths**: yes — `src/cvntradeag/`, `tests/controls/`, `scripts/`, `.github/workflows/`, `CLAUDE.md`, `COMMITTEE_CONTEXT.md`. The PR needs a committee `pr_review`, its evidence block (G5) and the owner checklist for control files.
+**Sensitive paths**: yes — `src/cvntradeag/`, `tests/controls/`, `scripts/`, `.github/workflows/`, `.claude/settings.json`, `CLAUDE.md`, `COMMITTEE_CONTEXT.md`. The PR needs a committee `pr_review`, its evidence block (G5) and the owner checklist for control files.
 
 ## 9. Questions for the owner
 
@@ -224,11 +263,10 @@ None.
 
 ## 11. Question for the committee
 
-1. Can a trial be evaluated without a debit, two debits be made for one slot, or an admission pay for another hypothesis?
-2. Is it right that a changed expected effect does not make a new claim, and that a changed parameter does?
-3. After an interrupted read, is there a path to a second opening or to a promotion?
-4. Is "the last charter anchor on the remote default branch, read from the local copy of that branch" a sufficient proof of the owner's approval?
-5. Are the limits of §3.7 acceptable for a judge on dummy data, and given to the right Stories?
+1. **B1**: in normal operation, can one campaign identifier still lead to two registries, two budgets or two openings?
+2. **B2**: is there an order of events in which the source is called, or a line added, after `confirmation_failed` or `closed`?
+3. After an interrupted read, is there a path to a second opening, a confirmation or a normal closing?
+4. Are the remaining limits of §3.7 acceptable on dummy data, and given to the right Stories?
 
 ---
 
