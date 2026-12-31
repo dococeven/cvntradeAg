@@ -1,11 +1,13 @@
 """The rules and the answers of the dry run are those reviewed before the judge was written (`CVN-N018-EA-S03`)."""
 
 import hashlib
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+from cvntradeag.admission import PREREQUISITES, Screening, refusal_reasons
 from cvntradeag.answers import parse
 from cvntradeag.charter import load_charter
 
@@ -53,3 +55,20 @@ def test_the_four_cases_of_a0004_are_there() -> None:
     given = {name: (table[name]["interval"], table[name]["verdict"]) for name in ("R06", "R07", "R08")}
     assert given == {"R06": ([-1, 5], "INCONCLUSIVE"), "R07": ([-3, 1], "KILL"), "R08": ([3, 9], "PROMOTE")}
     assert {table[name]["mde"] for name in ("R01", *given)} == {6}
+
+
+def test_the_filter_refuses_the_infeasible_cases_and_no_other() -> None:
+    charter = load_charter(CHARTER)
+    (family,) = charter.caps
+    expected = {
+        "R01": ("effect_below_mde",),
+        "R03": ("mde_not_above_e_min",),
+        "R04": ("effect_above_cap",),
+        "R05": ("data_rights",),
+    }
+    for name, case in cases().items():
+        holds = {str(prerequisite): prerequisite not in case["missing"] for prerequisite in PREREQUISITES}
+        screening = Screening(**holds, mde=Decimal(case["mde"]))
+        reasons = refusal_reasons(charter, family, Decimal(case["expected_effect"]), screening)
+        assert reasons == expected.get(name, ())
+        assert bool(reasons) == (case["verdict"] == "INFEASIBLE")
