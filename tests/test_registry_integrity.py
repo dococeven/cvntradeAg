@@ -2,6 +2,7 @@
 
 import shutil
 import sqlite3
+from decimal import Decimal, localcontext
 from pathlib import Path
 from typing import Any
 
@@ -22,6 +23,7 @@ from cvntradeag.registry import (
     record_result,
     request_trial,
 )
+from cvntradeag.verdict import Evidence, Interval
 from tests.campaigns import (
     ID,
     PROMOTED,
@@ -119,9 +121,12 @@ INCOMPLETE = [
         )
     ),
     *(("requested", request_line("b", reasons=given)) for given in NOT_LISTS),
-    (
-        "requested",
-        request_line("b") | {"hypothesis": request_line("b")["hypothesis"] | {"expected_annual_excess": " 8"}},
+    *(
+        (
+            "requested",
+            request_line("b") | {"hypothesis": request_line("b")["hypothesis"] | {"expected_annual_excess": x}},
+        )
+        for x in (" 8", "8 ", "+8", "08", "0_8", "\uff18", "", "eight")
     ),
     ("requested", request_line("b", verdict="PROMOTE")),
     ("requested", REFUSED | {"verdict": None}),
@@ -212,6 +217,25 @@ def test_a_line_that_changed_its_number_stops_everything(approved: Path, name: s
     for action in (lambda: record_confirmation(ID, 1, PROMOTED), lambda: open_once(ID, lambda: b"dummy")):
         with pytest.raises(RegistryError, match="^code=journal_corrupt$"):
             action()
+
+
+@pytest.mark.parametrize(("written", "read"), [(0, 0), (0, 1), (1, 0), (1, 1)])
+def test_a_number_is_read_back_whatever_the_decimal_context(approved: Path, written: int, read: int) -> None:
+    """`capitals` decides between 1E+1 and 1e+1. A debited trial must receive its result under both."""
+    exponents = Evidence(Interval(Decimal("3E+0"), Decimal("1E+1")), None)
+    open_campaign(CHARTER)
+    with localcontext(capitals=written):
+        assert ask("a", expected_annual_excess=Decimal("1E-8")).outcome == "refused"
+        assert ask("a", expected_annual_excess=Decimal("1E+1")).outcome == "reserved"
+    with localcontext(capitals=read):
+        assert record_result(ID, 1, exponents) == "PROMOTE"
+        authorize_opening(ID, (1,))
+        open_once(ID, lambda: b"dummy")
+    with localcontext(capitals=written):
+        assert record_confirmation(ID, 1, exponents) == "PROMOTE"
+        close_campaign(ID)
+    with localcontext(capitals=read), registry.held(ID) as campaign:
+        assert campaign.state.closed
 
 
 def test_the_registry_of_another_campaign_is_refused(approved: Path) -> None:

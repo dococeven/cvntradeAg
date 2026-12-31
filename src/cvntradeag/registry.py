@@ -91,8 +91,8 @@ def _checked(hypothesis: Hypothesis) -> Hypothesis:
 
 
 def _decimal(text: Any) -> Decimal:
-    """As the registry writes it: `str` of the value, and nothing that `Decimal` would only tolerate."""
-    require(type(text) is str and str(Decimal(text)) == text, "number")
+    """As the registry writes it: `str` of the value. The case of an exponent, 1E+1 or 1e+1, depends on the context."""
+    require(type(text) is str and str(Decimal(text)).upper() == text.upper(), "number")
     return Decimal(text)
 
 
