@@ -57,7 +57,7 @@ Seven permanent Epics: A governance; B data; C statistical feasibility; D judge 
 
 | Milestone | Purpose | Content |
 |---|---|---|
-| M0 — Agentic MVP | Does an agent add value when it prepares and checks a hypothesis? | Governance layer; no real order, no private data; an isolated bench for the three methods, with cost tracing; a hypothesis from a brief; the agent tested on hidden files, then compared with a script and a single model call on separate hidden files. Synthetic files only |
+| M0 — Agentic MVP | Does an agent add value when it prepares and checks a hypothesis? | Governance layer; no real order, no private data; an isolated bench for the three methods, with cost tracing; a hypothesis from a brief; the agent tested on hidden files, then, as first planned, compared with a script and a single model call on separate hidden files. Synthetic files only. **Outcome**: ended before that comparison (Status, above) |
 | M1 — Minimal laboratory | The judge works on dummy data | Charter, baseline; admission filter; four verdicts; trial reservation; replay; the dry run |
 | M1b — Contribution of the agent | Does an agent that iterates do better than a single call? | One Story, `CVN-N018-EG-S08`: one call, several independent calls and an agent with feedback, at the same total budget, on synthetic worlds with known true effects. No new agent Story starts before the owner's written decision that follows it |
 | M2 — Scientific qualification | Data, simulation and statistics qualified | Dated universe, exposed periods; causal simulation, costs; the judge qualified (K1); confirmation control (K4) |

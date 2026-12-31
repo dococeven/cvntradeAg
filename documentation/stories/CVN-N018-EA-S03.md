@@ -41,3 +41,4 @@ Yes: a committee `pr_review` is required at PR time (G5).
 | Plan dossier | `documentation/reviews/2026-12-31-CVN-N018-EA-S03-charter-baseline-plan.md` |
 | Plan review | Revision 1: `PASSED`, session `9c98ca7a`, `meeting#304` |
 | PR | #22 |
+| PR review | Revision 1: `REJECTED`, session `03608e27`, `meeting#305`: two gaps of the ADR index check |

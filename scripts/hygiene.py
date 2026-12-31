@@ -90,8 +90,10 @@ def check_publish_permission(root: Path, files: list[str], policy: Policy) -> li
 
 
 ADR_FILE = re.compile(r"^A[0-9]{4}[^/]*\.md$")
-ADR_ROW = re.compile(r"^\|.*\]\((?:\./)?(A[0-9]{4}[^)/\s]*\.md)\)\s*\|.*\|\s*(\w*)[^|]*\|\s*$", re.MULTILINE)
-ADR_STATUS = re.compile(r"^\*\*Status\*\*: (draft|active)\s*$", re.MULTILINE)
+ADR_LINK = re.compile(r"\]\((?:\./)?(A[0-9]{4}[^)/\s]*\.md)\)")
+ADR_ID = re.compile(r"A[0-9]{4}")
+ADR_ROW = re.compile(r"\| \[(A[0-9]{4})\]\((\1[^)/\s]*\.md)\) \| [^|]+ \| (draft|active)(?:, amended [^|]*)? \|")
+ADR_STATUS = re.compile(r"^\s*\*\*Status\*\*(.*)$", re.MULTILINE)
 FOUNDING_ADRS = ("A0002", "A0003", "A0004")  # plan of CVN-N018-EA-S03, §3.6
 
 
@@ -101,15 +103,23 @@ def check_adr_index(root: Path, files: list[str], policy: Policy) -> list[str]:
     index_path = root / ADR_DIR_REL / "index.md"
     if not index_path.exists():
         return ["documentation/adr/index.md missing"]
-    statuses = dict(ADR_ROW.findall(index_path.read_text(encoding="utf-8")))
-    listed = statuses.keys()
+    index = index_path.read_text(encoding="utf-8")
+    listed = set(ADR_LINK.findall(index))
     problems = [f"not in index: {a}" for a in sorted(adrs - listed)]
     problems += [f"listed but missing: {a}" for a in sorted(listed - adrs)]
     problems += [f"founding ADR missing: {f}" for f in FOUNDING_ADRS if not any(a.startswith(f + "-") for a in adrs)]
+    statuses: dict[str, list[str]] = {}
+    for n, line in enumerate(index.splitlines(), 1):
+        if "|" in line and ADR_ID.search(line):  # never skipped: an unread row would hide what it says
+            row = ADR_ROW.fullmatch(line)
+            if row is None:
+                problems.append(f"index.md:{n}: not a row `| [A0000](A0000-file.md) | title | draft or active |`")
+            else:
+                statuses.setdefault(row[2], []).append(f": {row[3]}")
     for adr in sorted(adrs & listed):
-        status = ADR_STATUS.search((root / prefix / adr).read_text(encoding="utf-8"))
-        if status is None or statuses[adr] != status[1]:
-            problems.append(f"status missing, unknown or not that of the index: {adr}")
+        declared = ADR_STATUS.findall((root / prefix / adr).read_text(encoding="utf-8"))
+        if len(declared) != 1 or declared != statuses.get(adr):
+            problems.append(f"not one status, the same in the file and in one row of the index: {adr}")
     return problems
 
 
