@@ -1,6 +1,6 @@
 # Story `CVN-N018-EC-S02` — The four verdicts
 
-**Epic**: `CVN-N018-EC` — Statistical feasibility · **wp**: `wp#315` · **Issue**: #25 · **State**: In progress
+**Epic**: `CVN-N018-EC` — Statistical feasibility · **wp**: `wp#315` · **Issue**: #25 · **State**: Developed
 
 > Identifiers only (A0011): no tracker address or link. States and their criteria: `documentation/process/STORY_WORKFLOW.md`.
 
@@ -37,3 +37,4 @@ Yes: a committee `pr_review` is required at PR time (G5).
 | Plan dossier | `documentation/reviews/2026-12-31-CVN-N018-EC-S02-four-verdicts-plan.md` |
 | Plan review | Revision 1: `PASSED`, session `f7426fd3`, `meeting#311` |
 | Owner's decision | 2026-12-31: `KILL` when a required absolute return is statistically excluded, with the amendment of A0004 (plan, §9) |
+| PR | #30 |
