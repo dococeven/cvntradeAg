@@ -10,6 +10,8 @@ from pathlib import Path
 
 import pytest
 
+from cvntradeag.journal import MODULES
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -54,12 +56,34 @@ def test_lint_refuses_in_src(code: str, rule: str) -> None:
     assert result.returncode == 1 and rule in result.stdout
 
 
-def test_one_exception_to_the_network_ban() -> None:
-    """The model client; `log.py` holds the exception for `logging`."""
+def test_each_exception_to_the_lint_rules_is_known() -> None:
+    """One to the network ban, one for `logging`, and one so that no error of the sealed data keeps its message."""
     lines = [
-        (path.name, line.partition("  # noqa")[0])
+        (path.name, line.partition("  # noqa")[0].strip())
         for path in (ROOT / "src").rglob("*.py")
         for line in path.read_text(encoding="utf-8").splitlines()
         if "noqa" in line
     ]
-    assert sorted(lines) == [("client.py", "import http.client"), ("log.py", "import logging")]
+    assert sorted(lines) == [
+        ("client.py", "import http.client"),
+        ("log.py", "import logging"),
+        ("reader.py", "except Exception:"),
+    ]
+
+
+def test_agents_and_judge_do_not_meet() -> None:
+    """The methods import no part of the judge; the judge imports no model client, and no method (A0002)."""
+
+    def modules(path: Path) -> set[str]:
+        nodes = list(ast.walk(ast.parse(path.read_text(encoding="utf-8"))))
+        names = {alias.name for node in nodes if isinstance(node, ast.Import) for alias in node.names}
+        for node in nodes:
+            if isinstance(node, ast.ImportFrom):
+                assert node.level == 0 and node.module, "a relative import would pass unseen"
+                names |= {node.module, *(f"{node.module}.{alias.name}" for alias in node.names)}
+        return {name.split(".")[1] for name in names if name.startswith("cvntradeag.")}
+
+    source = ROOT / "src" / "cvntradeag"
+    outside = [path for path in source.rglob("*.py") if path.parent != source or path.stem not in MODULES]
+    assert outside and not any(modules(path) & set(MODULES) for path in outside)
+    assert all(modules(source / f"{name}.py") <= set(MODULES) for name in MODULES)

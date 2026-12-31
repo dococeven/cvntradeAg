@@ -21,7 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # Full history: kept for the gate's compatibility test with the bootstrap commit
+          # Full history: for the check of the anchors, and for the gate's compatibility test with the bootstrap commit
           # (carried obligation, documentation/process/CLAUDE_CODE_SESSIONS.md).
           fetch-depth: 0
           persist-credentials: false
@@ -52,6 +52,9 @@ jobs:
       - name: private_files
         if: ${{ !cancelled() }}
         run: python3 scripts/hygiene.py private-files
+      - name: anchors_append_only
+        if: ${{ !cancelled() }}
+        run: python3 scripts/hygiene.py anchors-append-only
       - name: pin check
         if: ${{ !cancelled() }}
         run: python3 scripts/check_pins.py

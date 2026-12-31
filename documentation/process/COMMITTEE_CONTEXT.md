@@ -1,6 +1,6 @@
 # cvntradeAg — committee review context
 
-**Context**: `cvntradeag` · **Version**: 10 · **Date**: 2026-12-31 · **Source**: Need `CVN-N018`, ADRs A0001–A0013, plans of `CVN-N018-EA-S01`, `CVN-N018-EA-S02`, `CVN-N018-EF-S01`, `CVN-N018-EF-S02`, `CVN-N018-EG-S01`, `CVN-N018-EA-S03`, `CVN-N018-EC-S01` and `CVN-N018-EC-S02`
+**Context**: `cvntradeag` · **Version**: 11 · **Date**: 2026-12-31 · **Source**: Need `CVN-N018`, ADRs A0001–A0013, plans of `CVN-N018-EA-S01`, `CVN-N018-EA-S02`, `CVN-N018-EF-S01`, `CVN-N018-EF-S02`, `CVN-N018-EG-S01`, `CVN-N018-EA-S03`, `CVN-N018-EC-S01`, `CVN-N018-EC-S02` and `CVN-N018-ED-S01`
 
 > **What this file is.** The review context of the cvntradeAg repository: everything a committee expert needs to judge a cvntradeAg dossier, in one self-contained file. It is given to the committee ahead of each dossier and depends on no file of another repository. It is public, like the dossiers (A0012 invariant 4): no market data, no registry content, no result.
 >
@@ -50,7 +50,8 @@ The project follows a pilot of 2026-12-26: twelve pre-registered hypotheses, non
 - Story `CVN-N018-EG-S01` ended before the comparison, under the stop rule of its plan: a single model call was right on almost every visible example, even made harder. **M0 is over; the added value of the agent is not demonstrated.** The single call is the provisional reference, without comparative validation. The script and the single call are not on `main`.
 - Story `CVN-N018-EA-S03` opens M1: the strict reader of a campaign charter (`charter.py`), a dummy charter, and eleven reference verdicts frozen before any judge is written (`tests/controls/`). The pilot is not replayed: its judge, its data and the right to use them could not be established. It is merged. There is no runtime dependency.
 - Story `CVN-N018-EC-S01` brings the first part of the judge: the admission filter (`admission.py`), a pure function that gives every reason to refuse a hypothesis before any trial is spent, on a dummy `MDE`. It is merged.
-- Story `CVN-N018-EC-S02` brings the verdict rule (`verdict.py`), a pure function from registered intervals to one of the four verdicts, and amends A0004, invariant 6, for a required absolute return. Nothing computes the intervals yet; no registry or data reader exists.
+- Story `CVN-N018-EC-S02` brings the verdict rule (`verdict.py`), a pure function from registered intervals to one of the four verdicts, and amends A0004, invariant 6, for a required absolute return. It is merged.
+- Story `CVN-N018-ED-S01` brings the registry (`registry.py`, on `journal.py`): one place per campaign, the debit in the same transaction as the admission, refusal of an unanchored charter (`anchors.py`). It simulates the one opening of the sealed data (`reader.py`) and amends A0013, invariant 7. Dummy data only: nothing computes the intervals yet, and no real sealed data is handled.
 - All ADRs are `draft`.
 
 ### Roadmap
@@ -111,7 +112,7 @@ Status: `draft`. ADRs remain `draft` until an owner decision, recorded in the AD
 | A0010 | Story-driven process with gated reviews | PR-only `main`. Conventional titles with a Story id. G3 paths. One Story in progress |
 | A0011 | OpenProject orchestrates; identifiers only | The laboratory never contacts OpenProject; no address or link anywhere in the repository |
 | A0012 | Committee reviews apply to this repository | Verdict block in every plan. `REJECTED` and `INCONCLUSIVE` block the next step unless re-run or waived. Evidence block bound to the reviewed commit (G5). Dossiers public, without market data or results. The committee never renders or changes a research verdict |
-| A0013 | Governance observability probe, fail-closed | Every governance skill starts with `make obs-check`. Whether the laboratory's own runs export telemetry is an open decision, taken by amending this ADR before any judge run. M0 runs are allowed without export. Each attempt is recorded before launch and stays in the denominator; an error, a timeout, an invalid output or a lost trace scores zero; no positive conclusion if a needed trace or cost is irrecoverable |
+| A0013 | Governance observability probe, fail-closed | Every governance skill starts with `make obs-check`. Judge runs export no telemetry; if the registry or the access log cannot be written or read, the run stops. M0 runs are allowed without export. Each attempt is recorded before launch and stays in the denominator; an error, a timeout, an invalid output or a lost trace scores zero; no positive conclusion if a needed trace or cost is irrecoverable |
 
 ## 3. What to check in a dossier
 

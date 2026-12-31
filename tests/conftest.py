@@ -1,5 +1,6 @@
 """A throw-away laboratory: a git repository holding stub methods, and a private folder beside it."""
 
+import hashlib
 import json
 import shutil
 import subprocess
@@ -11,6 +12,7 @@ from typing import Any
 
 import pytest
 
+from cvntradeag import anchors, registry
 from cvntradeag.answers import parse
 from cvntradeag.attempts import Row, read_batch
 from cvntradeag.bench import Client, Limits, Model, ModelReply, ModelRequest, run_batch
@@ -95,3 +97,39 @@ def laboratory(tmp_path: Path) -> Laboratory:
 def as_text(answer: Any) -> str:
     """The numbers of the examples are short: none of them is rounded here."""
     return json.dumps(answer, default=float)
+
+
+CHARTER = (Path(__file__).parent / "controls" / "dry_run_charter.toml").read_bytes()  # 3 trials, 1 confirmation slot
+
+
+def anchor(repository: Path, *charters: bytes, extra: str = "") -> None:
+    """Put the anchors of these charters on the remote default branch, as a merge by the owner would."""
+    lines = [f"2026-12-31 dry-run charter sha256:{hashlib.sha256(content).hexdigest()}\n" for content in charters]
+    path = repository / "anchors" / "anchors.txt"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("# comment\n" + "".join(lines) + extra, encoding="utf-8")
+    git(repository, "add", "-A")
+    git(repository, "commit", "-q", "-m", "anchors")
+    git(repository, "update-ref", "refs/remotes/origin/main", "HEAD")
+
+
+@pytest.fixture(scope="session")
+def anchored(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    repository = tmp_path_factory.mktemp("anchored")
+    git(repository, "init", "-q")
+    anchor(repository, CHARTER)
+    return repository
+
+
+@pytest.fixture
+def approved(anchored: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """The dummy charter is anchored in a temporary repository, and the root of the campaigns is temporary."""
+    repository = shutil.copytree(anchored, tmp_path / "repository")
+    monkeypatch.setattr(anchors, "REPOSITORY", repository)
+    monkeypatch.setattr(registry, "ROOT", tmp_path / "campaigns")
+    return repository
+
+
+@pytest.fixture
+def campaign(approved: Path) -> str:
+    return registry.open_campaign(CHARTER)

@@ -34,6 +34,63 @@ class TempTree(unittest.TestCase):
         return sorted(str(p.relative_to(self.root)) for p in self.root.rglob("*") if p.is_file())
 
 
+class AnchorsTest(TempTree):
+    FIRST = f"2026-12-31 dry-run charter sha256:{'a' * 64}\n"
+    SECOND = f"2027-01-01 dry-run registry sha256:{'b' * 64}\n"
+
+    def git(self, *arguments: str) -> None:
+        identity = ("-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false")
+        # Background maintenance would race the removal of the folder.
+        identity += ("-c", "maintenance.auto=false", "-c", "gc.auto=0")
+        subprocess.run(["git", *identity, *arguments], cwd=self.root, check=True, capture_output=True)
+
+    def problems(self, before: str, after: str | None) -> list[str]:
+        """On the merge commit of a PR whose branch has two commits: the first parent is the base."""
+        self.tearDown()
+        self.root.mkdir()
+        self.git("init", "-q", "-b", "main")
+        self.write(hygiene.ANCHORS_REL, before)
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "base")
+        self.git("switch", "-q", "-c", "branch")
+        if after is None:
+            (self.root / hygiene.ANCHORS_REL).unlink()
+        else:
+            self.write(hygiene.ANCHORS_REL, after)
+        for message in ("change", "another commit"):
+            self.git("add", "-A")
+            self.git("commit", "-q", "--allow-empty", "-m", message)
+        self.git("switch", "-q", "main")
+        self.git("merge", "-q", "--no-ff", "-m", "merge", "branch")
+        return hygiene.check_anchors_append_only(self.root, [], POLICY)
+
+    def test_lines_may_only_be_added(self) -> None:
+        both = "# comment\n" + self.FIRST + self.SECOND
+        self.assertEqual(self.problems(both, both), [])
+        self.assertEqual(self.problems("# comment\n", both), [])
+        for after in (
+            both.replace("a" * 64, "c" * 64),
+            both.replace("# comment", "# other"),
+            "# comment\n" + self.SECOND + self.FIRST,
+            "# comment\n" + self.FIRST,
+            self.FIRST + both,
+            "",
+            None,
+        ):
+            with self.subTest(after=after):
+                self.assertEqual(self.problems(both, after), ["an existing line was edited, moved or removed"])
+
+    def test_an_added_line_is_an_anchor(self) -> None:
+        for line in ("free text\n", "# comment\n", "\n", self.SECOND.replace("2027-01-01", "2027-02-30"), self.SECOND.upper()):
+            with self.subTest(line=line):
+                self.assertEqual(self.problems(self.FIRST, self.FIRST + line), ["added line 1 is not an anchor"])
+        self.assertEqual(self.problems(self.FIRST, self.FIRST + self.SECOND[:-1]), ["the last line has no end"])
+
+    def test_nothing_to_compare_with_is_a_failure(self) -> None:
+        self.git("init", "-q")
+        self.assertEqual(len(hygiene.check_anchors_append_only(self.root, [], POLICY)), 1)
+
+
 class ActionsAndPublishTest(TempTree):
     def test_actions_unpinned(self) -> None:
         self.write(".github/workflows/a.yml", f"steps:\n  - uses: actions/checkout@{SHA} # v7\n  - uses: ./.github/actions/x\n")

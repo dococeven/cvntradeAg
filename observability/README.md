@@ -1,6 +1,6 @@
 # Observability — cvntradeAg
 
-Status: **first code**, the bench and the agent of M0. Decisions: A0008 (structured logging, no market data or result in logs) and A0013 (governance probe, fail-closed; run telemetry decided with the judge).
+Status: **first code**, the bench and the agent of M0, the registry of the judge. Decisions: A0008 (structured logging, no market data or result in logs) and A0013 (governance probe, fail-closed; judge runs export no telemetry).
 
 ## What exists today
 
@@ -41,9 +41,9 @@ Never in any field or log line (A0008 invariant 2):
 
 Also never: exception messages or tracebacks (A0008 invariant 3). Identifiers, counts, durations, versions, hashes and codes are allowed.
 
-## Open decision
+## Runs of the judge
 
-Whether the laboratory's runs export telemetry to the owner's chain, and with which fail-closed rule, is decided by the first Story of `CVN-N018-ED` by amending A0013. No run exports telemetry before that (A0013 invariant 7).
+They export no telemetry (A0013 invariant 7). The judge, its registry and the reader write no log line either: their errors carry a code.
 
 ## Dashboards
 

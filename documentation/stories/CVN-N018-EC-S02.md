@@ -1,6 +1,6 @@
 # Story `CVN-N018-EC-S02` — The four verdicts
 
-**Epic**: `CVN-N018-EC` — Statistical feasibility · **wp**: `wp#315` · **Issue**: #25 · **State**: Developed
+**Epic**: `CVN-N018-EC` — Statistical feasibility · **wp**: `wp#315` · **Issue**: #25 · **State**: Closed
 
 > Identifiers only (A0011): no tracker address or link. States and their criteria: `documentation/process/STORY_WORKFLOW.md`.
 
@@ -38,3 +38,6 @@ Yes: a committee `pr_review` is required at PR time (G5).
 | Plan review | Revision 1: `PASSED`, session `f7426fd3`, `meeting#311` |
 | Owner's decision | 2026-12-31: `KILL` when a required absolute return is statistically excluded, with the amendment of A0004 (plan, §9) |
 | PR | #30 |
+| PR review | Revision 1: `PASSED`, session `c18a6482`, `meeting#312` |
+| Merged | 2026-12-31 (by the owner), `a623894`; CI green on `main` |
+| Process gap | The Story was moved to `Closed` just after a failed `make obs-check` (A0013 invariant 1). The probe passed again the same day, before any other work |
