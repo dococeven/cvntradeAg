@@ -203,9 +203,9 @@ Full diff: `git diff --no-ext-diff --no-color --full-index d25d33996c524c6ed612d
 
 ## Verdict
 
-**Verdict**: · **Date**: · **Committee session**: · **Meeting**:
+**Verdict**: `PASSED` · **Date**: 2027-01-01 · **Committee session**: `26a15b90` · **Meeting**: `meeting#342`
 
-**Blockers**:
+**Blockers**: none. The verdict allows trial 2, once. It allows neither the merge nor the run: revision 5 comes first.
 
 **Owner decision**:
 
