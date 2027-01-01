@@ -92,10 +92,15 @@ class ModelReply:
     text: str
     input_tokens: int | None  # None: the provider reported no usage
     output_tokens: int | None
+    stop: str | None = None  # why the reply ended, in the words of the provider
 
 
 class ModelError(Exception):
     """The only failure a client may raise for a call that did not succeed."""
+
+
+class UnusableReply(ModelError):
+    """A whole reply came, and nothing in it can be used: it is not a request without an answer."""
 
 
 Client = Callable[[ModelRequest], ModelReply]
@@ -151,7 +156,7 @@ class Broker:
     def calls(self) -> int:
         return len(self.exchanges)
 
-    def ask(self, prompt: str, max_output_tokens: int) -> dict[str, str]:
+    def ask(self, prompt: str, max_output_tokens: int) -> dict[str, Any]:
         reserved = reserve(prompt, self.limits)
         if (
             self.calls >= self.max_calls
@@ -168,12 +173,14 @@ class Broker:
         request = ModelRequest(self.model.name, self.model.parameters, prompt, max_output_tokens, left)
         try:
             reply = self.model.client(request)
+        except UnusableReply:
+            reply = ModelReply("", "", None, None)  # recorded as received, without its content
         except ModelError:
             self.cost_known = False
             raise AttemptEnded("model_error") from None
         exchange["reply"] = asdict(reply)
         self._book(reply, reserved, max_output_tokens)
-        return {"type": "reply", "text": reply.text}
+        return {"type": "reply", "text": reply.text, "stop": reply.stop}
 
     def try_proposals(self, proposals: Any) -> dict[str, Any]:
         assert self.judge is not None
@@ -275,6 +282,11 @@ def export_method(repository: Path, commit: str, method: Path, target: Path) -> 
     return tree
 
 
+def check_image() -> None:
+    if subprocess.run(["docker", "image", "inspect", IMAGE], capture_output=True).returncode != 0:
+        raise BenchError("image_unavailable")
+
+
 def _container(name: str, code: Path, seconds: float) -> list[str]:
     return [
         *("docker", "run", "--rm", "--interactive", "--pull", "never", "--name", name),
@@ -354,7 +366,9 @@ def _attempt(
     end_attempt(folder, attempt, record)
     for code_ in broker.refusals:
         log_event("attempt_refused", attempt=attempt.id, code=code_)
-    log_event("attempt_ended", attempt=attempt.id, outcome=outcome, seconds=seconds, calls=broker.calls)
+    # With a judge, the calls and the duration would tell who found something: they stay in the record.
+    spent = {"seconds": seconds, "calls": broker.calls} if judge is None else {}
+    log_event("attempt_ended", attempt=attempt.id, outcome=outcome, **spent)
     return outcome
 
 
@@ -398,8 +412,7 @@ def run_attempts(
         raise BenchError("assignment_invalid")
     for path in methods.values():
         check_folders(repository, path, folder)
-    if subprocess.run(["docker", "image", "inspect", IMAGE], capture_output=True).returncode != 0:
-        raise BenchError("image_unavailable")
+    check_image()
     commit = _git(repository, "rev-parse", "HEAD").decode().strip()
     with tempfile.TemporaryDirectory() as temporary:
         exports = {name: Path(temporary).resolve() / name for name in methods}
@@ -416,6 +429,9 @@ def run_attempts(
         }
         if judge is not None and (folder / "batch.json").exists():
             check_same_batch(folder, attempts, conditions)
+            started = [row.outcome != "not_started" for row in read_batch(folder)]
+            if started != sorted(started, reverse=True):  # they run in order: the files of one of them are lost
+                raise BenchError("evidence_lost")
         else:
             create_batch(folder, attempts, conditions)
         for attempt in [row.attempt for row in read_batch(folder) if row.outcome == "not_started"]:

@@ -24,7 +24,7 @@ FIELDS = {*CHOICES, "expected_effect", "reason"}
 NOT_A_LIST = {"note": "The answer of this round did not have the required form. Nothing was tried."}
 
 Proposal = dict[str, Any]
-Ask = Callable[[str, int], str | None]  # None when the bench refuses the call
+Ask = Callable[[str, int], dict[str, Any]]
 Try = Callable[[list[Proposal]], dict[str, Any]]
 
 
@@ -54,12 +54,16 @@ def _is_proposal(one: Any) -> bool:
     return isinstance(reason, str) and bool(reason.strip())
 
 
-def read_list(text: str | None) -> list[Proposal]:
-    """The proposals of a reply, without their reasons. Empty if anything in it is not as asked."""
-    if text is None:
-        return []
+def _unique(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    if len({name for name, _ in pairs}) != len(pairs):
+        raise ValueError
+    return dict(pairs)
+
+
+def read_list(text: str) -> list[Proposal]:
+    """The proposals of a whole answer, without their reasons. Empty if anything in it is not as asked."""
     try:
-        answer = json.loads(text[text.index("{") : text.rindex("}") + 1])
+        answer = json.loads(text, object_pairs_hook=_unique)
     except ValueError, RecursionError:
         return []
     if not isinstance(answer, dict) or answer.keys() != {"proposals"} or not isinstance(answer["proposals"], list):
@@ -68,6 +72,11 @@ def read_list(text: str | None) -> list[Proposal]:
     if not 1 <= len(proposals) <= MAX_PROPOSALS or not all(map(_is_proposal, proposals)):
         return []
     return [{name: value for name, value in one.items() if name != "reason"} for one in proposals]
+
+
+def read_reply(reply: dict[str, Any]) -> list[Proposal]:
+    """An answer that the provider did not end by itself proposes nothing, whatever it holds."""
+    return read_list(reply["text"]) if reply.get("stop") == "end_turn" else []
 
 
 def merge(lists: list[list[Proposal]]) -> list[Proposal]:
@@ -92,7 +101,7 @@ def solve(method: str, brief: str, ask: Ask, try_list: Try) -> None:
         return
     calls = 1 if method == "single" else CALLS
     prompt = compose(method, brief, [])
-    merged = merge([read_list(ask(prompt, OUTPUT_TOKENS // calls)) for _ in range(calls)])
+    merged = merge([read_reply(ask(prompt, OUTPUT_TOKENS // calls)) for _ in range(calls)])
     if merged:
         try_list(merged)
 
@@ -101,9 +110,9 @@ def _iterate(brief: str, ask: Ask, try_list: Try) -> None:
     reports: list[dict[str, Any]] = []
     for _ in range(CALLS):
         reply = ask(compose("agent", brief, reports), OUTPUT_TOKENS // CALLS)
-        if reply is None:
+        if reply["type"] != "reply":  # refused by the bench
             return
-        proposals = read_list(reply)
+        proposals = read_reply(reply)
         if not proposals:
             reports.append(NOT_A_LIST)
             continue
@@ -120,9 +129,8 @@ def _exchange(message: dict[str, Any]) -> dict[str, Any]:
     return reply
 
 
-def _ask(prompt: str, output_tokens: int) -> str | None:
-    reply = _exchange({"type": "model", "prompt": prompt, "max_output_tokens": output_tokens})
-    return reply["text"] if reply["type"] == "reply" else None
+def _ask(prompt: str, output_tokens: int) -> dict[str, Any]:
+    return _exchange({"type": "model", "prompt": prompt, "max_output_tokens": output_tokens})
 
 
 if __name__ == "__main__":

@@ -41,6 +41,10 @@ def find_hypotheses(world: World, verdict: str, is_true: bool, confirmed: bool) 
     ]
 
 
+class Cut(str):
+    """A reply that the provider stopped at its ceiling."""
+
+
 def scripted(*texts: str | None, output_tokens: int = 50, model: str = m0.MODEL) -> Client:
     """The replies in order, the last one again and again. None: the provider fails."""
     left = list(texts)
@@ -49,7 +53,7 @@ def scripted(*texts: str | None, output_tokens: int = 50, model: str = m0.MODEL)
         text = left.pop(0) if len(left) > 1 else left[0]
         if text is None:
             raise ModelError
-        return ModelReply(model, text, input_tokens=100, output_tokens=output_tokens)
+        return ModelReply(model, text, 100, output_tokens, "max_tokens" if isinstance(text, Cut) else "end_turn")
 
     return call
 
@@ -57,15 +61,12 @@ def scripted(*texts: str | None, output_tokens: int = 50, model: str = m0.MODEL)
 def solve_in_process(code: Path, case: str, broker: Broker, method: str) -> tuple[str, Any, float]:
     """Stands for `bench._run`. Every message goes through JSON, as between the container and the bench."""
 
-    def ask(prompt: str, output_tokens: int) -> str | None:
-        return broker.ask(prompt, output_tokens).get("text")
-
     def try_list(proposals: list[dict[str, Any]]) -> Any:
         return json.loads(json.dumps(broker.try_proposals(json.loads(json.dumps(proposals)))))
 
     outcome = COMPLETED
     try:
-        research.solve(method, case, ask, try_list)
+        research.solve(method, case, broker.ask, try_list)
     except AttemptEnded as ended:
         outcome = ended.outcome
     return outcome, None, time.monotonic()

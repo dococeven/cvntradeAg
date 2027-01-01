@@ -34,6 +34,7 @@ END = {
 JUDGED = END | {"judgement": (dict,)}  # M1b: what the judge answered during the attempt, and its candidate
 EXCHANGE = {"prompt": (str,), "max_output_tokens": (int,), "reply": (dict, type(None))}
 REPLY = {"model": (str,), "text": (str,), "input_tokens": (int,), "output_tokens": (int,)}  # of a completed attempt
+STOPPED = REPLY | {"stop": (str, type(None))}  # since M1b, with the reason of its end; the older records have none
 
 
 class BenchError(Exception):
@@ -107,7 +108,7 @@ def is_booked(exchange: Mapping[str, Any]) -> bool:
     """The bench accepts this reply for this reservation; otherwise it would have ended the attempt."""
     reply, reserved = exchange["reply"], exchange["max_output_tokens"]
     return (
-        _has_shape(reply, REPLY)
+        (_has_shape(reply, REPLY) or _has_shape(reply, STOPPED))
         and reserved > 0
         and reply["input_tokens"] >= 0
         and 0 <= reply["output_tokens"] <= reserved

@@ -2,6 +2,7 @@
 
 import json
 import re
+from statistics import NormalDist
 from typing import Any
 
 import pytest
@@ -10,7 +11,7 @@ from cvntradeag import m1b, worlds
 from cvntradeag.contribution import METHODS
 from cvntradeag.research import main as research
 from cvntradeag.worlds import HYPOTHESES, Hypothesis
-from tests.benchmark import BROAD, as_reply, attempt, find_hypotheses, propose, scripted
+from tests.benchmark import BROAD, Cut, as_reply, attempt, find_hypotheses, propose, scripted
 
 LOST = [one for one in HYPOTHESES if one.signal != BROAD.signal][:12]  # the judge promotes none of these
 WON = find_hypotheses(BROAD, "PROMOTE", True, True)[0]
@@ -58,7 +59,30 @@ def test_the_instructions_give_the_rules_of_the_worlds() -> None:
     assert set(research.CHOICES["segment"]) == {*worlds.SEGMENTS, worlds.ALL}
     assert set(research.CHOICES["regime"]) == {*worlds.REGIMES, worlds.ALL}
     assert research.CALLS == worlds.TRIALS and research.CALLS * research.MAX_PROPOSALS == worlds.MAX_PROPOSALS
-    assert research.read_list(text[text.index("# Answer") :]) != []  # the example is itself a valid answer
+    low, high = worlds.PLANTED
+    assert f"between {low:g} and {high:g} points a year" in text
+    (example,) = [line for line in text.splitlines() if line.startswith('{"proposals"')]
+    assert research.read_list(example) != []  # the example is itself a valid answer
+
+
+def test_the_chances_given_are_those_of_the_judge() -> None:
+    def chance(width: float) -> float:
+        return NormalDist().cdf(worlds.THRESHOLD_WIDTH - width)
+
+    promoted = chance(worlds.RESEARCH_WIDTH)
+    both = promoted * chance(worlds.CONFIRMATION_WIDTH)
+    text = research.compose("agent", BROAD.brief(), [])
+    assert f"promoted about {100 * promoted:.0f} times in 100" in text
+    assert f"both promoted and confirmed about {100 * both:.0f} times in 100" in text
+
+
+def test_a_diluted_effect_may_still_be_worth_finding() -> None:
+    """What the text says of a wider hypothesis, and not that it is lost: session `7d715502`, B5."""
+    markets = [worlds.World("local", f"diluted/{number}") for number in range(60)]
+    best = [max(one.true_effect(h) for h in HYPOTHESES if h[2:] == (worlds.ALL, worlds.ALL)) for one in markets]
+    assert min(best) < worlds.E_MIN < max(best)
+    text = research.compose("single", BROAD.brief(), [])
+    assert "may or may not still be worth more than its costs" in text and "lost in the average" not in text
 
 
 def test_one_call_tries_the_first_four_of_its_list() -> None:
@@ -140,11 +164,32 @@ VALID: dict[str, Any] = json.loads(as_reply(WON))["proposals"][0]
         json.dumps({"proposals": [VALID | {"segment": ["all"]}]}),
         json.dumps({"proposals": [VALID, VALID | {"signal": "S9"}]}),
         as_reply(WON)[:-5],
+        f"Here it is: {as_reply(WON)}",
+        f"```json\n{as_reply(WON)}\n```",
+        f"[{as_reply(WON)}]",
+        f"{as_reply(WON)} {{}}",
+        as_reply(WON)[:-1] + ', "proposals": []}',
+        as_reply(WON).replace('"signal"', '"signal": "S1", "signal"', 1),
     ],
 )
 def test_an_answer_not_as_asked_proposes_nothing(text: str) -> None:
     assert research.read_list(text) == []
-    assert research.read_list(f"Here it is:\n```json\n{as_reply(WON)}\n```") == propose(WON)
+    assert research.read_list(f"\n {as_reply(WON)}\n") == propose(WON)
+
+
+@pytest.mark.parametrize("stop", ["max_tokens", "refusal", "model_context_window_exceeded", None])
+def test_an_answer_that_was_stopped_proposes_nothing(stop: str | None) -> None:
+    reply = {"type": "reply", "text": as_reply(WON), "stop": stop}
+    assert research.read_reply(reply) == [] and research.read_reply(reply | {"stop": "end_turn"}) == propose(WON)
+    assert research.read_reply({"type": "refused", "code": "limit_exceeded"}) == []
+
+
+def test_a_cut_answer_has_no_vote_and_the_agent_is_told() -> None:
+    a, b = LOST[:2]
+    row = attempt(BROAD, "independent", scripted(Cut(as_reply(WON)), as_reply(a), as_reply(a), as_reply(b)))
+    assert tried(row) == [a, b]
+    told = attempt(BROAD, "agent", scripted(Cut(as_reply(WON)), as_reply(a)))
+    assert "did not have the required form" in prompts(told)[1] and tried(told) == [a]
 
 
 def test_the_longest_attempt_fits_in_its_ceiling() -> None:

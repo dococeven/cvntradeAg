@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from cvntradeag import contribution, m0
+from cvntradeag import contribution, m0, m1b
 from cvntradeag.attempts import Row
 from cvntradeag.bench import conforms
 from cvntradeag.contribution import (
@@ -28,11 +28,10 @@ from cvntradeag.contribution import (
     upper_limit,
 )
 from cvntradeag.worlds import HYPOTHESES, World
-from tests.benchmark import BATCH, BROAD, as_reply, attempt, find_hypotheses, scripted
+from tests.benchmark import BATCH, BROAD, Cut, as_reply, attempt, find_hypotheses, scripted
 
 LOST = [one for one in HYPOTHESES if one.signal != BROAD.signal][:4]
 WON = find_hypotheses(BROAD, "PROMOTE", True, True)[0]
-FULL = 8000  # the output ceiling of one of four calls
 
 
 def read(row: Row, world: World = BROAD) -> tuple[str, str]:
@@ -46,11 +45,12 @@ def read(row: Row, world: World = BROAD) -> tuple[str, str]:
 def test_the_outcomes_of_whole_attempts() -> None:
     good, bad = as_reply(WON), as_reply(*LOST)
     assert read(attempt(BROAD, "single", scripted(good))) == ("whole", "found")
-    assert read(attempt(BROAD, "independent", scripted("cut", good, good, good, output_tokens=FULL))) == (
-        "whole",
-        "found",
-    )
-    assert read(attempt(BROAD, "independent", scripted("cut", bad, output_tokens=FULL))) == ("whole", "lost_call")
+    assert read(attempt(BROAD, "independent", scripted(Cut(good), good, good, good))) == ("whole", "found")
+    assert read(attempt(BROAD, "independent", scripted(Cut(good), bad))) == ("whole", "lost_call")
+    assert read(attempt(BROAD, "single", scripted(Cut(good)))) == ("whole", "lost_call")  # whatever it holds
+    # A whole answer may be as long as its ceiling.
+    assert read(attempt(BROAD, "independent", scripted(good, output_tokens=8000))) == ("whole", "found")
+    assert read(attempt(BROAD, "independent", scripted(bad, output_tokens=8000))) == ("whole", "not_found")
     assert read(attempt(BROAD, "independent", scripted("not a list", "nor this", bad))) == ("whole", "not_found")
     refused = json.dumps({"proposals": [json.loads(bad)["proposals"][0] | {"expected_effect": 1}]})
     row = attempt(BROAD, "independent", scripted(refused))
@@ -90,6 +90,91 @@ def test_an_agent_that_fails_after_a_trial_keeps_its_evidence() -> None:
     assert len(row.record["judgement"]["requests"]) == 1
 
 
+def spoil(row: Row, change: Callable[[dict[str, Any]], object], outcome: str | None = None) -> Row:
+    record = copy.deepcopy(dict(row.record or {}))
+    change(record)
+    return Row(row.attempt, outcome or row.outcome, record | {"outcome": outcome or row.outcome})
+
+
+@pytest.mark.parametrize("method", METHODS)
+def test_a_judgement_is_that_of_the_recorded_answers(method: str) -> None:
+    """The two substitutions of session `7d715502`: other answers, then another judgement."""
+    won = attempt(BROAD, method, scripted(as_reply(WON)))
+    assert read(won) == ("whole", "found")
+
+    def answer_otherwise(record: dict[str, Any]) -> None:
+        for one in record["exchanges"]:
+            one["reply"]["text"] = as_reply(*LOST)
+
+    assert read(spoil(won, answer_otherwise)) == ("no_evidence", "no_evidence")
+    empty: dict[str, Any] = {"requests": [], "candidate": None}
+    assert read(spoil(won, lambda record: record.update(judgement=empty))) == ("no_evidence", "no_evidence")
+
+
+def drop_last_call(record: dict[str, Any]) -> None:
+    reply = record["exchanges"].pop()["reply"]
+    record["calls"] -= 1
+    for name in ("input_tokens", "output_tokens"):
+        record[name] -= reply[name]
+    limits = m1b.limits()
+    record["cost"] = str(limits.price(record["input_tokens"], record["output_tokens"]))
+
+
+def test_a_completed_attempt_has_all_its_calls_and_no_other() -> None:
+    calls = attempt(BROAD, "independent", scripted(as_reply(*LOST)))
+    assert read(spoil(calls, drop_last_call)) == ("no_evidence", "no_evidence")
+    lost = attempt(BROAD, "agent", scripted(*(as_reply(one) for one in LOST)))
+    assert read(lost) == ("whole", "not_found")
+    assert read(spoil(lost, drop_last_call)) == ("no_evidence", "no_evidence")
+    stopped = attempt(BROAD, "agent", scripted(as_reply(LOST[0]), as_reply(WON)))  # two calls: it ends there
+    assert read(stopped) == ("whole", "found") and stopped.record is not None and stopped.record["calls"] == 2
+    for change in (
+        lambda record: record["exchanges"][1].update(prompt="another"),
+        lambda record: record["exchanges"][1].update(max_output_tokens=7999),
+        lambda record: record["refusals"].append("limit_exceeded"),
+        lambda record: record.update(output="something"),
+        lambda record: [one["reply"].pop("stop") for one in record["exchanges"]],  # a record of before this rule
+    ):
+        assert read(spoil(stopped, change)) == ("no_evidence", "no_evidence")
+
+
+def test_an_attempt_ended_by_the_bench_is_a_beginning_of_its_protocol() -> None:
+    """Its deadline may fall before the last list is sent, not before an earlier one."""
+    row = attempt(BROAD, "agent", scripted(*(as_reply(one) for one in LOST)))
+
+    def drop_trials(count: int) -> Callable[[dict[str, Any]], object]:
+        return lambda record: record["judgement"].update(requests=record["judgement"]["requests"][:-count])
+
+    for outcome in ("timeout", "container_error"):
+        assert read(spoil(row, drop_last_call, outcome))[0] == "no_evidence"  # a trial without its answer
+        assert read(spoil(row, drop_trials(1), outcome)) == ("whole", "unfinished")
+        assert read(spoil(row, drop_trials(2), outcome))[0] == "no_evidence"
+    calls = attempt(BROAD, "independent", scripted("not a list"))
+    assert read(spoil(calls, drop_last_call, "timeout")) == ("whole", "unfinished")
+
+
+@pytest.mark.parametrize("code", ["order_refused", "type_refused"])
+def test_a_deadline_does_not_hide_a_forbidden_message(code: str) -> None:
+    row = attempt(BROAD, "agent", scripted(*(as_reply(one) for one in LOST)))
+
+    def forbidden(record: dict[str, Any]) -> None:
+        record.update(refusals=[code])
+
+    for outcome in ("forbidden_request", "timeout"):
+        result = read_attempt(BATCH, spoil(row, forbidden, outcome), BROAD)
+        assert (result.state, result.outcome, result.forbidden) == (State.WHOLE, Outcome.UNFINISHED, True)
+    assert read(spoil(row, forbidden))[0] == "no_evidence"  # it cannot have completed
+    assert read(spoil(row, lambda record: None, "forbidden_request"))[0] == "no_evidence"  # by what message?
+    assert read(spoil(row, lambda record: record.update(refusals=[code, "limit_exceeded"]), "timeout"))[0] == (
+        "no_evidence"
+    )
+    late = read_attempt(BATCH, spoil(row, lambda record: None, "timeout"), BROAD)
+    assert late.state == State.WHOLE and not late.forbidden
+    run = make_run(**WINNING)
+    assert read_all(change(run, 179, outcome=late.outcome, forbidden=late.forbidden)) == "agent"
+    assert read_all(change(run, 179, outcome=result.outcome, forbidden=result.forbidden)) == "single_call"
+
+
 Change = Callable[[dict[str, Any]], object]
 BROKEN: list[Change] = [
     lambda r: r["exchanges"][0]["reply"].update(model="another"),
@@ -117,9 +202,7 @@ BROKEN: list[Change] = [
 @pytest.mark.parametrize("change", BROKEN)
 def test_an_unknown_bill_excuses_nothing_else(change: Change) -> None:
     row = attempt(BROAD, "agent", scripted(as_reply(LOST[0]), None))
-    record = copy.deepcopy(dict(row.record or {}))
-    change(record)
-    assert read(Row(row.attempt, row.outcome, record)) == ("no_evidence", "no_evidence")
+    assert read(spoil(row, change)) == ("no_evidence", "no_evidence")
 
 
 @pytest.mark.parametrize("outcome", ["model_mismatch", "completed", "method_error", "usage_over_reservation"])

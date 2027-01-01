@@ -71,7 +71,7 @@ def answering(worlds: dict[str, World], right: int, output_tokens: int = 50) -> 
         if request.max_output_tokens == 16:
             return ModelReply(m0.MODEL, "", len(request.prompt.encode()) // 3 + 8, 1)
         (text,) = [text for sample, text in texts.items() if sample in request.prompt]
-        return ModelReply(m0.MODEL, text, input_tokens=1000, output_tokens=output_tokens)
+        return ModelReply(m0.MODEL, text, input_tokens=1000, output_tokens=output_tokens, stop="end_turn")
 
     return call
 
@@ -95,6 +95,22 @@ def events(caplog: pytest.LogCaptureFixture, name: str) -> list[str]:
 
 def folder_of(name: str) -> Path:
     return m1b.ROOT / name.partition("-")[0] / name
+
+
+def forget(folder: Path, *names: str) -> None:
+    """As if these attempts, the last ones, had never started."""
+    for name in names:
+        for part in ("start", "end"):
+            (folder / f"{name}.{part}.json").unlink()
+    journal = m1b._journal(folder)
+    left = journal.read_text(encoding="utf-8").split()
+    assert tuple(left[len(left) - len(names) :]) == names
+    journal.write_text("".join(f"{name}\n" for name in left[: len(left) - len(names)]), encoding="utf-8")
+
+
+def lose(folder: Path, name: str) -> None:
+    for part in ("start", "end"):
+        (folder / f"{name}.{part}.json").unlink()
 
 
 def merge(repository: Path) -> None:
@@ -136,6 +152,8 @@ def test_a_trial_then_the_run(good: Client, repository: Path, caplog: pytest.Log
     described = events(caplog, "attempts_described")
     assert len(described) == 24 and described[:12] == described[12:]  # by method and kind of world, twice
     assert " method=agent kind=broad calls=8 " in described[8] and " billed=0.0" in described[8]
+    ended = events(caplog, "attempt_ended")
+    assert ended and not any("calls=" in line or "seconds=" in line for line in ended)
     said = " ".join(events(caplog, "trial_others_counted") + events(caplog, "trial_counted"))
     assert "agent" not in said and "S1" not in caplog.text and "proposals" not in caplog.text
 
@@ -193,7 +211,7 @@ def failing(client: Client, times: int) -> Client:
 def test_two_trials_at_most_and_the_second_must_fit(monkeypatch: pytest.MonkeyPatch) -> None:
     """Four unknown bills: each trial is undetermined, and costs about 4 USD."""
     m1b.trial(failing(answering(CONFIRMED, 1), 4))
-    spent = m0.read_spent(m1b.ROOT / "trial").total
+    spent = m1b._read_spent(m1b.ROOT / "trial")
     assert Decimal("3.6") < spent < 5
     monkeypatch.setitem(m1b.BUDGETS, "trial", spent + Decimal("4.99"))
     assert refusal(lambda: m1b.trial(no_call)) == "budget_exceeded"
@@ -235,8 +253,7 @@ def test_a_stop_waits_for_the_attempt_then_the_batch_goes_on(good: Client, caplo
 def test_a_stopped_batch_goes_on_from_its_own_commit_only(repository: Path, good: Client) -> None:
     m1b.trial(good)
     batch = folder_of("trial-1")
-    for path in batch.glob("world-18.*"):
-        path.unlink()  # as if it had never started
+    forget(batch, "world-18.independent.1")
     git(repository, "commit", "-q", "--allow-empty", "-m", "another")
     assert refusal(lambda: m1b.launch("trial", batch, no_call)) == "batch_changed"
 
@@ -245,14 +262,57 @@ def test_a_stopped_batch_goes_on_from_its_own_commit_only(repository: Path, good
 def test_nothing_more_is_paid_once_the_evidence_is_lost(good: Client) -> None:
     m1b.trial(good)
     m1b.run(answering(m1b.make_worlds("run", git(m1b.REPOSITORY, "rev-parse", "HEAD")), 0))
-    for path in folder_of("run-1").glob("world-06.agent.*"):
-        path.unlink()  # never started
+    forget(folder_of("run-1"), "world-06.agent.1")
     (folder_of("run-1") / "world-01.single.1.end.json").unlink()  # interrupted
     assert refusal(lambda: m1b.run(no_call)) == "evidence_lost"
-    for path in folder_of("trial-1").glob("world-18.*"):
-        path.unlink()
+    forget(folder_of("trial-1"), "world-18.independent.1")
     (folder_of("trial-1") / "world-02.independent.1.end.json").write_text("{", encoding="utf-8")
     assert refusal(lambda: m1b.launch("trial", folder_of("trial-1"), no_call)) == "evidence_lost"
+
+
+@pytest.mark.usefixtures("repository", "no_container")
+@pytest.mark.parametrize("name", ["world-01.single.1", "world-09.independent.1", "world-18.independent.1"])
+def test_an_attempt_whose_files_are_lost_is_never_paid_again(good: Client, name: str) -> None:
+    """The first one, one in the middle, and the last one of a batch that was complete."""
+    m1b.trial(good)
+    folder, before = folder_of("trial-1"), m1b._read_spent(m1b.ROOT / "trial")
+    lose(folder, name)
+    assert refusal(lambda: m1b.launch("trial", folder, no_call)) == "evidence_lost"
+    spent = m1b._read_spent(m1b.ROOT / "trial")
+    assert before + Decimal("0.8") < spent <= before + Decimal("0.88")  # its bill is lost with it
+    assert m1b._choose_trial(m1b.ROOT / "trial").name == "trial-2"  # undetermined: never the same batch again
+    shutil.rmtree(folder)
+    assert refusal(lambda: m1b.trial(no_call)) == "evidence_lost"
+    assert m1b._read_spent(m1b.ROOT / "trial") > 27 * Decimal("0.88")
+
+
+@pytest.mark.usefixtures("repository", "no_container")
+def test_the_trial_of_the_earlier_rules_still_counts_in_the_budget(good: Client, repository: Path) -> None:
+    """Its replies have no reason for their end, and nothing beside its folder says what started."""
+    m1b.trial(good)
+    folder, before = folder_of("trial-1"), m1b._read_spent(m1b.ROOT / "trial")
+    for path in folder.glob("*.end.json"):
+        record = json.loads(path.read_text(encoding="utf-8"))
+        for exchange in record["exchanges"]:
+            del exchange["reply"]["stop"]
+        path.write_text(json.dumps(record), encoding="utf-8")
+    m1b._journal(folder).unlink()
+    source = repository / "src" / "cvntradeag" / "research" / "main.py"
+    source.write_text(source.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+    git(repository, "commit", "-q", "-a", "-m", "corrected")
+    merge(repository)
+    assert refusal(lambda: m1b.score(folder)) == "reader_changed"
+    assert refusal(lambda: m1b.run(no_call)) == "trial_not_accepted"
+    assert m1b._read_spent(m1b.ROOT / "trial") == before < 1
+    m1b.trial(good)
+    assert (folder_of("trial-2") / "batch.json").exists() and refusal(m1b.check_launch) is None
+
+
+@pytest.mark.usefixtures("repository", "no_container")
+def test_nothing_is_paid_without_the_image(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(bench, "IMAGE", "example.invalid/absent")
+    assert refusal(lambda: m1b.trial(no_call)) == "image_unavailable"
+    assert not list((m1b.ROOT / "trial").iterdir())
 
 
 @pytest.mark.usefixtures("repository", "no_container")
@@ -290,7 +350,7 @@ def test_the_run_has_its_own_envelope(
         m1b.run(answering(drawn, 0, output_tokens=8000))
     assert "event=batch_stopped code=budget_exhausted" in caplog.messages
     assert caplog.messages[-1] == "event=run_read reading=unusable"
-    assert m0.read_spent(m1b.ROOT / "run").total <= Decimal("1.08")
+    assert m1b._read_spent(m1b.ROOT / "run") <= Decimal("1.08")
 
 
 @pytest.mark.usefixtures("repository", "no_container")

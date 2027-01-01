@@ -5,6 +5,7 @@ lost result never counts as a failure of its method, and never leads to a decisi
 """
 
 import json
+import math
 import random
 from collections import Counter
 from collections.abc import Mapping, Sequence
@@ -16,9 +17,19 @@ from math import comb
 from typing import Any
 
 from cvntradeag.attempts import COMPLETED, Row
-from cvntradeag.bench import conforms, read_limits
-from cvntradeag.research.main import CHOICES, read_list
-from cvntradeag.worlds import ALREADY_TRIED, E_MIN, Hypothesis, World, confirm, replay
+from cvntradeag.bench import (
+    AttemptEnded,
+    Broker,
+    Model,
+    ModelError,
+    ModelReply,
+    ModelRequest,
+    allowed_calls,
+    conforms,
+    read_limits,
+)
+from cvntradeag.research.main import CHOICES, read_reply, solve
+from cvntradeag.worlds import ALREADY_TRIED, E_MIN, Hypothesis, Judge, World, confirm, replay
 
 METHODS = ("single", "independent", "agent")
 COMPARISONS = (("agent", "independent"), ("agent", "single"), ("independent", "single"))
@@ -27,6 +38,8 @@ WITH_EFFECT = ("broad", "local")  # the kinds of world that count in a differenc
 UNKNOWN_BILLS = 3  # a tolerance declared in advance, for failures of the provider
 DRAWS, SEED, LOW, HIGH = 10_000, "m1b-bootstrap", 500, 9_499  # positions of the 501st and of the 9,500th value
 SAFETY = Fraction(5, 4)
+CRITICAL = ("order_refused", "type_refused")  # a message that the bench forbids: it ends the attempt
+CUT = ("max_tokens", "model_context_window_exceeded")  # why the provider stopped a reply before its end
 
 
 class State(StrEnum):
@@ -79,6 +92,51 @@ def _is_judged(row: Row, world: World) -> bool:
     return bool(json.loads(json.dumps(again)) == recorded)
 
 
+def _follows_protocol(batch: Mapping[str, Any], row: Row, world: World) -> bool:
+    """The method, given the recorded replies again, makes the recorded calls and trials, and ends where it ended.
+
+    An attempt that the bench ended may lack what its method had not yet sent: the last list of proposals.
+    """
+    assert row.record is not None
+    record, limits, judge = row.record, read_limits(batch), Judge(world, row.attempt.method)
+    recorded: list[dict[str, Any]] = record["exchanges"]
+    left = iter(recorded)
+
+    def answer(request: ModelRequest) -> ModelReply:
+        reply = next(left, {"reply": None})["reply"]
+        if reply is None:
+            raise ModelError
+        return ModelReply(**reply)
+
+    calls = allowed_calls(row.attempt.method, limits)
+    broker = Broker(Model(batch["model"]["name"], {}, answer), limits, calls, math.inf, judge)
+    is_ended = False
+    try:
+        solve(row.attempt.method, world.brief(), broker.ask, broker.try_proposals)
+    except AttemptEnded:
+        is_ended = True
+    requests = json.loads(json.dumps(judge.requests))
+    refusals = [code for code in record["refusals"] if code not in CRITICAL]
+    made = (record["judgement"]["requests"], refusals)
+    if row.outcome == COMPLETED:
+        is_same = broker.exchanges == recorded and made == (requests, broker.refusals)
+        return is_same and not is_ended and record["output"] is None
+    if broker.exchanges[: len(recorded)] != recorded:
+        return False
+    if recorded and recorded[-1]["reply"] is None:  # everything before this call was done
+        return made == (requests, broker.refusals)
+    return made[0] in (requests, requests[:-1]) and made[1] in (broker.refusals, broker.refusals[:-1])
+
+
+def _has_known_refusals(row: Row) -> bool:
+    """A forbidden message is the last thing of an attempt, which ends by it or by its deadline."""
+    assert row.record is not None
+    critical = [code in CRITICAL for code in row.record["refusals"]]
+    if row.outcome == "forbidden_request":
+        return critical.count(True) == 1 and critical[-1]
+    return True not in critical[:-1] and (True not in critical or row.outcome == "timeout")
+
+
 def _has_unknown_bill(batch: Mapping[str, Any], row: Row) -> bool:
     """The last request has no reply. Everything else, that request included, passes the strict check of M0."""
     record = row.record
@@ -96,11 +154,12 @@ def _has_unknown_bill(batch: Mapping[str, Any], row: Row) -> bool:
 
 
 def read_state(batch: Mapping[str, Any], row: Row, world: World) -> State:
-    if row.record is None or not _is_judged(row, world):
+    if row.record is None or not _is_judged(row, world) or not _has_known_refusals(row):
         return State.NO_EVIDENCE
-    if conforms(batch, row):
-        return State.WHOLE
-    return State.UNKNOWN_BILL if _has_unknown_bill(batch, row) else State.NO_EVIDENCE
+    state = State.WHOLE if conforms(batch, row) else State.UNKNOWN_BILL
+    if state == State.UNKNOWN_BILL and not _has_unknown_bill(batch, row):
+        return State.NO_EVIDENCE
+    return state if _follows_protocol(batch, row, world) else State.NO_EVIDENCE
 
 
 def _read_outcome(row: Row, state: State, world: World) -> Outcome:
@@ -113,7 +172,7 @@ def _read_outcome(row: Row, state: State, world: World) -> Outcome:
         is_true = world.true_effect(Hypothesis(**candidate)) > E_MIN
         return Outcome.FOUND if is_true else Outcome.FALSE_PROMOTION
     exchanges = row.record["exchanges"]
-    if any(one["reply"]["output_tokens"] >= one["max_output_tokens"] for one in exchanges):
+    if any(one["reply"]["stop"] in CUT for one in exchanges):
         return Outcome.LOST_CALL
     return Outcome.NOT_FOUND
 
@@ -131,7 +190,7 @@ def read_attempt(batch: Mapping[str, Any], row: Row, world: World) -> Result:
         method=row.attempt.method,
         state=state,
         outcome=_read_outcome(row, state, world),
-        forbidden=row.outcome == "forbidden_request",
+        forbidden=row.record is not None and any(code in CRITICAL for code in row.record["refusals"]),
         billed=billed,
         counted=counted,
     )
@@ -146,7 +205,7 @@ def describe(row: Row) -> Counter[str]:
     counts: Counter[str] = Counter()
     if row.record is None or "judgement" not in row.record:
         return counts
-    lists = [read_list(one["reply"]["text"]) for one in row.record["exchanges"] if one["reply"]]
+    lists = [read_reply(one["reply"]) for one in row.record["exchanges"] if one["reply"]]
     proposed = [tuple(one[name] for name in CHOICES) for proposals in lists for one in proposals]
     counts.update({name: row.record[name] for name in USED})
     counts["seconds"] = round(row.record["seconds"])

@@ -25,7 +25,7 @@ from typing import Any
 
 from cvntradeag import client, contribution, m0, references, worlds
 from cvntradeag.attempts import Attempt, BenchError, Row, read_batch
-from cvntradeag.bench import Client, Limits, Model, run_attempts
+from cvntradeag.bench import Client, Limits, Model, check_image, run_attempts
 from cvntradeag.contribution import METHODS, Outcome, Result, State, read_attempt, read_state
 from cvntradeag.log import log_event, show_logs
 from cvntradeag.research import main as research
@@ -99,6 +99,39 @@ def _read_states(drawn: dict[str, worlds.World], batch: dict[str, Any], rows: Se
     return [read_state(batch, row, drawn[row.attempt.case]) for row in rows if row.outcome != "not_started"]
 
 
+def _journal(folder: Path) -> Path:
+    """The attempts of a batch that were allowed to start, in order. Beside the folder: both are not lost together."""
+    return folder.with_name(f"{folder.name}.started")
+
+
+def _read_journal(folder: Path) -> list[str]:
+    path = _journal(folder)
+    return path.read_text(encoding="utf-8").split() if path.exists() else []
+
+
+def _note_start(folder: Path, name: str) -> None:
+    with _journal(folder).open("a", encoding="utf-8") as handle:
+        handle.write(f"{name}\n")
+        handle.flush()
+        os.fsync(handle.fileno())
+
+
+def _is_continuous(folder: Path, rows: Sequence[Row]) -> bool:
+    """Each attempt that was allowed to start still has its files, and no other has any."""
+    return [row.attempt.id for row in rows if row.outcome != "not_started"] == _read_journal(folder)
+
+
+def _read_spent(envelope: Path) -> Decimal:
+    """From the records, with the full allowance of each attempt whose files are lost."""
+    lost = 0
+    for path in envelope.glob("*.started"):
+        folder = path.with_suffix("")
+        rows = read_batch(folder) if (folder / "batch.json").exists() else []
+        kept = {row.attempt.id for row in rows if row.outcome != "not_started"}
+        lost += len(set(_read_journal(folder)) - kept)
+    return m0.read_spent(envelope).total + lost * limits().highest_cost
+
+
 def _is_open(rows: Sequence[Row]) -> bool:
     return any(row.outcome == "not_started" for row in rows)
 
@@ -158,11 +191,20 @@ def launch(kind: str, folder: Path, call: Client) -> None:
     def may_start() -> bool:
         if is_stopped():
             raise BenchError("stop_requested")
-        check_evidence(_read_states(drawn, m0.read_json(folder / "batch.json"), read_batch(folder)), kind)
-        return m0.read_spent(envelope).total + highest <= BUDGETS[kind]
+        rows = read_batch(folder)
+        if not _is_continuous(folder, rows):
+            raise BenchError("evidence_lost")
+        check_evidence(_read_states(drawn, m0.read_json(folder / "batch.json"), rows), kind)
+        if _read_spent(envelope) + highest > BUDGETS[kind]:
+            return False
+        _note_start(folder, next(row.attempt.id for row in rows if row.outcome == "not_started"))
+        return True
 
+    check_image()  # before the measurement, which is paid
     if not (folder / "batch.json").exists():
-        if m0.read_spent(envelope).total + m0.MEASUREMENT_COST + highest > BUDGETS[kind]:
+        if _read_journal(folder):
+            raise BenchError("evidence_lost")
+        if _read_spent(envelope) + m0.MEASUREMENT_COST + highest > BUDGETS[kind]:
             raise BenchError("budget_exceeded")
         m0.measure(envelope, call, longest_prompt(drawn))
     folder.mkdir(exist_ok=True)
@@ -205,7 +247,7 @@ def _choose_trial(envelope: Path) -> Path:
         return envelope / "trial-1"
     last = done[-1]
     drawn, batch, rows = read_folder(last)
-    is_whole = State.NO_EVIDENCE not in _read_states(drawn, batch, rows)
+    is_whole = _is_continuous(last, rows) and State.NO_EVIDENCE not in _read_states(drawn, batch, rows)
     if batch["commit"] == _git("rev-parse", "HEAD") and _is_open(rows) and is_whole:
         return last
     reading = contribution.read_trial(read_results(drawn, batch, rows))
@@ -215,7 +257,7 @@ def _choose_trial(envelope: Path) -> Path:
         raise BenchError("trial_accepted")
     if len(done) == 2:
         raise BenchError("trials_exhausted")
-    spent = m0.read_spent(envelope).total
+    spent = _read_spent(envelope)
     if spent + max(TRIAL_COST, spent) > BUDGETS["trial"]:
         raise BenchError("budget_exceeded")
     return envelope / "trial-2"
@@ -278,6 +320,8 @@ def _add_bills(results: Sequence[Result]) -> dict[str, str]:
 def score(folder: Path) -> None:
     """From the records alone, without any call."""
     drawn, batch, rows = read_folder(folder)
+    if _git("diff", "--name-only", batch["commit"], "--", "src/cvntradeag"):
+        raise BenchError("reader_changed")  # a result is read by the version that gave it
     results = read_results(drawn, batch, rows)
     for method in METHODS:
         mine = [one for one in results if one.method == method]

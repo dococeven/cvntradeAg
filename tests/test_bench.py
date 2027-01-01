@@ -11,7 +11,7 @@ from typing import Any
 import pytest
 
 from cvntradeag import bench
-from cvntradeag.attempts import BenchError
+from cvntradeag.attempts import Attempt, BenchError
 from cvntradeag.bench import AttemptEnded, Broker, Limits, Model, ModelError, ModelReply, ModelRequest, exchange
 from tests.conftest import LIMITS, Laboratory, git, honest_client
 
@@ -233,6 +233,25 @@ def test_no_attempt_starts_beyond_the_budget(laboratory: Laboratory) -> None:
     )
     assert [row.outcome for row in rows] == ["completed", "not_started", "not_started"]
     assert len(laboratory.requests) == 1
+
+
+def test_the_files_of_an_attempt_in_the_middle_are_not_a_pause(laboratory: Laboratory) -> None:
+    """A judged batch that lost them does not run it again."""
+    methods = {"single": laboratory.method("single", "honest")}
+    attempts = [Attempt(case, "single", 1) for case in ("a", "b", "c")]
+
+    def launch() -> None:
+        model = Model("stub-model", {}, honest_client)
+        cases = {one.case: "text" for one in attempts}
+        arguments = (laboratory.repository, methods, cases, attempts, model, LIMITS, laboratory.private)
+        bench.run_attempts(*arguments, lambda: True, lambda attempt: StubJudge())
+
+    launch()
+    for part in ("start", "end"):
+        (laboratory.private / f"b.single.1.{part}.json").unlink()
+    with pytest.raises(BenchError) as error:
+        launch()
+    assert error.value.code == "evidence_lost" and not list(laboratory.private.glob("b.*"))
 
 
 class StubJudge:

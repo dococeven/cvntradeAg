@@ -20,7 +20,7 @@ Each Story that adds an event lists it here, with its fields and the invariant i
 |---|---|---|---|
 | `attempt_started` | A bench attempt is recorded, before its container starts | `attempt` | A0013 invariant 8 |
 | `attempt_refused` | A method asked for something it may not have | `attempt`, `code` (`limit_exceeded`, `order_refused`, `type_refused`) | A0002 invariant 10 |
-| `attempt_ended` | The attempt's end is recorded | `attempt`, `outcome`, `seconds`, `calls` | A0013 invariant 8 |
+| `attempt_ended` | The attempt's end is recorded | `attempt`, `outcome`; for M0 also `seconds`, `calls`, which in M1b would tell who found something | A0013 invariant 8 |
 | `batch_stopped` | A call used more tokens than its reservation, or the next attempt does not fit in the budget; the attempts left are not started | `code` (`usage_over_reservation`, `budget_exhausted`) | A0013 invariant 8 |
 | `model_call_failed` | A call of the real model failed | `code` (`timeout`, `not_started`, `connection`, `http_<status>`, `unreadable`, `key_in_reply`), never the provider's text | A0007 |
 | `budget_read` | Before the measurement, then before the batch is assigned | `known`, `imputed` (unknown costs at their maximum), `next`, in USD | A0013 invariant 8 |

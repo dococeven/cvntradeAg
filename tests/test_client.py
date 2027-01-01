@@ -10,15 +10,18 @@ import sys
 import threading
 import time
 from collections.abc import Callable, Iterator
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import pytest
 
-from cvntradeag import bench, client
+from cvntradeag import bench, client, m0
 from cvntradeag.attempts import BenchError
 from cvntradeag.bench import ModelError, ModelReply, ModelRequest
+from cvntradeag.contribution import read_state
 from cvntradeag.m0 import PARAMETERS
+from tests.benchmark import BATCH, BROAD, attempt
 from tests.conftest import Laboratory
 
 KEY = "SENTINEL-KEY"
@@ -81,7 +84,7 @@ def message(**changes: Any) -> Handler:
 def test_a_nominal_call(serve: Callable[[Handler], list[bytes]], caplog: pytest.LogCaptureFixture) -> None:
     received = serve(message())
     with caplog.at_level(logging.INFO):
-        assert client.connect(KEY)(REQUEST) == ModelReply("m", "SENTINEL-REPLY", 5, 3)
+        assert client.connect(KEY)(REQUEST) == ModelReply("m", "SENTINEL-REPLY", 5, 3, "end_turn")
     head, _, body = received[0].partition(b"\r\n\r\n")
     assert head.startswith(b"POST /v1/messages HTTP/1.1") and b"x-api-key: SENTINEL-KEY" in head
     assert json.loads(body) == {
@@ -109,6 +112,29 @@ def test_usage_is_never_invented(serve: Any, changes: dict[str, Any], tokens: tu
     serve(message(**changes))
     reply = client.connect(KEY)(REQUEST)
     assert (reply.input_tokens, reply.output_tokens) == tokens
+    assert reply.stop == changes.get("stop_reason", "end_turn")
+
+
+@pytest.mark.parametrize(
+    ("handler", "state"),
+    [
+        (once(response(200, b"SENTINEL-PROVIDER")), "no_evidence"),
+        (message(model=m0.MODEL, usage=None), "no_evidence"),
+        (message(model=m0.MODEL, usage={}), "no_evidence"),
+        (message(model=m0.MODEL, stop_reason=None), "no_evidence"),
+        (message(model=m0.MODEL, content=[{"type": "text", "text": "SENTINEL-KEY"}]), "no_evidence"),
+        (once(response(529, b"{}")), "unknown_bill"),
+        (once(b""), "unknown_bill"),
+        (lambda connection: time.sleep(3), "unknown_bill"),
+    ],
+)
+def test_a_reply_that_came_is_not_a_missing_answer(serve: Any, handler: Handler, state: str) -> None:
+    """M1b tolerates an unknown bill only when the provider gave no whole reply, its deadline included."""
+    serve(handler)
+    row = attempt(BROAD, "single", lambda request: client.connect(KEY)(replace(request, timeout=1.5)))
+    assert row.outcome == "model_error" and read_state(BATCH, row, BROAD) == state
+    assert row.record is not None and row.record["cost"] is None
+    assert KEY not in str(row.record) and "SENTINEL-PROVIDER" not in str(row.record)
 
 
 @pytest.mark.parametrize(
@@ -121,6 +147,7 @@ def test_usage_is_never_invented(serve: Any, changes: dict[str, Any], tokens: tu
         (message(content=[{"type": "tool_use"}]), "unreadable"),
         (message(usage=USAGE | {"input_tokens": "5"}), "unreadable"),
         (message(model=None), "unreadable"),
+        (message(stop_reason=None), "unreadable"),
         (message(content=[], usage=None), "unreadable"),
         (message(content=[{"type": "text", "text": "x SENTINEL-KEY x"}]), "key_in_reply"),
         (message(model="SENTINEL-KEY"), "key_in_reply"),
