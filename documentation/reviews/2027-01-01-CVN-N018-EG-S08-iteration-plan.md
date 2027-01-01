@@ -365,9 +365,9 @@ Revision 2 had closed B1 (fixed observations, §3.2), B2 (benchmark and campaign
 
 ## Verdict
 
-**Verdict**: pending · **Date**: · **Committee session**: · **Meeting**:
+**Verdict**: `PASSED` · **Date**: 2027-01-01 · **Committee session**: `cdedec33` · **Meeting**: `meeting#334`
 
-**Blockers**:
+**Blockers**: none
 
 **Owner decision**:
 

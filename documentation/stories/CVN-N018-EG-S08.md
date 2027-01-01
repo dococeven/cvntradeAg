@@ -36,3 +36,4 @@ Yes: a committee `pr_review` is required at PR time (G5).
 | Plan dossier | `documentation/reviews/2027-01-01-CVN-N018-EG-S08-iteration-plan.md` |
 | Plan review, revision 1 | `REJECTED`, session `ca44af87`, `meeting#332` |
 | Plan review, revision 2 | `REJECTED`, session `14bc48fd`, `meeting#333` |
+| Plan review, revision 3 | `PASSED`, session `cdedec33`, `meeting#334` |
