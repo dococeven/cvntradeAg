@@ -48,8 +48,7 @@ ID = "dry-run"
 # The frozen cases give both the results and the expected answers: no other version of them may be used.
 REFERENCE = "fd16505e2d365ecffdaa72f1f87696f6b7d6a211cdf0a37e69468dc62b307eca"  # pragma: allowlist secret
 SOURCE = Path(__file__).read_bytes()
-if sys._getframe().f_code != compile(SOURCE, __file__, "exec"):  # a stale bytecode of this file
-    raise ImportError("code=command_stale")
+IS_CURRENT = sys._getframe().f_code == compile(SOURCE, __file__, "exec")  # not a stale bytecode of this file
 MEASURE = hashlib.sha256(SOURCE).hexdigest()  # this file holds the dummy measure
 PROCESSES = multiprocessing.get_context("spawn")
 WAIT_SECONDS = 30.0
@@ -123,6 +122,7 @@ def _guarded(action: Callable[..., int | None], *arguments: Any) -> int:
     """The exit code. An error shows its code or its type, never its text: it may quote the record (A0008)."""
     show_logs()
     try:
+        _require(IS_CURRENT, "command_stale")
         return action(*arguments) or 0
     except (RegistryError, CharterError) as error:
         code = error.code

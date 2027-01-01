@@ -234,9 +234,8 @@ def test_a_stale_bytecode_does_not_run_under_the_hash_of_the_file(clone: Clone) 
         os.utime(path, ns=(date, date))
         if content is other:
             py_compile.compile(str(path), doraise=True)
-    process = clone.start()
-    assert "ImportError: code=command_stale" in process.communicate(timeout=60)[1]
-    assert process.returncode != 0 and not (clone.here / "campaigns").exists()
+    assert clone.run() == (2, ["event=dry_run_refused code=command_stale"])
+    assert not (clone.here / "campaigns").exists()
 
 
 def assert_ends(clone: Clone, result: str) -> None:
