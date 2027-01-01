@@ -1,3 +1,4 @@
 # Hash anchors of the campaigns (A0002 invariants 4 and 5). Format and rules: anchors/README.md.
 # One anchor per line, appended, never edited:
 # <UTC date> <campaign id> <charter|registry> sha256:<64 hex>
+2027-01-01 dry-run charter sha256:36e2aff78201d5433f48d53cee9288224869cf2700411d7c481e4cef731dff03

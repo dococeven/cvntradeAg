@@ -57,7 +57,7 @@ def test_lint_refuses_in_src(code: str, rule: str) -> None:
 
 
 def test_each_exception_to_the_lint_rules_is_known() -> None:
-    """One to the network ban, one for `logging`, and two so that no error about the data keeps its message."""
+    """One to the network ban, one for `logging`, and three so that no error about the data keeps its message."""
     lines = [
         (path.name, line.partition("  # noqa")[0].strip())
         for path in (ROOT / "src").rglob("*.py")
@@ -66,6 +66,7 @@ def test_each_exception_to_the_lint_rules_is_known() -> None:
     ]
     assert sorted(lines) == [
         ("client.py", "import http.client"),
+        ("dry_run.py", "except Exception as error:"),
         ("log.py", "import logging"),
         ("reader.py", "except Exception:"),
         ("replay.py", "except Exception:"),
@@ -85,6 +86,9 @@ def test_agents_and_judge_do_not_meet() -> None:
         return {name.split(".")[1] for name in names if name.startswith("cvntradeag.")}
 
     source = ROOT / "src" / "cvntradeag"
+    command = source / "dry_run.py"  # it runs the judge and logs its own trace: it meets no agent, and no one uses it
     outside = [path for path in source.rglob("*.py") if path.parent != source or path.stem not in MODULES]
-    assert outside and not any(modules(path) & set(MODULES) for path in outside)
+    outside.remove(command)
+    assert outside and not any(modules(path) & {*MODULES, "dry_run"} for path in outside)
+    assert modules(command) <= {*MODULES, "log"}
     assert all(modules(source / f"{name}.py") <= set(MODULES) for name in MODULES)

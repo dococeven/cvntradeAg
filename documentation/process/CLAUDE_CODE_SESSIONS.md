@@ -166,13 +166,13 @@ The Story ended before the comparison (its record, "Outcome"). The obligations o
 - [ ] `CVN-N018-ED-S05` refuses a judge whose version changes during a campaign, and keeps an independent copy of the last hash of both files, against a replaced campaign or a restored access log. The window to cover starts when a line of the access log is committed and ends when the registry, or an independent witness, records its hash. It includes a reader killed after `opening` and before `read`.
 - [ ] `CVN-N018-ED-S05`, before the first real campaign: the owner looks again at telemetry (A0013 invariant 7), for example neutral events only: start, end, duration, code.
 - [ ] `CVN-N018-EC-S04` debits the statistical error and the compute in the same transaction as the trial.
-- [ ] `CVN-N018-EA-S04` uses an anchored charter, or a temporary repository; never a way around the check. It fetches `main` before it opens a campaign, and a failed fetch stops it. It records interrupted trials as failed when it starts again.
+- [x] `CVN-N018-EA-S04` uses an anchored charter, or a temporary repository; never a way around the check. It fetches `main` before it opens a campaign, and a failed fetch stops it. It records interrupted trials as failed when it starts again.
 
 ### From the plan of `CVN-N018-ED-S02`
 
 - [ ] `CVN-N018-EC-S04` adds to the `judged` and `confirmed` lines what produced the evidence: hashes of the data, of the positions and of the environment, and the seed. The replay refuses to measure from anything else. The Story reviews the tolerance of the replay on the real measure, on two machines.
 - [ ] `CVN-N018-EE-S01`: the recorded hash of the strategy code designates code that is still available. A replay finds it, or stops.
-- [ ] `CVN-N018-EA-S04` says how many trials were measured again, and fails if there is none. The replay runs in another process than the campaign.
+- [x] `CVN-N018-EA-S04` says how many trials were measured again, and fails if there is none. The replay runs in another process than the campaign.
 - [ ] `CVN-N018-ED-S05` records the commit of an approved judge beside its version, so that an old campaign can be replayed.
 
 ### Epic D, first Story
