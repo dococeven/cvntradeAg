@@ -1,10 +1,10 @@
 # Plan — `CVN-N018-EG-S08` — Contribution of an agent that iterates
 
-**Story**: `CVN-N018-EG-S08` (Epic G — First economic research, Story G8) · **wp**: `wp#318` · **Issue**: #28 · **Date**: 2027-01-01 · **Revision**: 2
+**Story**: `CVN-N018-EG-S08` (Epic G — First economic research, Story G8) · **wp**: `wp#318` · **Issue**: #28 · **Date**: 2027-01-01 · **Revision**: 3
 
 > Self-contained and public: nothing that may not be sent to an external model provider (A0012 invariant 4). Every world, effect and figure is invented. Every departure is marked **[DEPARTURE Dn]** and listed in §10. The dossier is above the token budget of a plan: it fixes an experiment, whose rules must all be known before the run.
 >
-> **History.** Revision 1: `REJECTED`, session `ca44af87`, `meeting#332`, four blockers. Revision 2 corrects them (§12) and runs the calibration again.
+> **History.** Revision 1: `REJECTED`, session `ca44af87`, `meeting#332`, four blockers. Revision 2: `REJECTED`, session `14bc48fd`, `meeting#333`; B1, B2 and B4 closed, B3 partly, B5 new. Revision 3 corrects B3 and B5; the experiment does not change (§12).
 
 ## 1. Goal and scope
 
@@ -56,7 +56,7 @@
 **Could not verify:**
 - That a model finds these worlds neither too easy nor impossible. **Stop rule**: the trial of §3.6.
 - That the price and the model are still the same on the day of a launch. The owner reads them again before the trial; a change is corrected in the code before it.
-- Whether the provider bills a request that ends with an error: its pages do not say. The cost of such a call stays unknown (§3.7).
+- Whether the provider bills a request that ends with an error: its pages do not say. The cost of such a call stays unknown (§3.6).
 
 ## 3. Approach
 
@@ -151,12 +151,24 @@ One folder, `src/cvntradeag/research/`, holds the code of the three protocols an
 
 **Attempts.** On 18 visible worlds with an effect (6 broad, 12 local): the independent calls, once each. One call on six of them, and the agent on three others, only to show that they work and to measure their cost. The results of the agent are not printed, so that the worlds are never chosen on its advantage.
 
-**One outcome per attempt**, for the trial and for the run: the first line that applies.
+**Evidence first.** Before any outcome, each assigned attempt gets one state. The check reads its record, and computes its judged trials again from the world.
+
+| State | Condition |
+|---|---|
+| `whole` | The record passes the strict check of M0 (`conforms`), cost included, and its judged trials are those of the world |
+| `unknown_bill` | The bench itself recorded the end, `model_error` or `timeout`. The last request is recorded and has no reply; only for this reason, the cost is unknown. **Everything else passes the same check**: that request and its reservation, every earlier exchange, the model, the limits, the totals of the earlier calls, the judged trials |
+| `no_evidence` | Any other case: never started, started without a recorded end (an interruption), a lost or unreadable file, another model, a reply without its usage, one bad exchange |
+
+- An interruption in the middle of an attempt leaves a start and no end. Nothing tells it from a lost file, so it is `no_evidence`. A failure of the provider, on the contrary, is recorded by the bench with all that came before.
+- An `unknown_bill` scores zero, stays in the denominator, and is never launched again.
+- The strict check of M0 is not changed. The exception exists in the code of M1b only.
+
+**Then one outcome per attempt**, for the trial and for the run: the first line that applies.
 
 | # | Outcome | Condition | In the run |
 |---|---|---|---|
-| 1 | `not_started` | No start was recorded | `unusable` |
-| 2 | `unfinished` | The bench ended it: timeout, provider error, container, forbidden request | Not found |
+| 1 | `no_evidence` | The state above | The run is `unusable` |
+| 2 | `unfinished` | The bench ended it: timeout, provider error, container, method error. Every `unknown_bill` is here | Not found |
 | 3 | `found` | Confirmed, with a true effect | **Found** |
 | 4 | `false_promotion` | Confirmed, without a true effect | Not found, and counted apart |
 | 5 | `lost_call` | Nothing confirmed, and a reply used its whole output ceiling | Not found |
@@ -170,16 +182,19 @@ An unusable call, cut or invalid, proposes nothing; it does not end the attempt.
 | One call is cut, nothing is confirmed | `lost_call` |
 | Two lists are invalid but whole, nothing is confirmed | `not_found`: an error of the model |
 | The four lists hold the same refused proposal | `not_found`, with no trial spent |
-| The provider fails at the third call | `unfinished`, whatever the first two gave |
+| The provider fails at the third call, the first two are well recorded | `unfinished`, with an unknown bill, whatever the first two gave |
+| The same, but one of the first two exchanges does not conform | `no_evidence` |
+| The computer stops during the attempt | `no_evidence` |
 
-**Reading.** `f` is the number of `found` among the 18, and `t` the number of `unfinished` and `lost_call`. An attempt is in one of them at most. An attempt never started, of any method, makes the trial `undetermined` before any other reading.
+**Reading.** `f` is the number of `found` among the 18, and `t` the number of `unfinished` and `lost_call`. An attempt is in one of them at most. **One `no_evidence` among the 27 attempts makes the trial `undetermined`, before any other reading.** Example: 10 found, 7 not found and one lost result is never `accepted`, since the lost one could have been the eleventh found.
 
 | Reading | Condition | Next |
 |---|---|---|
+| `undetermined`, before any other | At least one `no_evidence` | The technical cause alone is corrected, then the second trial. `undetermined` again: stop |
 | `too_easy` | `f` ≥ 11 | Stop |
 | `too_hard` | `f + t` ≤ 1 | Stop |
 | `accepted` | `f` ≥ 2, `f + t` ≤ 10, and at most one `unfinished` or `lost_call` among the nine other attempts | PR |
-| `undetermined` | Any other result | The technical cause alone is corrected, then the second trial. `undetermined` again: stop |
+| `undetermined` | Any other result | The same |
 
 - At 11 of 18, the independent calls already find about 60%: the room that §3.4 leaves above them is close to the minimum gain. At one or none, the model has not understood a task where a good first list solves most broad worlds.
 - By chance alone, `too_easy` falls 6 times in 100 if the true rate is 40%, and is missed 14 times in 100 if it is 70%. `too_hard` falls once in 100 at 33%, and is missed 55 times in 100 at 10%.
@@ -196,7 +211,7 @@ An unusable call, cut or invalid, proposes nothing; it does not end the attempt.
 |---|---|---|---|---|
 | The average risk per world is below | 4.9% | 7.7% | 10.1% | 12.4% |
 
-The four kinds of world do not have the same risk. The bound still holds for their average in the fixed proportions of the run, because worlds are independent: by a result of Hoeffding (1956), unequal risks make such low counts no more likely than equal ones. This was also checked on random sets of unequal risks. It holds for one method, not for the three together. It describes the run; it is not the 5% guarantee that A0004 asks of a judge.
+The four kinds of world do not have the same risk. For a count `k` and its limit `U`, the limit still holds for their average if the worlds are independent and `k ≤ 60·U − 1` ([Tang and Tang, 2023](https://par.nsf.gov/servlets/purl/10386140), theorem 2.1, part 1, due to Hoeffding). This is true of the four counts above. The code checks the condition for the count observed, and publishes 100% where it fails. The limit holds for one method, not for the three together. It describes the run; it is not the 5% guarantee that A0004 asks of a judge.
 
 **Differences**: they are taken world by world. 10,000 bootstrap draws, with replacement, among the 16 broad and among the 32 local worlds; the seed is in the code; the interval is from the 501st to the 9,500th sorted value (90%).
 
@@ -208,12 +223,14 @@ The four kinds of world do not have the same risk. The bound still holds for the
 
 | Reading | Condition | What is kept |
 |---|---|---|
-| `unusable`, before any other | An attempt never started; a record lost or not conforming to its batch; or more than three attempts with an unknown cost | Nothing is concluded; the single call stays by default |
+| `unusable`, before any other | At least one `no_evidence`, or more than three `unknown_bill` in the 180 attempts | Nothing is concluded; the single call stays by default |
 | `agent` | The agent shows a gain over the independent calls **and** over one call | The agent |
-| `independent_calls` | Not `agent`, and the independent calls show a gain over one call | Independent calls: the number of tries helped, not the feedback |
+| `independent_calls` | Not `agent`, and the independent calls show a gain over one call | Independent calls. They met the gain rule against one call; the agent did not meet both required comparisons. No cause is concluded |
 | `single_call` | Any other result, an inconclusive one included | One call |
 
-**A cost that stays unknown.** When the provider fails or a call times out, the bench does not know its cost. Over about 540 calls, one such event is likely. The attempt counts as not found, and its highest possible cost is added to the published one, with a mark. No condition above uses a cost, and the owner compares the total with the console. Above three, the run is `unusable`: together they could weigh as much as the minimum gain.
+**Up to three unknown bills.** This is a tolerance declared in advance for failures of the provider. Their number enters the condition above; the amounts do not. They are not harmless: three of them can move a difference by 6.25 points, four by 8.33, and one alone can turn a lead of 8 worlds into 7. Their number is published for each method, with the differences that they could have changed: a description, which replaces no attempt and changes no reading. If each attempt had a chance of 1% to end so, the run would stay usable 89 times in 100; at 2%, 51 times; at 3%, 21 times. The 48 calls of the two trials of M0 had none.
+
+**Costs are published in two sums**: what was billed by the recorded usage, and what was counted for the unknown bills, at the full allowance of an attempt (0.88 USD). The second is never called a bill.
 
 **Chances to conclude.** Simulation of 500 comparisons per cell, for assumed rates. Each figure is conditional on them, with an error of about 2 points. First number: gain shown over the independent calls. Second: over both, which gives `agent`.
 
@@ -225,7 +242,7 @@ The four kinds of world do not have the same risk. The bound still holds for the
 | 25 points | 87% · 83% | 85% · 82% | 74% · 73% |
 | 30 points | 94% · 93% | 95% · 94% | 83% · 83% |
 
-The run shows large gains, and will miss one of 15 points more often than not. "No gain shown" never means "no gain exists", and `single_call` does not mean that feedback is useless. Lost traces and violations are not simulated.
+The run shows large gains, and will miss one of 15 points more often than not. "No gain shown" never means "no gain exists", and `single_call` does not mean that feedback is useless. This simulation is an approximation: 1,000 resamples instead of 10,000, and false promotions drawn independently of the effects found. Its failed attempts all have a usable record. It therefore says nothing of the chance that the run is `unusable`.
 
 Also published, by method and kind of world: found effects, refusals, verdicts, duplicates, invalid answers, outcomes, calls, tokens, time, cost, and the added cost of each more effect found than the simpler method.
 
@@ -233,9 +250,16 @@ Also published, by method and kind of world: found effects, refusals, verdicts, 
 
 ### 3.8 The run
 
-- **Budget, in the code, checked before each attempt**: 10 USD for the trials, 50 for the run, measurements included (Q3). Expected, by the costs assumed in section 2: about 5 for a trial, so that a second one may not fit, and 32 for the run. The run is refused if 1.25 times its cost, projected from the trial, exceeds its budget.
+- **Budget, in the code, checked before each attempt**: 10 USD for the trials, 50 for the run, measurements included (Q3). Expected, by the costs assumed in section 2: about 5 for a trial, so that a second one may not fit, and 32 for the run.
+- **Launch of the run.** One formula, from the accepted trial:
+
+  `projection = 1.25 × [60 × (mean of one call + mean of independent calls + mean of agent) + 0.20]`
+
+  Each mean is that of its method in the trial, unknown bills included at the full allowance; 0.20 USD is the highest cost of the measurement made before a run. The run is refused if the projection is above 50 USD, and allowed if it is equal. The amounts are exact decimals, without rounding. The methods are weighted as in the run: a mean over all the attempts of the trial would give the independent calls three to six times the weight of the others. Example, with means of 0.08, 0.27 and 0.25: 45.25 USD.
+- **Two envelopes.** The two trials share 10 USD; their costs never enter the 50 of the run. In each envelope, before every attempt and after every restart, the bench counts what was billed, each started attempt of unknown cost once at 0.88 USD, and the 0.88 of the next attempt.
 - **Duration.** 180 attempts one after the other take several hours; the trial gives the figure. The command keeps the computer awake.
-- **Interruption.** The attempt is the unit of failure. Started again on the same commit, the command launches the attempts that never started, and only them. The one that was running is `unfinished`, and no started attempt is ever replaced.
+- **Interruption.** The attempt is the unit of failure, and no started attempt is ever replaced. A stop asked by the owner waits for the end of the attempt in progress. Started again on the same commit, the command then launches the attempts that never started, and only them.
+- **No useless spending.** The command stops, and refuses to go on, as soon as the reading can only be `undetermined` or `unusable`: an attempt with `no_evidence` after its start, or a fourth `unknown_bill` in the run. It looks at the evidence only, never at the effects found.
 - **Custody.** Records go to a private folder outside any repository, other than that of M0. No method reads it. The printed lines hold counts only.
 
 ### 3.9 File list
@@ -244,7 +268,7 @@ Also published, by method and kind of world: found effects, refusals, verdicts, 
 |---|---|
 | `src/cvntradeag/worlds.py` | A world from a seed; its brief, true effect, intervals, report; the dummy charter |
 | `src/cvntradeag/research/` | `main.py` and `instructions.md`: the three protocols, in the container |
-| `src/cvntradeag/contribution.py` | Rates, differences, interval, readings of the trial and of the run |
+| `src/cvntradeag/contribution.py` | State and outcome of an attempt, rates, differences, interval, projection, readings of the trial and of the run |
 | `src/cvntradeag/m1b.py` | Commands `trial`, `run`, `score` |
 | `src/cvntradeag/bench.py` | The `trial` message, the two new methods, the continuation of a batch |
 | `src/cvntradeag/m0.py` | Lock, budget and measurement take their limits as arguments, so that `m1b.py` uses them |
@@ -256,7 +280,7 @@ The two scripts of §3.4 join the tests as controls: they show on every CI run t
 
 ## 4. ADR check
 
-- **Changed**: A0013, invariant 8. "M0 runs" becomes "the runs of the benchmarks of methods, M0 and M1b". The correction grid stays proper to M0. Added: "These benchmarks are not campaigns: they open no registry, read no sealed data, and qualify no judge. Their unit of failure is the attempt: a started one is never launched again, one that never started may be. The plan says which missing cost makes the comparison unusable."
+- **Changed**: A0013, invariant 8. "M0 runs" becomes "the runs of the benchmarks of methods, M0 and M1b". The correction grid stays proper to M0. Added: "These benchmarks are not campaigns: they open no registry, read no sealed data, and qualify no judge. Their unit of failure is the attempt: a started one is never launched again, one that never started may be. For M1b alone, a provider failure or a timeout whose bill is unknown may leave the comparison usable, if its whole record passes every other check, and within a number fixed by the plan before the run. Any other missing evidence allows no positive conclusion." The rule of M0 stays word for word.
 - **Apply**: A0002 and A0004 as in the table of §3.3, A0006 (standard library), A0007, A0008 and A0009 (aggregates only), A0012.
 
 ## 5. Dependencies
@@ -285,8 +309,9 @@ None.
 4. **Protocols, in containers, with a stub model**: the prompts differ only where §3.5 says; one call, four calls, four calls with reports; merging on lists written by hand, each tie included; duplicates, refusals and invalid answers; the agent stops at its first `PROMOTE`; a fifth trial is refused; a report asked by another method is never given.
 5. **Ceilings.** The same for the three methods; feedback is counted in the input tokens.
 6. **Controls of the experiment.** Negative: two identical methods show no gain. Positive: the script with feedback shows one over the script without, and both find what §3.4 announces, within its error.
-7. **Readings.** Each outcome, in its order, and the examples of §3.6; each condition at its threshold and just beside it; every pair (`f`, `t`) has one reading; `unusable` comes first; three and four unknown costs; the bounds of §3.7 for 0 to 3; each reading of the trial and of the run; same seed, same interval.
-8. **Commands.** A run refused outside the merged commit, without an accepted trial, above its budget, or a second time; a run interrupted and continued never launches an attempt twice; a third trial refused, and a second one that does not fit the budget.
+7. **Evidence.** The trial with 10 found, 7 not found and one lost result is `undetermined`. A valid `unknown_bill`; the same with a bad earlier exchange, another model, a reservation above the limit, or a trial that the world does not give again: each is `no_evidence`. A start without an end. Three and four `unknown_bill`. The strict check of M0 still refuses every unknown cost.
+   **Readings.** Each outcome, in its order, and the examples of §3.6; each condition at its threshold and just beside it; every pair (`f`, `t`) has one reading; `unusable` comes first; the bounds of §3.7 for 0 to 3, and 100% where the condition fails; each reading of the trial and of the run; same seed, same interval.
+8. **Commands.** A run refused outside the merged commit, without an accepted trial, above its budget, or a second time; a run stopped and continued never launches an attempt twice; a run with a broken attempt does not go on; a third trial refused, and a second one that does not fit the budget. The projection: the example of §3.8, exactly 50 USD, and one cent above; the costs of the trials do not enter it; an unknown bill is counted once, after a restart too.
 9. **One-shot, recorded in the PR**: broken rules detected by the tests, one at a time.
 
 No test reads real market data or sealed data, calls the network or needs a real key.
@@ -295,7 +320,7 @@ No test reads real market data or sealed data, calls the network or needs a real
 
 - One trial read, then one run on the worlds of the merged commit, with 180 attempts recorded.
 - One reading, with the rates, the three differences and their intervals, the false promotions and their bounds, the two scripts, and the costs, published whatever they are.
-- The owner's decision recorded: what an agent must do better than a single call, and how it is measured; or the single call kept.
+- The owner's decision recorded: what an agent must do better than a single call, and how it is measured; or the independent calls, or the single call, kept.
 
 **The agent losing is a success of this Story.**
 
@@ -308,7 +333,7 @@ No test reads real market data or sealed data, calls the network or needs a real
 | Q1 | Which model? Claude was kept for M0 only, and the owner prefers not to depend on a United States provider later | **The model of M0, for this Story.** The worlds are invented, so no research idea leaves the laboratory, and the client and its cost control are proven. But the result holds for this model only: a European model chosen for the later Stories would need the same run again. Choosing it now avoids paying twice, at the price of a new client, a new measurement and a later trial |
 | Q2 | Minimum gain | 15 points, which means 8 worlds out of 48: below it, a loop with four calls and reports does not repay its complexity |
 | Q3 | Budget | 10 USD for the trials and 50 for the run, as ceilings; about 37 expected with one trial. A second trial is not guaranteed |
-| Q4 | What if the independent calls win? | They are kept: the number of tries helped, not the feedback |
+| Q4 | What if the independent calls win? | They are kept, if the rule of §3.7 selects them |
 
 ## 10. Departures
 
@@ -318,26 +343,23 @@ No test reads real market data or sealed data, calls the network or needs a real
 
 ## 11. Question for the committee
 
-1. Does §3.2 close B1: fixed observations, planted quantity, first figures, report and definition of a true effect?
-2. Does the table of §3.3, with the amendment of A0013, close B2?
-3. Do the outcomes and readings of §3.6 and §3.7 close B3? One point differs from the review: up to three unknown costs do not make the run `unusable`. Is this acceptable?
-4. Does §3.7 close B4: a bound for the false promotions, and chances given as conditional?
-5. Does revision 2 create a new contradiction?
-6. May the implementation start, once the owner has answered Q1 to Q4 and D1?
+1. Do the evidence states of §3.6, with the tolerance of §3.7 and the amendment of A0013, close B3?
+2. Do the formula and the two envelopes of §3.8 close B5?
+3. Does revision 3 create a new contradiction?
+4. May the implementation start, once the owner has answered Q1 to Q4 and D1?
 
-## 12. Changes since revision 1
+## 12. Changes since revision 2
 
-| Point of session `ca44af87` | Change |
+| Point of session `14bc48fd` | Change |
 |---|---|
-| B1. Observations depend on the order of the requests | One random stream per quantity; calibration run again, room still 40 points: §3.2, §3.4, test 1 |
-| B1. Planted quantity, first figures, report, true discovery | Defined: §3.2, §3.3 |
-| B2. Benchmark and campaign | Table of invariants, conventional threshold raised from 3.08 to 3.26 errors with its joint chance, rule frozen before the confirmation, unit of failure: §3.3, §3.8, §4 |
-| B3. Ambiguous decisions | One outcome per attempt with its priority and examples; readings on disjoint counts; floor `too_hard`; two trials at most; ties; `unusable` first: §3.1, §3.5 to §3.7 |
-| B4. False promotions and power | Exact bound, zero included; conditional chances with failures and the veto: §3.7 |
-| Recommendations | Scripts published on the same worlds, without a causal reading; whole protocol compared; added cost per effect: §3.4, §3.7 |
-| D1 | Its wrong reason is removed: §10 |
+| B3. A missing bill and a missing result | Three states of evidence, read before any outcome, in the trial and in the run; narrow exception for an unknown bill; strict check of M0 unchanged: §3.6, §3.7, §4, test 7 |
+| B3. Interruption | Without a recorded end, no evidence. A stop asked by the owner waits for the end of the attempt: §3.6, §3.8 |
+| B3. Reason for three | The wrong explanation is removed; a declared tolerance, its effect on a difference, and two separate sums: §3.7 |
+| B5. Launch calculation | One formula, weighted as the run; separate envelopes; equality allowed: §3.8, test 8 |
+| Interpretation | `independent_calls` no longer names a cause: §3.7, §8, §9 |
+| Statistics | Source and condition of the limit; what the simulation leaves out: §3.7 |
 
-One call runs on 6 worlds of the trial instead of 18: it served only to measure its cost.
+Revision 2 had closed B1 (fixed observations, §3.2), B2 (benchmark and campaign, §3.3) and B4 (false promotions and power, §3.7) of session `ca44af87`.
 
 ---
 
