@@ -149,6 +149,13 @@ def test_an_attempt_ended_by_the_bench_is_a_beginning_of_its_protocol() -> None:
         assert read(spoil(row, drop_last_call, outcome))[0] == "no_evidence"  # a trial without its answer
         assert read(spoil(row, drop_trials(1), outcome)) == ("whole", "unfinished")
         assert read(spoil(row, drop_trials(2), outcome))[0] == "no_evidence"
+    for change in (
+        lambda record: record["exchanges"][0].update(prompt="another"),
+        lambda record: record["exchanges"][-1]["reply"].update(text=as_reply(WON)),
+    ):
+        assert read(spoil(row, change, "timeout"))[0] == "no_evidence"
+    unanswered = attempt(BROAD, "agent", scripted(as_reply(LOST[0]), None))
+    assert read(spoil(unanswered, drop_trials(1)))[0] == "no_evidence"  # the second call came after the trial
     calls = attempt(BROAD, "independent", scripted("not a list"))
     assert read(spoil(calls, drop_last_call, "timeout")) == ("whole", "unfinished")
 

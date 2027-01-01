@@ -9,6 +9,7 @@ import math
 import random
 from collections import Counter
 from collections.abc import Mapping, Sequence
+from contextlib import suppress
 from dataclasses import dataclass
 from decimal import Decimal
 from enum import StrEnum
@@ -110,17 +111,14 @@ def _follows_protocol(batch: Mapping[str, Any], row: Row, world: World) -> bool:
 
     calls = allowed_calls(row.attempt.method, limits)
     broker = Broker(Model(batch["model"]["name"], {}, answer), limits, calls, math.inf, judge)
-    is_ended = False
-    try:
+    with suppress(AttemptEnded):  # by a call that has no recorded answer: it stays in `broker.exchanges`
         solve(row.attempt.method, world.brief(), broker.ask, broker.try_proposals)
-    except AttemptEnded:
-        is_ended = True
     requests = json.loads(json.dumps(judge.requests))
     refusals = [code for code in record["refusals"] if code not in CRITICAL]
     made = (record["judgement"]["requests"], refusals)
     if row.outcome == COMPLETED:
         is_same = broker.exchanges == recorded and made == (requests, broker.refusals)
-        return is_same and not is_ended and record["output"] is None
+        return is_same and record["output"] is None
     if broker.exchanges[: len(recorded)] != recorded:
         return False
     if recorded and recorded[-1]["reply"] is None:  # everything before this call was done
