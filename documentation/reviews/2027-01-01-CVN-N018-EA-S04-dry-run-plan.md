@@ -267,9 +267,9 @@ None. The obligation allows an anchored charter or a temporary repository: the r
 
 ## Verdict
 
-**Verdict**: pending · **Date**: · **Committee session**: · **Meeting**:
+**Verdict**: `PASSED` · **Date**: 2027-01-01 · **Committee session**: `4b273b0b` · **Meeting**: `meeting#327`
 
-**Blockers**:
+**Blockers**: none
 
 **Owner decision**:
 
