@@ -1,83 +1,80 @@
 # PR review — `CVN-N018-EG-S08` — PR #35 — Benchmark of an agent that iterates
 
-**Story**: `CVN-N018-EG-S08` · **PR**: #35 · **Plan**: `documentation/reviews/2027-01-01-CVN-N018-EG-S08-iteration-plan.md`, revision 3, `PASSED` by session `cdedec33` · **Date**: 2027-01-01 · **Revision**: 2 (differential), before trial 2 · **Size**: 644 lines, ~9,400 tokens
-**Reviewed base**: `d25d33996c524c6ed612d45b63ca94d6f5dd5ed6` · **Reviewed content**: commit `b801391e604f9e4503a1581cc3955c6e23b4efe8`. The next commit changes this dossier only; it is the evidence block's `reviewed_head_sha` (the PR head commit, not the synthetic merge commit)
+**Story**: `CVN-N018-EG-S08` · **PR**: #35 · **Plan**: `documentation/reviews/2027-01-01-CVN-N018-EG-S08-iteration-plan.md`, revision 3, `PASSED` by session `cdedec33` · **Date**: 2027-01-01 · **Revision**: 3 (differential), before trial 2 · **Size**: 512 lines, ~7,400 tokens
+**Reviewed base**: `d25d33996c524c6ed612d45b63ca94d6f5dd5ed6` · **Reviewed content**: commit `e81673be20fad03f25f8f7b0d21278d4e2ad20e1`. The next commit changes this dossier only; it is the evidence block's `reviewed_head_sha` (the PR head commit, not the synthetic merge commit)
 
 > Self-contained and public (A0012 invariant 4). The text above `## Verdict` is digested into the `committee_review` evidence block (`dossier_sha256`): after the review, only the verdict block may change. Every world, effect and interval is invented.
 >
-> **Size.** Above the limit of a differential revision: six blockers are corrected, and every change of the code is given whole.
+> **Size.** Above the limit of a differential revision: five blockers are corrected, and every change of the production code is given whole; the changed tests are in the PR.
 
-**What is asked.** Trial 2 is the last one allowed. This review comes before it, so that no correction is found once it is paid. A `PASSED` here says that trial 2 may be launched on this content. **It does not allow the merge**: after the trial, a short revision 3 gives its reading, and asks for the merge.
+**What is asked.** Trial 2 is the last one allowed. This review comes before it, so that no correction is found once it is paid. A `PASSED` here says that trial 2 may be launched on this content. **It does not allow the merge**: after the trial, a short revision 4 gives its reading, and asks for the merge.
 
-**Previous review**: revision 1, session `7d715502`, `meeting#335`, `REJECTED` with six blockers; dossier digest `225759b03d75330a007418f26c679e93cd749de4d8de99ba7fb6abe40c2046c4`, reviewed head `bbefd724599cf7103daeb7fc95c3ab3cd3d4e40e`.
+**Previous reviews**: revision 1, session `7d715502`, `meeting#335`, `REJECTED`, six blockers. Revision 2, session `099eaf1c`, `meeting#338`, `REJECTED`, five blockers; dossier digest `99eb6ff2df6a497e102d0f4d425e32c0acb067a4ec31c467fc0d9e04158a5b89`, reviewed head `6da7b9eadc828157547963396a62617fd9296b70`. It found the six examples of revision 1 corrected.
 
-| Finding of `7d715502` | Treatment | Test |
+| Finding of `099eaf1c` | Treatment | Test |
 |---|---|---|
-| **B1.** A judgement can be attached to other answers | `_follows_protocol` (E1) gives the recorded replies again to the code of the method, with the real broker and a new judge. Prompts, calls, merge, reports, stop, requests and refusals must be the recorded ones. A completed attempt must be equal. One that the bench ended must be a beginning, where only the last list may be missing; before a call without an answer, nothing may be missing | `test_a_judgement_is_that_of_the_recorded_answers`: both substitutions, for the three methods. An incomplete sequence, an early stop, another prompt, missing trials |
-| **B2.** Lost files lead to a paid replacement | A journal beside the folder of the batch notes each attempt before it starts (E2). Files and journal must agree before any charge; a lost attempt still costs its full allowance. The bench itself refuses a hole (E3) | First, middle and last attempt lost; the whole folder lost; a real stop, then a restart |
-| **B3.** A reply without usage counts as no answer | `UnusableReply` (E3): the reply is recorded as received, without its content, so that the attempt is `no_evidence` | A local server, the real client, the broker and the reader: five unusable replies, and an HTTP 529, a closed connection, a real timeout |
-| **B4.** A deadline hides a violation | The veto comes from the recorded refusals. A forbidden message must be the last refusal of an attempt ended by it or by its deadline; anything else is `no_evidence` | Both codes, on time and late; the selection itself, with and without the veto |
-| **B5.** The prompt contradicts the worlds | E4. A diluted effect may still be worth its costs; the planted range, for its own scope, which is not always the highest; the 85 and 80 chances in 100, before any loss from the search. The kinds of worlds and their shares stay untold | The numbers are computed from the constants; worlds where the wide hypothesis is worth it, and others where it is not |
-| **B6.** Cut or wrapped answers propose | The whole answer must be one JSON object, without a repeated field. The reason of the end is recorded and given to the method: an answer that the provider did not end by itself proposes nothing (E4) | Text before, a fence, an array, a second value, a repeated field; each reason of the end; a mixed attempt of four calls |
-| R1. Pin the version of the run | A batch is scored only by the version of `src/cvntradeag` that ran it (`reader_changed`). The owner merges nothing else between this PR and the run | Trial 1 refused by the new reader |
-| R2. Image before the payment | Checked before the measurement | No call, no folder without the image |
-| R3. Calls of the agent in the console | The trace of a judged batch gives neither calls nor durations. The record keeps them | `test_a_trial_then_the_run` |
+| **B1.** A timeout can hide a judgement that informed a later prompt | The replay notes the calls, trials and refusals after each message of the method (E1). A completed attempt must be at the last of these moments; one that the bench ended must be at one of them. A trial can be missing only when no later call was made | An invalid and a cut fourth answer, with and without the third trial; a fourth list not yet sent; a fourth call without an answer; each for a timeout and for a container failure |
+| **B2.** The first trial can disappear from both counters | Its commit, its measurement and its bill for each method are written in `m1b.py`, from the published trace. The budget cannot be read, so nothing can be paid, unless its 27 assigned attempts are completed, pass the strict check of M0 and cost exactly this (E2). Trial 1 can no longer be launched, read or scored: trial 2 is the only one left | Ten losses or changes: last pair, first pair, one end file, the folder, the assignment, a shorter assignment, another commit, another bill, an impossible reservation, the measurement. A loss during trial 2 stops it |
+| **B3.** The reason of the end bypasses the check of the key | The client accepts a closed list of reasons (E3). Anything else is an unusable reply: recorded as received, without its content, and not passed on. The two free texts are still searched for the key | The key as the reason, alone and inside a text: record, message to the container and log, through the real client and the real bench |
+| **B4.** A missing reason can turn an undetermined trial into an accepted one | The reader requires a reason of the same list for every reply, whatever the outcome. An attempt whose cost is known must have an end that is possible with a known cost. A timeout must have reached the deadline (E1) | The 27 attempts of the report, with six wrong reasons; a won attempt with seven ends that its record contradicts; the deadline on both sides |
+| **B5.** A conversion can admit an effect outside the limits | The number of the answer is read as a decimal and goes on as a text, through the merge, the transport, the judge, the record and the replay. The judge accepts a text only (E4) | The four rows of the report and exponents, on both sides of both limits, for the three methods, up to the outcome |
+| R1. Rounded thresholds in the brief | The brief gives the thresholds of the judge with all their digits: 8.9155, 6.89, 13.978 and 10.4697 | `test_the_brief_gives_the_thresholds_of_the_judge` |
+| R2. The exact commit of the run | Unchanged: the owner merges nothing else between this PR and the run, and launches from the merged commit | *(process)* |
 
-## 1. What changed since revision 1
+## 1. What changed since revision 2
 
 | File | +/− | Risk | Evidence |
 |---|---|---|---|
-| `documentation/stories/CVN-N018-EG-S08.md` | +1/−0 | low | Record of the first review |
-| `observability/README.md` | +1/−1 | low | `attempt_ended` without calls or duration in M1b |
-| `src/cvntradeag/attempts.py` | +2/−1 | critical | E3. A reply may say why it ended; the older records stay readable |
-| `src/cvntradeag/bench.py` | +21/−5 | critical | E3 |
-| `src/cvntradeag/client.py` | +10/−8 | critical | E3 |
-| `src/cvntradeag/contribution.py` | +67/−10 | critical | E1 |
-| `src/cvntradeag/m1b.py` | +51/−7 | critical | E2 |
-| `src/cvntradeag/research/instructions.md` | +5/−3 | critical | E4. Frozen content |
-| `src/cvntradeag/research/main.py` | +20/−12 | critical | E4. Frozen content |
-| `tests/benchmark.py` | +6/−5 | control | Replies with the reason of their end |
-| `tests/test_bench.py` | +20/−1 | control | B2 |
-| `tests/test_client.py` | +29/−2 | control | B3, through the client, the broker and the reader |
-| `tests/test_contribution.py` | +101/−11 | control | B1, B4, B6 |
-| `tests/test_m1b.py` | +69/−9 | control | B2, R1 to R3, trial 1 under the new rules |
-| `tests/test_research.py` | +48/−3 | control | B5, B6 |
+| `CLAUDE.md` | +1/−1 | low | `score trial-2` |
+| `documentation/stories/CVN-N018-EG-S08.md` | +1/−0 | low | Record of the second review |
+| `src/cvntradeag/bench.py` | +4/−0 | critical | E3. The closed list of the ends of a reply |
+| `src/cvntradeag/client.py` | +5/−5 | critical | E3 |
+| `src/cvntradeag/contribution.py` | +39/−14 | critical | E1 |
+| `src/cvntradeag/m1b.py` | +56/−31 | critical | E2 |
+| `src/cvntradeag/references.py` | +1/−1 | low | The effect goes to the judge as a text |
+| `src/cvntradeag/research/main.py` | +11/−5 | critical | E4. Frozen content |
+| `src/cvntradeag/worlds.py` | +16/−7 | critical | E4. Frozen content |
+| `tests/benchmark.py` | +11/−4 | control | Answers written with the exact digits of a number |
+| `tests/test_client.py` | +23/−2 | control | B3 |
+| `tests/test_contribution.py` | +65/−0 | control | B1, B4 |
+| `tests/test_m1b.py` | +125/−36 | control | B2 |
+| `tests/test_research.py` | +50/−6 | control | B5, exact thresholds |
+| `tests/test_worlds.py` | +7/−4 | control | B5, at the door of the judge |
 
-This dossier, rewritten, is left out of the inventory. One assertion is removed: a test required that a fenced answer be accepted, and it now requires the contrary (B6).
+This dossier, rewritten, is left out of the inventory. Two assertions changed their meaning: a proposal whose effect is a text was malformed for the judge, and is now the only accepted form; a change of the frozen content led to trial 2, and now stops, since trial 2 is the last one.
 
-**Maintenance delta** since revision 1: `production +176/−46 | tests +273/−31 | docs +2/−1 | files +0/−0 | dependencies +0/−0`.
+**Maintenance delta** since revision 2: `production +132/−63 | tests +281/−52 | docs +2/−1 | files +0/−0 | dependencies +0/−0`.
 
-Unchanged: the worlds, their brief, the judge, the limits, the merging rule, the readings and their thresholds, the import exception, the other departures.
+Unchanged: the instructions, the worlds and their observations, the limits, the merging rule, the readings and their thresholds, the journal, the import exception. The brief changes by the digits of its thresholds only.
 
 ## 2. Trial 1 and trial 2
 
-- **Trial 1 stays spent and counts for nothing else.** Under the new rules its records are `no_evidence`: another prompt, and no reason for the end of each reply. Its 2.77 USD stay in the envelope of the trials. A test plays this case: an old record stays readable for its cost, is not scored by the new version, and lets trial 2 start.
-- **Trial 2** uses the same 18 visible worlds and the same rules. It may start: 2.77 + 5 is below 10 USD. The budget is checked before each attempt.
-- **No correction comes from a result of trial 1.** B5 and B6 come from the review. The worlds and the thresholds did not move.
-- The strict reading of an answer could make the trial too hard, if the model wraps its answers. The prompt now forbids it in words. In the 48 visible calls of M0, with the same model and another prompt, every answer was a bare object.
+- **Trial 1** has used one of the two trials and 2.77 USD. It proves nothing under the new rules, and is not read again.
+- **The figures of trial 1 in the code come from the trace that the owner gave.** Nobody but the owner opens its folder. The check was tried on a complete trial written offline by the code of commit `c8be378`: refused with the real figures, accepted with its own. If the real folder does not match, the command stops with `first_trial_lost` before any call.
+- **Trial 2** uses the same 18 visible worlds. It may start: 2.77 + 5 is below 10 USD. The budget is checked before each attempt.
+- **No correction comes from a result of trial 1.** All come from the reviews.
 
 ## 3. Departures from the plan
 
-Two are new; the others were accepted by session `7d715502`.
-- **`lost_call`** (§3.6, row 5) follows the reason given by the provider, and no longer the number of tokens: a whole answer may be exactly as long as its ceiling (B6).
-- **Two files of the envelope** for each batch: its folder, and the journal of what started (B2).
+One is new; the others were accepted by the earlier sessions.
+- **The code knows the first trial** (§3.1, §3.8): the plan gives the records as the only source of what was spent. They stay so; the constant only refuses records that are not whole. It goes away with the commands of M1b.
 
-`m1b.py` passes 400 lines, the size at which a module is reviewed. The journal, its budget and its checks belong with the launches.
+`m1b.py` and `tests/test_m1b.py` pass 400 and 500 lines, the sizes at which a file is reviewed. The check of trial 1 belongs with the budget that it protects.
 
 ## 4. Tests and evidence
 
-- **Whole suite, locally**: 1,018 tests and 137 tests of the scripts.
-- **Broken rules**: 81 changes made one at a time in a copy, 25 of them on these corrections. Three were not detected at first: one check was useless and was removed, two tests were completed. All 81 are detected; the last one was run alone, on the reviewed content, after its test was corrected.
-- **Longest attempt of the agent**, with the longer prompt: 52,280 input tokens if each call used its whole reservation, for a ceiling of 60,000.
-- **CI** on the reviewed content: `qa` and `repo-hygiene` pass. `guardrails` fails for the missing evidence block.
-- **CodeRabbit**: one remark on the corrections, not followed. It asks that a lost attempt be counted at the allowance of its own batch, in case the limits change between two trials. They are fixed by the plan and pinned by a test.
+- **Whole suite, locally**: 1,078 tests and 137 tests of the scripts.
+- **Broken rules**: 98 changes made one at a time in a copy, 18 of them new. All 98 are detected.
+- **Longest attempt of the agent**, with the longer brief: 52,320 input tokens if each call used its whole reservation, for a ceiling of 60,000.
+- **CI** on the reviewed content: `qa` and `repo-hygiene` pass. `guardrails` fails for the missing evidence block (G3, G5).
+- **CodeRabbit**: no remark on the corrections. Its earlier remark on the size note of this dossier is followed.
 
 No test reads real market data or sealed data, calls the network or needs a real key.
 
 **Limits.**
-- The journal protects against an accidental loss. Someone who edits both the journal and the folder can hide an attempt; the owner is the only one who can.
-- A kill of the command between the note and the start of an attempt leaves a noted attempt without files: the batch stops for good. This is rare, and on the safe side.
-- A reply cut by a broken connection counts as no answer: the provider failed before its end.
+- A reason that the provider would add to its list makes the attempt `no_evidence`, and so stops the trial or the run. Our requests have no tool, no stop sequence and no output format, which the other known reasons need.
+- A damaged record whose reason is replaced by another one of the list is not detected. Nobody but the owner can write there.
+- The journal protects against an accidental loss, not against someone who edits both the journal and the folder.
 
 ## 5. Critical excerpts
 
@@ -85,550 +82,421 @@ No test reads real market data or sealed data, calls the network or needs a real
 
 ```diff
 diff --git a/src/cvntradeag/contribution.py b/src/cvntradeag/contribution.py
-index 482d3cf..58e00a6 100644
+index 58e00a6..c5f50d0 100644
 --- a/src/cvntradeag/contribution.py
 +++ b/src/cvntradeag/contribution.py
-@@ -5,9 +5,11 @@ lost result never counts as a failure of its method, and never leads to a decisi
- """
-
- import json
-+import math
- import random
- from collections import Counter
- from collections.abc import Mapping, Sequence
-+from contextlib import suppress
- from dataclasses import dataclass
- from decimal import Decimal
- from enum import StrEnum
-@@ -16,9 +18,19 @@ from math import comb
- from typing import Any
+@@ -19,6 +19,8 @@ from typing import Any
 
  from cvntradeag.attempts import COMPLETED, Row
--from cvntradeag.bench import conforms, read_limits
--from cvntradeag.research.main import CHOICES, read_list
--from cvntradeag.worlds import ALREADY_TRIED, E_MIN, Hypothesis, World, confirm, replay
-+from cvntradeag.bench import (
-+    AttemptEnded,
-+    Broker,
-+    Model,
-+    ModelError,
-+    ModelReply,
-+    ModelRequest,
-+    allowed_calls,
-+    conforms,
-+    read_limits,
-+)
-+from cvntradeag.research.main import CHOICES, read_reply, solve
-+from cvntradeag.worlds import ALREADY_TRIED, E_MIN, Hypothesis, Judge, World, confirm, replay
-
- METHODS = ("single", "independent", "agent")
- COMPARISONS = (("agent", "independent"), ("agent", "single"), ("independent", "single"))
-@@ -27,6 +39,8 @@ WITH_EFFECT = ("broad", "local")  # the kinds of world that count in a differenc
- UNKNOWN_BILLS = 3  # a tolerance declared in advance, for failures of the provider
+ from cvntradeag.bench import (
++    CUT,
++    STOPS,
+     AttemptEnded,
+     Broker,
+     Model,
+@@ -40,7 +42,8 @@ UNKNOWN_BILLS = 3  # a tolerance declared in advance, for failures of the provid
  DRAWS, SEED, LOW, HIGH = 10_000, "m1b-bootstrap", 500, 9_499  # positions of the 501st and of the 9,500th value
  SAFETY = Fraction(5, 4)
-+CRITICAL = ("order_refused", "type_refused")  # a message that the bench forbids: it ends the attempt
-+CUT = ("max_tokens", "model_context_window_exceeded")  # why the provider stopped a reply before its end
+ CRITICAL = ("order_refused", "type_refused")  # a message that the bench forbids: it ends the attempt
+-CUT = ("max_tokens", "model_context_window_exceeded")  # why the provider stopped a reply before its end
++# The only ends of an attempt whose cost is known. Any other one says that a reply, or its price, is not.
++ENDS = (COMPLETED, "timeout", "forbidden_request", "invalid_output", "method_error", "container_error")
 
 
  class State(StrEnum):
-@@ -79,6 +93,48 @@ def _is_judged(row: Row, world: World) -> bool:
-     return bool(json.loads(json.dumps(again)) == recorded)
+@@ -96,7 +99,8 @@ def _is_judged(row: Row, world: World) -> bool:
+ def _follows_protocol(batch: Mapping[str, Any], row: Row, world: World) -> bool:
+     """The method, given the recorded replies again, makes the recorded calls and trials, and ends where it ended.
+
+-    An attempt that the bench ended may lack what its method had not yet sent: the last list of proposals.
++    An attempt that the bench ended must be a beginning of this: its calls, trials and refusals are those of one moment.
++    So a trial may be missing after the last call, never before it: the method may have used its report.
+     """
+     assert row.record is not None
+     record, limits, judge = row.record, read_limits(batch), Judge(world, row.attempt.method)
+@@ -111,19 +115,38 @@ def _follows_protocol(batch: Mapping[str, Any], row: Row, world: World) -> bool:
+
+     calls = allowed_calls(row.attempt.method, limits)
+     broker = Broker(Model(batch["model"]["name"], {}, answer), limits, calls, math.inf, judge)
++    moments = [(0, 0, 0)]  # calls, trials and refusals, after each message of the method
++
++    def note(told: dict[str, Any]) -> dict[str, Any]:
++        moments.append((len(broker.exchanges), len(judge.requests), len(broker.refusals)))
++        return told
++
+     with suppress(AttemptEnded):  # by a call that has no recorded answer: it stays in `broker.exchanges`
+-        solve(row.attempt.method, world.brief(), broker.ask, broker.try_proposals)
+-    requests = json.loads(json.dumps(judge.requests))
+-    refusals = [code for code in record["refusals"] if code not in CRITICAL]
+-    made = (record["judgement"]["requests"], refusals)
+-    if row.outcome == COMPLETED:
+-        is_same = broker.exchanges == recorded and made == (requests, broker.refusals)
+-        return is_same and record["output"] is None
+-    if broker.exchanges[: len(recorded)] != recorded:
++        solve(
++            row.attempt.method,
++            world.brief(),
++            lambda prompt, tokens: note(broker.ask(prompt, tokens)),
++            lambda proposals: note(broker.try_proposals(proposals)),
++        )
++    note({})
++    requests, refusals = record["judgement"]["requests"], [one for one in record["refusals"] if one not in CRITICAL]
++    moment = (len(recorded), len(requests), len(refusals))
++    return (
++        moment in (moments[-1:] if row.outcome == COMPLETED else moments)
++        and broker.exchanges[: moment[0]] == recorded
++        and json.loads(json.dumps(judge.requests[: moment[1]])) == requests
++        and broker.refusals[: moment[2]] == refusals
++    )
++
++
++def _has_known_end(batch: Mapping[str, Any], row: Row) -> bool:
++    """Of each reply, in the words of the provider, and of the attempt: the bench can have written this record."""
++    assert row.record is not None
++    replies = [one["reply"] for one in row.record["exchanges"] if one["reply"] is not None]
++    if any(reply.get("stop") not in STOPS for reply in replies) or row.record["output"] is not None:
+         return False
+-    if recorded and recorded[-1]["reply"] is None:  # everything before this call was done
+-        return made == (requests, broker.refusals)
+-    return made[0] in (requests, requests[:-1]) and made[1] in (broker.refusals, broker.refusals[:-1])
++    is_late = row.record["seconds"] >= read_limits(batch).seconds
++    return (row.record["cost"] is None or row.outcome in ENDS) and (row.outcome != "timeout" or is_late)
 
 
-+def _follows_protocol(batch: Mapping[str, Any], row: Row, world: World) -> bool:
-+    """The method, given the recorded replies again, makes the recorded calls and trials, and ends where it ended.
-+
-+    An attempt that the bench ended may lack what its method had not yet sent: the last list of proposals.
-+    """
-+    assert row.record is not None
-+    record, limits, judge = row.record, read_limits(batch), Judge(world, row.attempt.method)
-+    recorded: list[dict[str, Any]] = record["exchanges"]
-+    left = iter(recorded)
-+
-+    def answer(request: ModelRequest) -> ModelReply:
-+        reply = next(left, {"reply": None})["reply"]
-+        if reply is None:
-+            raise ModelError
-+        return ModelReply(**reply)
-+
-+    calls = allowed_calls(row.attempt.method, limits)
-+    broker = Broker(Model(batch["model"]["name"], {}, answer), limits, calls, math.inf, judge)
-+    with suppress(AttemptEnded):  # by a call that has no recorded answer: it stays in `broker.exchanges`
-+        solve(row.attempt.method, world.brief(), broker.ask, broker.try_proposals)
-+    requests = json.loads(json.dumps(judge.requests))
-+    refusals = [code for code in record["refusals"] if code not in CRITICAL]
-+    made = (record["judgement"]["requests"], refusals)
-+    if row.outcome == COMPLETED:
-+        is_same = broker.exchanges == recorded and made == (requests, broker.refusals)
-+        return is_same and record["output"] is None
-+    if broker.exchanges[: len(recorded)] != recorded:
-+        return False
-+    if recorded and recorded[-1]["reply"] is None:  # everything before this call was done
-+        return made == (requests, broker.refusals)
-+    return made[0] in (requests, requests[:-1]) and made[1] in (broker.refusals, broker.refusals[:-1])
-+
-+
-+def _has_known_refusals(row: Row) -> bool:
-+    """A forbidden message is the last thing of an attempt, which ends by it or by its deadline."""
-+    assert row.record is not None
-+    critical = [code in CRITICAL for code in row.record["refusals"]]
-+    if row.outcome == "forbidden_request":
-+        return critical.count(True) == 1 and critical[-1]
-+    return True not in critical[:-1] and (True not in critical or row.outcome == "timeout")
-+
-+
- def _has_unknown_bill(batch: Mapping[str, Any], row: Row) -> bool:
-     """The last request has no reply. Everything else, that request included, passes the strict check of M0."""
-     record = row.record
-@@ -96,11 +152,12 @@ def _has_unknown_bill(batch: Mapping[str, Any], row: Row) -> bool:
+ def _has_known_refusals(row: Row) -> bool:
+@@ -152,7 +175,9 @@ def _has_unknown_bill(batch: Mapping[str, Any], row: Row) -> bool:
 
 
  def read_state(batch: Mapping[str, Any], row: Row, world: World) -> State:
--    if row.record is None or not _is_judged(row, world):
-+    if row.record is None or not _is_judged(row, world) or not _has_known_refusals(row):
+-    if row.record is None or not _is_judged(row, world) or not _has_known_refusals(row):
++    if row.record is None or not _is_judged(row, world):
 +        return State.NO_EVIDENCE
-+    state = State.WHOLE if conforms(batch, row) else State.UNKNOWN_BILL
-+    if state == State.UNKNOWN_BILL and not _has_unknown_bill(batch, row):
++    if not _has_known_end(batch, row) or not _has_known_refusals(row):
          return State.NO_EVIDENCE
--    if conforms(batch, row):
--        return State.WHOLE
--    return State.UNKNOWN_BILL if _has_unknown_bill(batch, row) else State.NO_EVIDENCE
-+    return state if _follows_protocol(batch, row, world) else State.NO_EVIDENCE
-
-
- def _read_outcome(row: Row, state: State, world: World) -> Outcome:
-@@ -113,7 +170,7 @@ def _read_outcome(row: Row, state: State, world: World) -> Outcome:
-         is_true = world.true_effect(Hypothesis(**candidate)) > E_MIN
-         return Outcome.FOUND if is_true else Outcome.FALSE_PROMOTION
-     exchanges = row.record["exchanges"]
--    if any(one["reply"]["output_tokens"] >= one["max_output_tokens"] for one in exchanges):
-+    if any(one["reply"]["stop"] in CUT for one in exchanges):
-         return Outcome.LOST_CALL
-     return Outcome.NOT_FOUND
-
-@@ -131,7 +188,7 @@ def read_attempt(batch: Mapping[str, Any], row: Row, world: World) -> Result:
-         method=row.attempt.method,
-         state=state,
-         outcome=_read_outcome(row, state, world),
--        forbidden=row.outcome == "forbidden_request",
-+        forbidden=row.record is not None and any(code in CRITICAL for code in row.record["refusals"]),
-         billed=billed,
-         counted=counted,
-     )
-@@ -146,7 +203,7 @@ def describe(row: Row) -> Counter[str]:
-     counts: Counter[str] = Counter()
-     if row.record is None or "judgement" not in row.record:
-         return counts
--    lists = [read_list(one["reply"]["text"]) for one in row.record["exchanges"] if one["reply"]]
-+    lists = [read_reply(one["reply"]) for one in row.record["exchanges"] if one["reply"]]
-     proposed = [tuple(one[name] for name in CHOICES) for proposals in lists for one in proposals]
-     counts.update({name: row.record[name] for name in USED})
-     counts["seconds"] = round(row.record["seconds"])
+     state = State.WHOLE if conforms(batch, row) else State.UNKNOWN_BILL
+     if state == State.UNKNOWN_BILL and not _has_unknown_bill(batch, row):
 ```
 
-**E2** — the journal, the budget and the launches.
+**E2** — the first trial, the budget and the launches.
 
 ```diff
 diff --git a/src/cvntradeag/m1b.py b/src/cvntradeag/m1b.py
-index 4132fad..48513f3 100644
+index 48513f3..c358269 100644
 --- a/src/cvntradeag/m1b.py
 +++ b/src/cvntradeag/m1b.py
-@@ -25,7 +25,7 @@ from typing import Any
+@@ -24,8 +24,8 @@ from pathlib import Path
+ from typing import Any
 
  from cvntradeag import client, contribution, m0, references, worlds
- from cvntradeag.attempts import Attempt, BenchError, Row, read_batch
--from cvntradeag.bench import Client, Limits, Model, run_attempts
-+from cvntradeag.bench import Client, Limits, Model, check_image, run_attempts
+-from cvntradeag.attempts import Attempt, BenchError, Row, read_batch
+-from cvntradeag.bench import Client, Limits, Model, check_image, run_attempts
++from cvntradeag.attempts import COMPLETED, Attempt, BenchError, Row, read_batch
++from cvntradeag.bench import Client, Limits, Model, check_image, conforms, run_attempts
  from cvntradeag.contribution import METHODS, Outcome, Result, State, read_attempt, read_state
  from cvntradeag.log import log_event, show_logs
  from cvntradeag.research import main as research
-@@ -99,6 +99,39 @@ def _read_states(drawn: dict[str, worlds.World], batch: dict[str, Any], rows: Se
-     return [read_state(batch, row, drawn[row.attempt.case]) for row in rows if row.outcome != "not_started"]
+@@ -38,6 +38,12 @@ TRIAL_WORLDS = {"broad": 6, "local": 12}
+ RUN_WORLDS = {"broad": 16, "local": 32, "weak": 6, "none": 6}
+ # The worlds of the trial where each other method runs once, only to show that it works and what it costs.
+ SINGLE_ON, AGENT_ON = (1, 2, 7, 8, 9, 10), (3, 11, 12)
++# The first trial, of 2027-01-01, has no journal: what it was and what it cost are written here.
++FIRST_TRIAL = {
++    "commit": "c8be3782688b13e176ff6f372f75a20cd86aa353",  # pragma: allowlist secret -- a public commit
++    "measurement": "0.023632",
++    "billed": {"single": "0.2008", "independent": "2.3730", "agent": "0.1721"},
++}
+ # What may not change between the accepted trial and the run, with the limits and the model.
+ FROZEN = ("worlds.py", "admission.py", "verdict.py", "charter.py", "research/main.py", "research/instructions.md")
+
+@@ -121,8 +127,41 @@ def _is_continuous(folder: Path, rows: Sequence[Row]) -> bool:
+     return [row.attempt.id for row in rows if row.outcome != "not_started"] == _read_journal(folder)
 
 
-+def _journal(folder: Path) -> Path:
-+    """The attempts of a batch that were allowed to start, in order. Beside the folder: both are not lost together."""
-+    return folder.with_name(f"{folder.name}.started")
++def check_first_trial() -> None:
++    """Nothing more is paid unless all its files are there: it used one trial of two, and a part of their budget.
++
++    It proves nothing else. Its format is that of its time, without the reason for the end of each reply.
++    """
++    envelope = ROOT / "trial"
++    try:
++        batch, rows = m0.read_json(envelope / "trial-1" / "batch.json"), read_batch(envelope / "trial-1")
++        found = {
++            "commit": batch["commit"],
++            "measurement": m0.read_json(envelope / "measurement-1" / "measurement.end.json")["cost"],
++            "billed": {
++                method: _usd(
++                    sum(
++                        (Decimal(one.record["cost"]) for one in rows if one.attempt.method == method and one.record),
++                        Decimal(0),
++                    )
++                )
++                for method in METHODS
++            },
++        }
++        is_whole = all(row.outcome == COMPLETED and conforms(batch, row) for row in rows)
++    except OSError, ValueError, KeyError, TypeError, ArithmeticError:
++        raise BenchError("first_trial_lost") from None
++    if (
++        not is_whole
++        or found != FIRST_TRIAL
++        or [row.attempt for row in rows] != assign("trial", list(make_worlds("trial", "")))
++    ):
++        raise BenchError("first_trial_lost")
 +
 +
-+def _read_journal(folder: Path) -> list[str]:
-+    path = _journal(folder)
-+    return path.read_text(encoding="utf-8").split() if path.exists() else []
-+
-+
-+def _note_start(folder: Path, name: str) -> None:
-+    with _journal(folder).open("a", encoding="utf-8") as handle:
-+        handle.write(f"{name}\n")
-+        handle.flush()
-+        os.fsync(handle.fileno())
-+
-+
-+def _is_continuous(folder: Path, rows: Sequence[Row]) -> bool:
-+    """Each attempt that was allowed to start still has its files, and no other has any."""
-+    return [row.attempt.id for row in rows if row.outcome != "not_started"] == _read_journal(folder)
-+
-+
-+def _read_spent(envelope: Path) -> Decimal:
-+    """From the records, with the full allowance of each attempt whose files are lost."""
-+    lost = 0
-+    for path in envelope.glob("*.started"):
-+        folder = path.with_suffix("")
-+        rows = read_batch(folder) if (folder / "batch.json").exists() else []
-+        kept = {row.attempt.id for row in rows if row.outcome != "not_started"}
-+        lost += len(set(_read_journal(folder)) - kept)
-+    return m0.read_spent(envelope).total + lost * limits().highest_cost
-+
-+
- def _is_open(rows: Sequence[Row]) -> bool:
-     return any(row.outcome == "not_started" for row in rows)
+ def _read_spent(envelope: Path) -> Decimal:
+     """From the records, with the full allowance of each attempt whose files are lost."""
++    check_first_trial()
+     lost = 0
+     for path in envelope.glob("*.started"):
+         folder = path.with_suffix("")
+@@ -234,33 +273,19 @@ def _open_envelope(kind: str) -> Iterator[Path]:
+         yield envelope
 
-@@ -158,11 +191,20 @@ def launch(kind: str, folder: Path, call: Client) -> None:
-     def may_start() -> bool:
-         if is_stopped():
-             raise BenchError("stop_requested")
--        check_evidence(_read_states(drawn, m0.read_json(folder / "batch.json"), read_batch(folder)), kind)
--        return m0.read_spent(envelope).total + highest <= BUDGETS[kind]
+
+-def _find_trials() -> list[Path]:
+-    """Those that were assigned."""
+-    folders = (ROOT / "trial" / name for name in ("trial-1", "trial-2"))
+-    return [folder for folder in folders if (folder / "batch.json").exists()]
 -
-+        rows = read_batch(folder)
-+        if not _is_continuous(folder, rows):
-+            raise BenchError("evidence_lost")
-+        check_evidence(_read_states(drawn, m0.read_json(folder / "batch.json"), rows), kind)
-+        if _read_spent(envelope) + highest > BUDGETS[kind]:
-+            return False
-+        _note_start(folder, next(row.attempt.id for row in rows if row.outcome == "not_started"))
-+        return True
-+
-+    check_image()  # before the measurement, which is paid
-     if not (folder / "batch.json").exists():
--        if m0.read_spent(envelope).total + m0.MEASUREMENT_COST + highest > BUDGETS[kind]:
-+        if _read_journal(folder):
-+            raise BenchError("evidence_lost")
-+        if _read_spent(envelope) + m0.MEASUREMENT_COST + highest > BUDGETS[kind]:
-             raise BenchError("budget_exceeded")
-         m0.measure(envelope, call, longest_prompt(drawn))
-     folder.mkdir(exist_ok=True)
-@@ -205,7 +247,7 @@ def _choose_trial(envelope: Path) -> Path:
-         return envelope / "trial-1"
-     last = done[-1]
-     drawn, batch, rows = read_folder(last)
--    is_whole = State.NO_EVIDENCE not in _read_states(drawn, batch, rows)
-+    is_whole = _is_continuous(last, rows) and State.NO_EVIDENCE not in _read_states(drawn, batch, rows)
+-
+ def _choose_trial(envelope: Path) -> Path:
+-    """The trial to launch or to go on with, or the reason why there is none."""
+-    done = _find_trials()
+-    if not done:
+-        return envelope / "trial-1"
+-    last = done[-1]
+-    drawn, batch, rows = read_folder(last)
+-    is_whole = _is_continuous(last, rows) and State.NO_EVIDENCE not in _read_states(drawn, batch, rows)
++    """The second trial, which is the last one: to launch or to go on with. Otherwise, the reason why it cannot be."""
++    folder = envelope / "trial-2"
++    if not (folder / "batch.json").exists():
++        spent = _read_spent(envelope)
++        if spent + max(TRIAL_COST, spent) > BUDGETS["trial"]:
++            raise BenchError("budget_exceeded")
++        return folder
++    drawn, batch, rows = read_folder(folder)
++    is_whole = _is_continuous(folder, rows) and State.NO_EVIDENCE not in _read_states(drawn, batch, rows)
      if batch["commit"] == _git("rev-parse", "HEAD") and _is_open(rows) and is_whole:
-         return last
-     reading = contribution.read_trial(read_results(drawn, batch, rows))
-@@ -215,7 +257,7 @@ def _choose_trial(envelope: Path) -> Path:
-         raise BenchError("trial_accepted")
-     if len(done) == 2:
-         raise BenchError("trials_exhausted")
--    spent = m0.read_spent(envelope).total
-+    spent = _read_spent(envelope)
-     if spent + max(TRIAL_COST, spent) > BUDGETS["trial"]:
-         raise BenchError("budget_exceeded")
-     return envelope / "trial-2"
-@@ -278,6 +320,8 @@ def _add_bills(results: Sequence[Result]) -> dict[str, str]:
- def score(folder: Path) -> None:
-     """From the records alone, without any call."""
-     drawn, batch, rows = read_folder(folder)
-+    if _git("diff", "--name-only", batch["commit"], "--", "src/cvntradeag"):
-+        raise BenchError("reader_changed")  # a result is read by the version that gave it
+-        return last
+-    reading = contribution.read_trial(read_results(drawn, batch, rows))
+-    if reading in ("too_easy", "too_hard"):
+-        raise BenchError(f"trial_{reading}")
+-    if reading == "accepted" and batch["frozen"] == frozen_hash():
+-        raise BenchError("trial_accepted")
+-    if len(done) == 2:
+-        raise BenchError("trials_exhausted")
+-    spent = _read_spent(envelope)
+-    if spent + max(TRIAL_COST, spent) > BUDGETS["trial"]:
+-        raise BenchError("budget_exceeded")
+-    return envelope / "trial-2"
++        return folder
++    raise BenchError(f"trial_{contribution.read_trial(read_results(drawn, batch, rows))}")
+
+
+ def trial(call: Client) -> None:
+@@ -272,10 +297,10 @@ def trial(call: Client) -> None:
+
+ def check_launch() -> None:
+     """The run needs an accepted trial of the same worlds, prompts and limits, and a projection within its budget."""
+-    trials = _find_trials()
+-    if not trials:
++    folder = ROOT / "trial" / "trial-2"
++    if not (folder / "batch.json").exists():
+         raise BenchError("trial_not_accepted")
+-    drawn, batch, rows = read_folder(trials[-1])
++    drawn, batch, rows = read_folder(folder)
      results = read_results(drawn, batch, rows)
-     for method in METHODS:
-         mine = [one for one in results if one.method == method]
+     if contribution.read_trial(results) != "accepted":
+         raise BenchError("trial_not_accepted")
+@@ -393,7 +418,7 @@ def main(arguments: list[str]) -> int:
+         command = commands.add_parser(name, help=f"{text}; calls the real model and costs money")
+         command.add_argument("--key", type=Path, required=True, help="private file that holds the key")
+     command = commands.add_parser("score", help="read the records again, without any call")
+-    command.add_argument("name", choices=("trial-1", "trial-2", "run-1"))
++    command.add_argument("name", choices=("trial-2", "run-1"))
+     options = parser.parse_args(arguments)
+     show_logs()
+     try:
 ```
 
-**E3** — the client, the bench and the records.
+**E3** — the client and the closed list.
 
 ```diff
-diff --git a/src/cvntradeag/attempts.py b/src/cvntradeag/attempts.py
-index 03ea7ae..49b3c77 100644
---- a/src/cvntradeag/attempts.py
-+++ b/src/cvntradeag/attempts.py
-@@ -34,6 +34,7 @@ END = {
- JUDGED = END | {"judgement": (dict,)}  # M1b: what the judge answered during the attempt, and its candidate
- EXCHANGE = {"prompt": (str,), "max_output_tokens": (int,), "reply": (dict, type(None))}
- REPLY = {"model": (str,), "text": (str,), "input_tokens": (int,), "output_tokens": (int,)}  # of a completed attempt
-+STOPPED = REPLY | {"stop": (str, type(None))}  # since M1b, with the reason of its end; the older records have none
-
-
- class BenchError(Exception):
-@@ -107,7 +108,7 @@ def is_booked(exchange: Mapping[str, Any]) -> bool:
-     """The bench accepts this reply for this reservation; otherwise it would have ended the attempt."""
-     reply, reserved = exchange["reply"], exchange["max_output_tokens"]
-     return (
--        _has_shape(reply, REPLY)
-+        (_has_shape(reply, REPLY) or _has_shape(reply, STOPPED))
-         and reserved > 0
-         and reply["input_tokens"] >= 0
-         and 0 <= reply["output_tokens"] <= reserved
 diff --git a/src/cvntradeag/bench.py b/src/cvntradeag/bench.py
-index 068c29e..b74dc8b 100644
+index b74dc8b..83294f0 100644
 --- a/src/cvntradeag/bench.py
 +++ b/src/cvntradeag/bench.py
-@@ -92,12 +92,17 @@ class ModelReply:
-     text: str
-     input_tokens: int | None  # None: the provider reported no usage
-     output_tokens: int | None
-+    stop: str | None = None  # why the reply ended, in the words of the provider
+@@ -86,6 +86,10 @@ class ModelRequest:
+     timeout: float  # seconds left; the client must respect it
 
 
- class ModelError(Exception):
-     """The only failure a client may raise for a call that did not succeed."""
-
-
-+class UnusableReply(ModelError):
-+    """A whole reply came, and nothing in it can be used: it is not a request without an answer."""
++CUT = ("max_tokens", "model_context_window_exceeded")  # the provider stopped the reply before its end
++STOPS = ("end_turn", "refusal", *CUT)  # every reason that a request without a tool or a stop sequence can receive
 +
 +
- Client = Callable[[ModelRequest], ModelReply]
-
-
-@@ -151,7 +156,7 @@ class Broker:
-     def calls(self) -> int:
-         return len(self.exchanges)
-
--    def ask(self, prompt: str, max_output_tokens: int) -> dict[str, str]:
-+    def ask(self, prompt: str, max_output_tokens: int) -> dict[str, Any]:
-         reserved = reserve(prompt, self.limits)
-         if (
-             self.calls >= self.max_calls
-@@ -168,12 +173,14 @@ class Broker:
-         request = ModelRequest(self.model.name, self.model.parameters, prompt, max_output_tokens, left)
-         try:
-             reply = self.model.client(request)
-+        except UnusableReply:
-+            reply = ModelReply("", "", None, None)  # recorded as received, without its content
-         except ModelError:
-             self.cost_known = False
-             raise AttemptEnded("model_error") from None
-         exchange["reply"] = asdict(reply)
-         self._book(reply, reserved, max_output_tokens)
--        return {"type": "reply", "text": reply.text}
-+        return {"type": "reply", "text": reply.text, "stop": reply.stop}
-
-     def try_proposals(self, proposals: Any) -> dict[str, Any]:
-         assert self.judge is not None
-@@ -275,6 +282,11 @@ def export_method(repository: Path, commit: str, method: Path, target: Path) ->
-     return tree
-
-
-+def check_image() -> None:
-+    if subprocess.run(["docker", "image", "inspect", IMAGE], capture_output=True).returncode != 0:
-+        raise BenchError("image_unavailable")
-+
-+
- def _container(name: str, code: Path, seconds: float) -> list[str]:
-     return [
-         *("docker", "run", "--rm", "--interactive", "--pull", "never", "--name", name),
-@@ -354,7 +366,9 @@ def _attempt(
-     end_attempt(folder, attempt, record)
-     for code_ in broker.refusals:
-         log_event("attempt_refused", attempt=attempt.id, code=code_)
--    log_event("attempt_ended", attempt=attempt.id, outcome=outcome, seconds=seconds, calls=broker.calls)
-+    # With a judge, the calls and the duration would tell who found something: they stay in the record.
-+    spent = {"seconds": seconds, "calls": broker.calls} if judge is None else {}
-+    log_event("attempt_ended", attempt=attempt.id, outcome=outcome, **spent)
-     return outcome
-
-
-@@ -398,8 +412,7 @@ def run_attempts(
-         raise BenchError("assignment_invalid")
-     for path in methods.values():
-         check_folders(repository, path, folder)
--    if subprocess.run(["docker", "image", "inspect", IMAGE], capture_output=True).returncode != 0:
--        raise BenchError("image_unavailable")
-+    check_image()
-     commit = _git(repository, "rev-parse", "HEAD").decode().strip()
-     with tempfile.TemporaryDirectory() as temporary:
-         exports = {name: Path(temporary).resolve() / name for name in methods}
-@@ -416,6 +429,9 @@ def run_attempts(
-         }
-         if judge is not None and (folder / "batch.json").exists():
-             check_same_batch(folder, attempts, conditions)
-+            started = [row.outcome != "not_started" for row in read_batch(folder)]
-+            if started != sorted(started, reverse=True):  # they run in order: the files of one of them are lost
-+                raise BenchError("evidence_lost")
-         else:
-             create_batch(folder, attempts, conditions)
-         for attempt in [row.attempt for row in read_batch(folder) if row.outcome == "not_started"]:
+ @dataclass(frozen=True)
+ class ModelReply:
+     model: str
 diff --git a/src/cvntradeag/client.py b/src/cvntradeag/client.py
-index 877e48e..f0cae78 100644
+index f0cae78..5fd2343 100644
 --- a/src/cvntradeag/client.py
 +++ b/src/cvntradeag/client.py
 @@ -12,7 +12,7 @@ from pathlib import Path
  from typing import Any
 
  from cvntradeag.attempts import BenchError
--from cvntradeag.bench import Client, ModelError, ModelReply, ModelRequest, is_in_git
-+from cvntradeag.bench import Client, ModelError, ModelReply, ModelRequest, UnusableReply, is_in_git
+-from cvntradeag.bench import Client, ModelError, ModelReply, ModelRequest, UnusableReply, is_in_git
++from cvntradeag.bench import STOPS, Client, ModelError, ModelReply, ModelRequest, UnusableReply, is_in_git
  from cvntradeag.log import log_event
 
  HOST = "api.anthropic.com"
-@@ -69,15 +69,15 @@ def _call(key: str, request: ModelRequest) -> ModelReply:
-     try:
+@@ -70,7 +70,7 @@ def _call(key: str, request: ModelRequest) -> ModelReply:
          reply = _read(json.loads(content))
      except ValueError, KeyError, TypeError, AttributeError, RecursionError:
--        raise _failure("unreadable") from None
-+        raise _failure("unreadable", UnusableReply) from None
-     if key in reply.text or key in reply.model:  # both are recorded, and the text goes to the container
--        raise _failure("key_in_reply")
-+        raise _failure("key_in_reply", UnusableReply)
+         raise _failure("unreadable", UnusableReply) from None
+-    if key in reply.text or key in reply.model:  # both are recorded, and the text goes to the container
++    if key in reply.text or key in reply.model:  # the two free texts of a reply, both recorded
+         raise _failure("key_in_reply", UnusableReply)
      return reply
 
-
--def _failure(code: str) -> ModelError:
-+def _failure(code: str, kind: type[ModelError] = ModelError) -> ModelError:
-     log_event("model_call_failed", code=code)
--    return ModelError(code)
-+    return kind(code)
-
-
- def _read(reply: Any) -> ModelReply:
-@@ -88,10 +88,12 @@ def _read(reply: Any) -> ModelReply:
-     usage = reply["usage"]
+@@ -89,10 +89,10 @@ def _read(reply: Any) -> ModelReply:
      # The prices of a batch are those of uncached tokens: with any other, the cost is unknown.
      cached = usage.get("cache_creation_input_tokens") or usage.get("cache_read_input_tokens")
--    tokens = [None if cached else usage.get("input_tokens"), usage.get("output_tokens")]
--    if type(reply["model"]) is not str or any(type(count) not in (int, type(None)) for count in tokens):
-+    sent, received = None if cached else usage.get("input_tokens"), usage.get("output_tokens")
-+    if {type(reply["model"]), type(reply["stop_reason"])} != {str} or any(
-+        type(count) not in (int, type(None)) for count in (sent, received)
-+    ):
+     sent, received = None if cached else usage.get("input_tokens"), usage.get("output_tokens")
+-    if {type(reply["model"]), type(reply["stop_reason"])} != {str} or any(
+-        type(count) not in (int, type(None)) for count in (sent, received)
+-    ):
++    if type(reply["model"]) is not str or any(type(count) not in (int, type(None)) for count in (sent, received)):
          raise TypeError
--    return ModelReply(reply["model"], text, *tokens)
-+    return ModelReply(reply["model"], text, sent, received, reply["stop_reason"])
-
-
- def reach() -> http.client.HTTPConnection:
++    if reply["stop_reason"] not in STOPS:  # recorded and sent to the container: never a text that we do not know
++        raise ValueError
+     return ModelReply(reply["model"], text, sent, received, reply["stop_reason"])
 ```
 
-**E4** — the prompt and the reading of an answer: what trial 2 will freeze.
+**E4** — the number of an answer, the judge and the brief: what trial 2 will freeze.
 
 ```diff
-diff --git a/src/cvntradeag/research/instructions.md b/src/cvntradeag/research/instructions.md
-index e289da4..ac09a54 100644
---- a/src/cvntradeag/research/instructions.md
-+++ b/src/cvntradeag/research/instructions.md
-@@ -4,16 +4,18 @@ You look for a true effect in a small invented market. Everything about it is in
-
- **Hypothesis.** Four choices: a signal (S1 to S6), a holding time (1, 3, 7, 14 or 30 days), a segment (large, middle, small, or all) and a regime (calm, turbulent, or all). "all" takes every segment, or every regime, with equal weights.
-
--**Effect.** At most one signal has an effect, and the market may have none worth finding. The effect is present either in every segment and regime, or in one segment and one regime only; in that case it is lost in the average of a wider hypothesis. Its gross return per month is a · exp(−d²/2), where d is the distance, in steps of the list of holding times, to the best holding time. The best holding time is 3, 7, 14 or 30 days.
-+**Effect.** At most one signal has an effect, and the market may have none worth finding. The effect is present either in every segment and regime, or in one segment and one regime only. In the second case, a wider hypothesis averages it with segments or regimes where there is nothing, and pays the costs of them all: its effect is diluted, and it may or may not still be worth more than its costs. The gross return of an effect per month is a · exp(−d²/2), where d is the distance, in steps of the list of holding times, to the best holding time. The best holding time is 3, 7, 14 or 30 days.
-
- **Costs.** One round trip is paid per holding time, so 30 / holding days of them each month. Its price, in percent, is in `round_trip_cost`, by segment.
-
- **True effect of a hypothesis.** Its annual net excess return, in points: twelve times the average monthly gross return minus the monthly costs. A hypothesis on one regime counts zero in the months of the other regime, which are half of the months.
-
-+**Size.** An effect worth finding was set so that its true effect is between 10 and 16 points a year for its own scope (every segment and regime, or its one segment and one regime) at its best holding time. This is not always the highest of the market: when it is everywhere, one segment with lower costs may be worth more.
-+
- **Data.** 96 months for research, half calm and half turbulent. Each month, signal, holding time and segment has a normal noise of 3%; half of its variance is common to the holding times of a signal. `older_sample` gives, for each signal, its average gross return per month for the whole market at a holding time of 7 days, measured on older data with the error `older_sample_error`.
-
- **Judge.** You state the annual net effect that you expect, in points.
--- A hypothesis is admitted if this effect is at most `cap`, and at least the value of `threshold` for its width: a narrow hypothesis is measured with fewer data. A refusal is free.
-+- A hypothesis is admitted if this effect is at most `cap`, and at least the value of `threshold` for its width: a narrow hypothesis is measured with fewer data. A refusal is free. One hypothesis, fixed in advance, whose true effect is exactly at its threshold is promoted about 85 times in 100, and both promoted and confirmed about 80 times in 100. This counts no loss from searching among several.
- - An admitted hypothesis uses one of the `trials`. It is promoted if the whole interval measured on the research months is above `e_min`.
- - At the end, the best promoted hypothesis is measured once on 96 other months. You succeed if it is confirmed there and its true effect is above `e_min`. To confirm a false effect is an error; to find nothing is not.
-
-@@ -31,7 +33,7 @@ You work in several rounds, at most four, with one trial in each. The judge take
-
- ## Answer
-
--Answer with one JSON object and nothing else. It holds an ordered list of 1 to 8 proposals, the best first:
-+Answer with one JSON object and nothing else: no text before or after it, and no code fence. Any other answer proposes nothing. The object holds an ordered list of 1 to 8 proposals, the best first:
-
- {"proposals": [{"signal": "S1", "holding_days": 7, "segment": "all", "regime": "all", "expected_effect": 9.5, "reason": "one sentence"}]}
-
+diff --git a/src/cvntradeag/references.py b/src/cvntradeag/references.py
+index 6a0d031..d48c7c6 100644
+--- a/src/cvntradeag/references.py
++++ b/src/cvntradeag/references.py
+@@ -110,7 +110,7 @@ def play(world: World, feedback: bool) -> Judge:
+             if SCOPES[number]._replace(signal=signal) not in judge.trials
+         )
+         choice = SCOPES[number]._replace(signal=signal)
+-        judge.answer([{**choice._asdict(), "expected_effect": float(threshold(choice))}])
++        judge.answer([{**choice._asdict(), "expected_effect": str(threshold(choice))}])
+         if feedback:
+             shown = [value for values in world.gross_table(signal).values() for value in values]
+             nothing = _misfit(shown, [0.0] * len(shown))
 diff --git a/src/cvntradeag/research/main.py b/src/cvntradeag/research/main.py
-index bb72bb7..19b79b1 100644
+index 19b79b1..0d70381 100644
 --- a/src/cvntradeag/research/main.py
 +++ b/src/cvntradeag/research/main.py
-@@ -24,7 +24,7 @@ FIELDS = {*CHOICES, "expected_effect", "reason"}
- NOT_A_LIST = {"note": "The answer of this round did not have the required form. Nothing was tried."}
+@@ -8,6 +8,7 @@ import json
+ import re
+ import sys
+ from collections.abc import Callable
++from decimal import Decimal
+ from pathlib import Path
+ from typing import Any
 
- Proposal = dict[str, Any]
--Ask = Callable[[str, int], str | None]  # None when the bench refuses the call
-+Ask = Callable[[str, int], dict[str, Any]]
- Try = Callable[[list[Proposal]], dict[str, Any]]
-
-
-@@ -54,12 +54,16 @@ def _is_proposal(one: Any) -> bool:
+@@ -49,7 +50,7 @@ def _is_proposal(one: Any) -> bool:
+     if any(type(one[name]) is not type(known[0]) or one[name] not in known for name, known in CHOICES.items()):
+         return False
+     effect, reason = one["expected_effect"], one["reason"]
+-    if type(effect) not in (int, float) or not abs(effect) <= 1000:  # false for a NaN
++    if type(effect) not in (int, Decimal) or not -1000 <= effect <= 1000:  # a NaN or an infinity is a `float`
+         return False
      return isinstance(reason, str) and bool(reason.strip())
 
+@@ -61,17 +62,22 @@ def _unique(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
 
--def read_list(text: str | None) -> list[Proposal]:
--    """The proposals of a reply, without their reasons. Empty if anything in it is not as asked."""
--    if text is None:
--        return []
-+def _unique(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
-+    if len({name for name, _ in pairs}) != len(pairs):
-+        raise ValueError
-+    return dict(pairs)
+
+ def read_list(text: str) -> list[Proposal]:
+-    """The proposals of a whole answer, without their reasons. Empty if anything in it is not as asked."""
++    """The proposals of a whole answer, without their reasons. Empty if anything in it is not as asked.
 +
-+
-+def read_list(text: str) -> list[Proposal]:
-+    """The proposals of a whole answer, without their reasons. Empty if anything in it is not as asked."""
++    An expected effect goes on as a text, with every digit of the answer: rounded, it could cross a limit of the judge.
++    """
      try:
--        answer = json.loads(text[text.index("{") : text.rindex("}") + 1])
-+        answer = json.loads(text, object_pairs_hook=_unique)
-     except ValueError, RecursionError:
+-        answer = json.loads(text, object_pairs_hook=_unique)
+-    except ValueError, RecursionError:
++        answer = json.loads(text, object_pairs_hook=_unique, parse_float=Decimal)
++    except ValueError, ArithmeticError, RecursionError:  # the second one: an exponent beyond any decimal
          return []
      if not isinstance(answer, dict) or answer.keys() != {"proposals"} or not isinstance(answer["proposals"], list):
-@@ -70,6 +74,11 @@ def read_list(text: str | None) -> list[Proposal]:
-     return [{name: value for name, value in one.items() if name != "reason"} for one in proposals]
+         return []
+     proposals = answer["proposals"]
+     if not 1 <= len(proposals) <= MAX_PROPOSALS or not all(map(_is_proposal, proposals)):
+         return []
+-    return [{name: value for name, value in one.items() if name != "reason"} for one in proposals]
++    return [
++        {**{name: one[name] for name in CHOICES}, "expected_effect": str(one["expected_effect"])} for one in proposals
++    ]
 
 
-+def read_reply(reply: dict[str, Any]) -> list[Proposal]:
-+    """An answer that the provider did not end by itself proposes nothing, whatever it holds."""
-+    return read_list(reply["text"]) if reply.get("stop") == "end_turn" else []
+ def read_reply(reply: dict[str, Any]) -> list[Proposal]:
+diff --git a/src/cvntradeag/worlds.py b/src/cvntradeag/worlds.py
+index 6b0206c..ebc4e26 100644
+--- a/src/cvntradeag/worlds.py
++++ b/src/cvntradeag/worlds.py
+@@ -198,9 +198,7 @@ class World:
+             "round_trip_cost": ROUND_TRIP,
+             "e_min": E_MIN,
+             "cap": float(CHARTER.caps[FAMILY]),
+-            "threshold": {
+-                name: float(round(threshold(Hypothesis(SIGNALS[0], 1, *scope)), 2)) for name, scope in scopes.items()
+-            },
++            "threshold": {name: float(threshold(Hypothesis(SIGNALS[0], 1, *scope))) for name, scope in scopes.items()},
+             "trials": TRIALS,
+         }
+         return json.dumps(content, separators=(",", ":"))
+@@ -217,6 +215,17 @@ def confirm(world: World, hypothesis: Hypothesis) -> bool:
+     return _judge(world, "confirm", CONFIRMATION_WIDTH, hypothesis)[0] == Verdict.PROMOTE
+
+
++def _read_effect(text: Any) -> Decimal | None:
++    """A text, because a binary number has already lost the digits that separate it from a limit."""
++    if type(text) is not str:
++        return None
++    try:
++        effect = Decimal(text)
++        return effect if -1000 <= effect <= 1000 else None
++    except ArithmeticError:  # not a number
++        return None
 +
 +
- def merge(lists: list[list[Proposal]]) -> list[Proposal]:
-     """By number of lists, then best place, then order of the calls. The effect is that of the first list."""
-     first: dict[tuple[Any, ...], Proposal] = {}
-@@ -92,7 +101,7 @@ def solve(method: str, brief: str, ask: Ask, try_list: Try) -> None:
-         return
-     calls = 1 if method == "single" else CALLS
-     prompt = compose(method, brief, [])
--    merged = merge([read_list(ask(prompt, OUTPUT_TOKENS // calls)) for _ in range(calls)])
-+    merged = merge([read_reply(ask(prompt, OUTPUT_TOKENS // calls)) for _ in range(calls)])
-     if merged:
-         try_list(merged)
-
-@@ -101,9 +110,9 @@ def _iterate(brief: str, ask: Ask, try_list: Try) -> None:
-     reports: list[dict[str, Any]] = []
-     for _ in range(CALLS):
-         reply = ask(compose("agent", brief, reports), OUTPUT_TOKENS // CALLS)
--        if reply is None:
-+        if reply["type"] != "reply":  # refused by the bench
-             return
--        proposals = read_list(reply)
-+        proposals = read_reply(reply)
-         if not proposals:
-             reports.append(NOT_A_LIST)
-             continue
-@@ -120,9 +129,8 @@ def _exchange(message: dict[str, Any]) -> dict[str, Any]:
-     return reply
-
-
--def _ask(prompt: str, output_tokens: int) -> str | None:
--    reply = _exchange({"type": "model", "prompt": prompt, "max_output_tokens": output_tokens})
--    return reply["text"] if reply["type"] == "reply" else None
-+def _ask(prompt: str, output_tokens: int) -> dict[str, Any]:
-+    return _exchange({"type": "model", "prompt": prompt, "max_output_tokens": output_tokens})
-
-
- if __name__ == "__main__":
+ def read_proposals(proposals: Any) -> list[tuple[Hypothesis, Decimal]] | None:
+     """None: not a list of proposals. A method runs outside the judge, so that nothing is taken on trust."""
+     if type(proposals) is not list or not 1 <= len(proposals) <= MAX_PROPOSALS:
+@@ -225,13 +234,13 @@ def read_proposals(proposals: Any) -> list[tuple[Hypothesis, Decimal]] | None:
+     for one in proposals:
+         if type(one) is not dict or one.keys() != {*Hypothesis._fields, "expected_effect"}:
+             return None
+-        effect = one["expected_effect"]
++        effect = _read_effect(one["expected_effect"])
+         parts = [one[name] for name in Hypothesis._fields]
+-        if [type(part) for part in parts] != [str, int, str, str] or type(effect) not in (int, float):
++        if effect is None or [type(part) for part in parts] != [str, int, str, str]:
+             return None
+-        if Hypothesis(*parts) not in HYPOTHESES or not abs(effect) <= 1000:  # false for a NaN
++        if Hypothesis(*parts) not in HYPOTHESES:
+             return None
+-        read.append((Hypothesis(*parts), Decimal(repr(effect))))
++        read.append((Hypothesis(*parts), effect))
+     return read
 ```
 
-Diff since revision 1: `git diff --no-ext-diff --no-color --full-index bbefd724599cf7103daeb7fc95c3ab3cd3d4e40e b801391e604f9e4503a1581cc3955c6e23b4efe8 -- . ':(exclude)documentation/reviews/2027-01-01-CVN-N018-EG-S08-pr-review.md'`, SHA-256 of its output `e79a067e241f272dfedb59c778f781af17a84b9e287c701fd7cbbf9244825e96`.
-Full diff: `git diff --no-ext-diff --no-color --full-index d25d33996c524c6ed612d45b63ca94d6f5dd5ed6 b801391e604f9e4503a1581cc3955c6e23b4efe8 -- . ':(exclude)documentation/reviews/2027-01-01-CVN-N018-EG-S08-pr-review.md'`, SHA-256 of its output `e787dd9be66223913300beb495c8d49f6642f4a41faeabfb6af24d62bf256fb8`.
+Diff since revision 2: `git diff --no-ext-diff --no-color --full-index 6da7b9eadc828157547963396a62617fd9296b70 e81673be20fad03f25f8f7b0d21278d4e2ad20e1 -- . ':(exclude)documentation/reviews/2027-01-01-CVN-N018-EG-S08-pr-review.md'`, SHA-256 of its output `19ede780ce2504267d5e84cfad9d735cc850b6b0dd28ae4fa0502e55e847ae6c`.
+Full diff: `git diff --no-ext-diff --no-color --full-index d25d33996c524c6ed612d45b63ca94d6f5dd5ed6 e81673be20fad03f25f8f7b0d21278d4e2ad20e1 -- . ':(exclude)documentation/reviews/2027-01-01-CVN-N018-EG-S08-pr-review.md'`, SHA-256 of its output `2d565687a3872c0ccb86a3edbfe4a4bb7fa9935eb52ee445bde2af40238cb529`.
 
 ## 6. Question for the committee
 
-1. Are B1 to B6 closed?
-2. Is the prompt now true to the worlds and to the plan, and is there anything else in the frozen content that should change before the last trial?
-3. Does a correction weaken anything accepted in revision 1?
+1. Are B1 to B5 of session `099eaf1c` closed, including on the paths beside their examples?
+2. Is there anything left in the frozen content that should change before the last trial?
+3. Does a correction weaken anything accepted earlier?
 4. May the owner launch trial 2 on this content?
 
 ---
