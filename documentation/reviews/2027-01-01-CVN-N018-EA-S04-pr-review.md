@@ -152,9 +152,9 @@ Full diff: `git diff --no-ext-diff --no-color --full-index bcfef58a9529cba20284c
 
 ## Verdict
 
-**Verdict**: pending · **Date**: · **Committee session**: · **Meeting**:
+**Verdict**: `PASSED` · **Date**: 2027-01-01 · **Committee session**: `8a0360cc` · **Meeting**: `meeting#330`
 
-**Blockers**:
+**Blockers**: none
 
 **Owner decision**:
 
