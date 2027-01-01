@@ -40,6 +40,7 @@ Yes: a committee `pr_review` is required at PR time (G5).
 | Merged | 2027-01-01 (by the owner), commit `3ef1521`; CI of `main` green |
 | First start | 2027-01-01, by the owner: `dry_run_refused code=root_in_git`, before any campaign was created. The owner's home folder was a git repository; it was renamed with their agreement. The refusal protects the private registry (A0009) |
 | The run | 2027-01-01, by the owner, once: `result=pass`. The charter, the judge and the command (`measure`) have the hashes of `main` |
+| Closing PR | #34: closing hash and trace; its review is in `documentation/reviews/2027-01-01-CVN-N018-EA-S04-closing-pr-review.md` |
 
 ### Trace of the run
 
