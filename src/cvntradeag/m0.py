@@ -119,7 +119,7 @@ def locked(root: Path) -> Iterator[None]:
         os.close(handle)
 
 
-def _read(path: Path) -> Any:
+def read_json(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
@@ -128,19 +128,23 @@ class Spent:
     known: Decimal = Decimal(0)
     imputed: Decimal = Decimal(0)  # started, cost unknown: counted at its maximum
 
+    @property
+    def total(self) -> Decimal:
+        return self.known + self.imputed
+
     def fits(self, highest: Decimal) -> bool:
-        return self.known + self.imputed + highest <= BUDGET
+        return self.total + highest <= BUDGET
 
 
 def _measurement_spent(folder: Path) -> Spent:
     end = folder / "measurement.end.json"
     if end.exists():
-        return Spent(known=Decimal(_read(end)["cost"]))
+        return Spent(known=Decimal(read_json(end)["cost"]))
     return Spent(imputed=MEASUREMENT_COST)
 
 
 def _batch_spent(folder: Path) -> Spent:
-    highest = read_limits(_read(folder / "batch.json")).highest_cost
+    highest = read_limits(read_json(folder / "batch.json")).highest_cost
     spent = Spent()
     for row in read_batch(folder):
         if row.record is not None and row.record["cost"] is not None:
@@ -177,11 +181,13 @@ def check_budget(root: Path, highest: Decimal) -> None:
 # --- Measurement ---
 
 
-def measure(root: Path, call: Client, longest: str | None = None) -> None:
+def longest_prompt() -> str:
+    briefs = [path.read_text(encoding="utf-8") for path in EXAMPLES.glob("example-*.json")]
+    return max((agent.compose("Verification", brief, ("Answer", brief)) for brief in briefs), key=len)
+
+
+def measure(root: Path, call: Client, longest: str) -> None:
     """Real calls on texts that hide nothing: key, network, model and token reservation hold, or no batch starts."""
-    if longest is None:
-        briefs = [path.read_text(encoding="utf-8") for path in EXAMPLES.glob("example-*.json")]
-        longest = max((agent.compose("Verification", brief, ("Answer", brief)) for brief in briefs), key=len)
     number = 1
     while (root / f"measurement-{number}").exists():
         number += 1
@@ -259,7 +265,7 @@ def run(root: Path, cases: Path, call: Client) -> None:
         if folder.exists():
             raise BenchError("hidden_run_exists")
         check_budget(root, MEASUREMENT_COST + ceilings.highest_cost)
-        measure(root, call)
+        measure(root, call, longest_prompt())
         check_budget(root, ceilings.highest_cost)
         folder.mkdir()
         try:
@@ -282,7 +288,7 @@ def run(root: Path, cases: Path, call: Client) -> None:
 def score(folder: Path, cases: Path) -> None:
     """From the records alone, without any call."""
     briefs, key = read_frozen(cases)
-    batch = _read(folder / "batch.json")
+    batch = read_json(folder / "batch.json")
     if batch["briefs"] != briefs:
         raise BenchError("batch_changed")
     rates.log_result(rates.grade(batch, read_batch(folder), key))
@@ -293,7 +299,7 @@ def score(folder: Path, cases: Path) -> None:
 
 def correct(folder: Path, attempt_id: str, answer: Path, reason: str) -> None:
     """Adds the next version of an answer. The score reads the first output only."""
-    batch = _read(folder / "batch.json")
+    batch = read_json(folder / "batch.json")
     rows = {row.attempt.id: row for row in read_batch(folder)}
     if attempt_id not in rows:
         raise BenchError("attempt_unknown")

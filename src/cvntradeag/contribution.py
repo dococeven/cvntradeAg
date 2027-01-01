@@ -16,12 +16,14 @@ from math import comb
 from typing import Any
 
 from cvntradeag.attempts import COMPLETED, Row
-from cvntradeag.bench import allowed_calls, conforms, read_limits, reserve
-from cvntradeag.worlds import E_MIN, Hypothesis, World, confirm, replay
+from cvntradeag.bench import conforms, read_limits
+from cvntradeag.research.main import CHOICES, read_list
+from cvntradeag.worlds import ALREADY_TRIED, E_MIN, Hypothesis, World, confirm, replay
 
 METHODS = ("single", "independent", "agent")
 COMPARISONS = (("agent", "independent"), ("agent", "single"), ("independent", "single"))
 MINIMUM_GAIN = Fraction(15, 100)
+WITH_EFFECT = ("broad", "local")  # the kinds of world that count in a difference
 UNKNOWN_BILLS = 3  # a tolerance declared in advance, for failures of the provider
 DRAWS, SEED, LOW, HIGH = 10_000, "m1b-bootstrap", 500, 9_499  # positions of the 501st and of the 9,500th value
 SAFETY = Fraction(5, 4)
@@ -85,16 +87,11 @@ def _has_unknown_bill(batch: Mapping[str, Any], row: Row) -> bool:
     if not record["exchanges"] or record["exchanges"][-1]["reply"] is not None:
         return False
     *earlier, last = record["exchanges"]
-    limits = read_limits(batch)
-    sent, received = record["input_tokens"], record["output_tokens"]
-    if (
-        record["calls"] > allowed_calls(row.attempt.method, limits)
-        or last["max_output_tokens"] <= 0
-        or sent + reserve(last["prompt"], limits) > limits.input_tokens
-        or received + last["max_output_tokens"] > limits.output_tokens
-    ):
-        return False
-    known = {"calls": len(earlier), "exchanges": earlier, "cost": str(limits.price(sent, received))}
+    empty = {"model": batch["model"]["name"], "text": "", "input_tokens": 0, "output_tokens": 0}
+    known = {
+        "exchanges": [*earlier, {**last, "reply": empty}],
+        "cost": str(read_limits(batch).price(record["input_tokens"], record["output_tokens"])),
+    }
     return conforms(batch, Row(row.attempt, row.outcome, {**record, **known}))
 
 
@@ -140,6 +137,27 @@ def read_attempt(batch: Mapping[str, Any], row: Row, world: World) -> Result:
     )
 
 
+USED = ("calls", "input_tokens", "output_tokens")
+DESCRIBED = (*USED, "seconds", "invalid_answers", "duplicates", "infeasible", "kill", "inconclusive", "promote")
+
+
+def describe(row: Row) -> Counter[str]:
+    """What the attempt used, asked and was told: counts only, under the names of `DESCRIBED`."""
+    counts: Counter[str] = Counter()
+    if row.record is None or "judgement" not in row.record:
+        return counts
+    lists = [read_list(one["reply"]["text"]) for one in row.record["exchanges"] if one["reply"]]
+    proposed = [tuple(one[name] for name in CHOICES) for proposals in lists for one in proposals]
+    counts.update({name: row.record[name] for name in USED})
+    counts["seconds"] = round(row.record["seconds"])
+    counts["invalid_answers"] = sum(not one for one in lists)
+    counts["duplicates"] = len(proposed) - len(set(proposed))
+    for request in row.record["judgement"]["requests"]:
+        counts["infeasible"] += sum(one["why"] != [ALREADY_TRIED] for one in request["refused"])
+        counts.update(one["verdict"].lower() for one in request["tried"])
+    return counts
+
+
 # --- The trial of the difficulty ---
 
 
@@ -180,6 +198,9 @@ class Difference:
     low: int
     high: int
     is_gain: bool
+    lowest_if_known: int  # had the unknown bills of `other` all hidden an effect found
+    highest_if_known: int  # had those of `method`
+    added_cost: Decimal
 
 
 def _found(results: Sequence[Result], method: str, kind: str) -> dict[str, int]:
@@ -189,20 +210,35 @@ def _found(results: Sequence[Result], method: str, kind: str) -> dict[str, int]:
 def compare(results: Sequence[Result], method: str, other: str) -> Difference:
     """World by world. The bootstrap draws worlds with replacement, among the broad ones and among the local ones."""
     by_kind = []
-    for kind in ("broad", "local"):
+    for kind in WITH_EFFECT:
         mine, theirs = _found(results, method, kind), _found(results, other, kind)
         by_kind.append([mine[world] - theirs[world] for world in mine])
     draw = random.Random(SEED)
     sums = sorted(sum(sum(draw.choices(ones, k=len(ones))) for ones in by_kind) for _ in range(DRAWS))
     gain, total = sum(map(sum, by_kind)), sum(map(len, by_kind))
-    own = [one for one in results if one.method == method]
+    own, others = ([one for one in results if one.method == name] for name in (method, other))
     is_gain = (
         Fraction(gain, total) >= MINIMUM_GAIN
         and sums[LOW] > 0
         and sum(one.outcome == Outcome.FALSE_PROMOTION for one in own) <= 1
         and not any(one.forbidden for one in own)
     )
-    return Difference(method, other, gain, total, sums[LOW], sums[HIGH], is_gain)
+
+    def count_unknown(ones: Sequence[Result]) -> int:
+        return sum(one.state == State.UNKNOWN_BILL and one.kind in WITH_EFFECT for one in ones)
+
+    return Difference(
+        method=method,
+        other=other,
+        worlds=gain,
+        total=total,
+        low=sums[LOW],
+        high=sums[HIGH],
+        is_gain=is_gain,
+        lowest_if_known=gain - count_unknown(others),
+        highest_if_known=gain + count_unknown(own),
+        added_cost=sum((one.cost for one in own), Decimal(0)) - sum((one.cost for one in others), Decimal(0)),
+    )
 
 
 def read_run(results: Sequence[Result], differences: Sequence[Difference]) -> str:

@@ -133,6 +133,9 @@ def test_a_trial_then_the_run(good: Client, repository: Path, caplog: pytest.Log
     assert len(rows) == 18 and all(row.outcome == "completed" for row in rows)
     assert len(events(caplog, "script_counted")) == 4 and len(events(caplog, "false_promotions_counted")) == 6
     assert events(caplog, "run_projected")[0].endswith("limit=50")
+    described = events(caplog, "attempts_described")
+    assert len(described) == 24 and described[:12] == described[12:]  # by method and kind of world, twice
+    assert " method=agent kind=broad calls=8 " in described[8] and " billed=0.0" in described[8]
     said = " ".join(events(caplog, "trial_others_counted") + events(caplog, "trial_counted"))
     assert "agent" not in said and "S1" not in caplog.text and "proposals" not in caplog.text
 
@@ -190,7 +193,7 @@ def failing(client: Client, times: int) -> Client:
 def test_two_trials_at_most_and_the_second_must_fit(monkeypatch: pytest.MonkeyPatch) -> None:
     """Four unknown bills: each trial is undetermined, and costs about 4 USD."""
     m1b.trial(failing(answering(CONFIRMED, 1), 4))
-    spent = m1b._read_spent(m1b.ROOT / "trial")
+    spent = m0.read_spent(m1b.ROOT / "trial").total
     assert Decimal("3.6") < spent < 5
     monkeypatch.setitem(m1b.BUDGETS, "trial", spent + Decimal("4.99"))
     assert refusal(lambda: m1b.trial(no_call)) == "budget_exceeded"
@@ -287,7 +290,7 @@ def test_the_run_has_its_own_envelope(
         m1b.run(answering(drawn, 0, output_tokens=8000))
     assert "event=batch_stopped code=budget_exhausted" in caplog.messages
     assert caplog.messages[-1] == "event=run_read reading=unusable"
-    assert m1b._read_spent(m1b.ROOT / "run") <= Decimal("1.08")
+    assert m0.read_spent(m1b.ROOT / "run").total <= Decimal("1.08")
 
 
 @pytest.mark.usefixtures("repository", "no_container")
@@ -296,7 +299,7 @@ def test_the_projection_may_equal_the_budget(
     good: Client, monkeypatch: pytest.MonkeyPatch, limit: str, code: str | None
 ) -> None:
     m1b.trial(good)
-    results = m1b.read_results(folder_of("trial-1"))
+    results = m1b.read_results(*m1b.read_folder(folder_of("trial-1")))
     cost = project_cost(results, 6, m0.MEASUREMENT_COST)
     monkeypatch.setitem(m1b.BUDGETS, "run", cost if limit == "equal" else cost - Fraction(1, 100))
     assert refusal(m1b.check_launch) == code

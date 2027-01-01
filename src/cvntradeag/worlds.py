@@ -186,9 +186,12 @@ class World:
 
     def brief(self) -> str:
         """The only text about this world that a method receives: six figures, and the numbers of the rules."""
-        scopes = [Hypothesis(SIGNALS[0], 1, *scope) for scope in ((ALL, ALL), (ALL, "calm"), ("large", ALL))]
-        scopes.append(Hypothesis(SIGNALS[0], 1, "large", "calm"))
-        names = ("all segments, all regimes", "all segments, one regime", "one segment, all regimes")
+        scopes = {
+            "all segments, all regimes": (ALL, ALL),
+            "all segments, one regime": (ALL, "calm"),
+            "one segment, all regimes": ("large", ALL),
+            "one segment, one regime": ("large", "calm"),
+        }
         content = {
             "older_sample": {signal: round(clue, 2) for signal, clue in self.clues.items()},
             "older_sample_error": CLUE_ERROR,
@@ -196,16 +199,11 @@ class World:
             "e_min": E_MIN,
             "cap": float(CHARTER.caps[FAMILY]),
             "threshold": {
-                name: float(round(threshold(scope), 2))
-                for name, scope in zip((*names, "one segment, one regime"), scopes, strict=True)
+                name: float(round(threshold(Hypothesis(SIGNALS[0], 1, *scope)), 2)) for name, scope in scopes.items()
             },
             "trials": TRIALS,
         }
-        return json_text(content)
-
-
-def json_text(content: Mapping[str, Any]) -> str:
-    return json.dumps(content, separators=(",", ":"))
+        return json.dumps(content, separators=(",", ":"))
 
 
 def _judge(world: World, phase: str, width: float, hypothesis: Hypothesis) -> tuple[Verdict, Interval]:
@@ -251,7 +249,7 @@ class Judge:
         if read is None:
             return None
         if len(self.trials) == TRIALS:
-            self.requests.append({"proposals": proposals, "refused": "limit_exceeded"})
+            self.requests.append({"proposals": proposals, "refused": [], "tried": [], "code": "limit_exceeded"})
             return {"type": "refused", "code": "limit_exceeded"}
         left = 1 if self.feedback else TRIALS - len(self.trials)
         refused: list[dict[str, Any]] = []

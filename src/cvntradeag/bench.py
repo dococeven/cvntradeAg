@@ -175,8 +175,9 @@ class Broker:
         self._book(reply, reserved, max_output_tokens)
         return {"type": "reply", "text": reply.text}
 
-    def try_proposals(self, judge: Judge, proposals: Any) -> dict[str, Any]:
-        answer = judge.answer(proposals)
+    def try_proposals(self, proposals: Any) -> dict[str, Any]:
+        assert self.judge is not None
+        answer = self.judge.answer(proposals)
         if answer is None:
             raise AttemptEnded("invalid_output")
         if answer["type"] == "refused":
@@ -226,7 +227,7 @@ def exchange(source: IO[bytes], sink: IO[bytes], broker: Broker, case: str, meth
                 ):
                     send(broker.ask(prompt, tokens))
                 case {"type": "trial", "proposals": proposals, **rest} if broker.judge and not rest:
-                    send(broker.try_proposals(broker.judge, proposals))
+                    send(broker.try_proposals(proposals))
                 case {"type": "model" | "result"}:
                     raise AttemptEnded("invalid_output")
                 case {"type": str(kind)}:

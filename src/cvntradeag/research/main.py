@@ -73,19 +73,17 @@ def read_list(text: str | None) -> list[Proposal]:
 def merge(lists: list[list[Proposal]]) -> list[Proposal]:
     """By number of lists, then best place, then order of the calls. The effect is that of the first list."""
     first: dict[tuple[Any, ...], Proposal] = {}
-    votes: dict[tuple[Any, ...], int] = {}
-    place: dict[tuple[Any, ...], tuple[int, int]] = {}
+    places: dict[tuple[Any, ...], dict[int, int]] = {}  # for each list that names it, its best position there
     for call, proposals in enumerate(lists):
-        seen = set()
         for position, one in enumerate(proposals):
             key = tuple(one[name] for name in CHOICES)
-            if key in seen:
-                continue
-            seen.add(key)
             first.setdefault(key, one)
-            votes[key] = votes.get(key, 0) + 1
-            place[key] = min(place.get(key, (MAX_PROPOSALS, 0)), (position, call))
-    return [first[key] for key in sorted(first, key=lambda key: (-votes[key], place[key]))]
+            places.setdefault(key, {}).setdefault(call, position)
+
+    def rank(key: tuple[Any, ...]) -> tuple[int, tuple[int, int]]:
+        return -len(places[key]), min((position, call) for call, position in places[key].items())
+
+    return [first[key] for key in sorted(first, key=rank)]
 
 
 def solve(method: str, brief: str, ask: Ask, try_list: Try) -> None:

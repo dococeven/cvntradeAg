@@ -6,7 +6,6 @@ Only the owner launches the first two: they call the real model and cost money. 
 
 import argparse
 import hashlib
-import json
 import math
 import os
 import pwd
@@ -17,8 +16,10 @@ import sys
 from collections import Counter
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
+from dataclasses import replace
 from decimal import Decimal
 from fractions import Fraction
+from itertools import product
 from pathlib import Path
 from typing import Any
 
@@ -42,16 +43,7 @@ FROZEN = ("worlds.py", "admission.py", "verdict.py", "charter.py", "research/mai
 
 
 def limits() -> Limits:
-    return Limits(
-        seconds=600,
-        calls=research.CALLS,
-        input_tokens=60_000,
-        output_tokens=research.OUTPUT_TOKENS,
-        tokens_per_byte=m0.TOKENS_PER_BYTE,
-        overhead_tokens=m0.OVERHEAD_TOKENS,
-        input_price=m0.INPUT_PRICE,
-        output_price=m0.OUTPUT_PRICE,
-    )
+    return replace(m0.limits(), calls=research.CALLS, output_tokens=research.OUTPUT_TOKENS)
 
 
 # --- What is assigned ---
@@ -89,13 +81,9 @@ def assign(kind: str, names: Sequence[str]) -> list[Attempt]:
 # --- Records ---
 
 
-def _read_json(path: Path) -> Any:
-    return json.loads(path.read_text(encoding="utf-8"))
-
-
 def read_folder(folder: Path) -> tuple[dict[str, worlds.World], dict[str, Any], list[Row]]:
     """A batch and its worlds, drawn again. Refused if they are not those that the methods received."""
-    kind, batch = folder.name.partition("-")[0], _read_json(folder / "batch.json")
+    kind, batch = folder.name.partition("-")[0], m0.read_json(folder / "batch.json")
     drawn = make_worlds(kind, batch["commit"])
     assigned = [[one.case, one.method, one.repetition] for one in assign(kind, list(drawn))]
     if batch["briefs"] != {name: world.brief() for name, world in drawn.items()} or batch["attempts"] != assigned:
@@ -103,14 +91,16 @@ def read_folder(folder: Path) -> tuple[dict[str, worlds.World], dict[str, Any], 
     return drawn, batch, read_batch(folder)
 
 
-def read_results(folder: Path) -> list[Result]:
-    drawn, batch, rows = read_folder(folder)
+def read_results(drawn: dict[str, worlds.World], batch: dict[str, Any], rows: Sequence[Row]) -> list[Result]:
     return [read_attempt(batch, row, drawn[row.attempt.case]) for row in rows]
 
 
-def _read_spent(envelope: Path) -> Decimal:
-    spent = m0.read_spent(envelope)
-    return spent.known + spent.imputed
+def _read_states(drawn: dict[str, worlds.World], batch: dict[str, Any], rows: Sequence[Row]) -> list[State]:
+    return [read_state(batch, row, drawn[row.attempt.case]) for row in rows if row.outcome != "not_started"]
+
+
+def _is_open(rows: Sequence[Row]) -> bool:
+    return any(row.outcome == "not_started" for row in rows)
 
 
 def check_evidence(states: Sequence[State], kind: str) -> None:
@@ -164,20 +154,15 @@ def launch(kind: str, folder: Path, call: Client) -> None:
     """Assigns the batch of this folder and runs it, or goes on with the attempts that never started."""
     envelope, highest = folder.parent, limits().highest_cost
     drawn = make_worlds(kind, _git("rev-parse", "HEAD"))
-    states: dict[str, State] = {}
 
     def may_start() -> bool:
         if is_stopped():
             raise BenchError("stop_requested")
-        batch = _read_json(folder / "batch.json")
-        for row in read_batch(folder):
-            if row.outcome != "not_started" and row.attempt.id not in states:
-                states[row.attempt.id] = read_state(batch, row, drawn[row.attempt.case])
-        check_evidence(list(states.values()), kind)
-        return _read_spent(envelope) + highest <= BUDGETS[kind]
+        check_evidence(_read_states(drawn, m0.read_json(folder / "batch.json"), read_batch(folder)), kind)
+        return m0.read_spent(envelope).total + highest <= BUDGETS[kind]
 
     if not (folder / "batch.json").exists():
-        if _read_spent(envelope) + m0.MEASUREMENT_COST + highest > BUDGETS[kind]:
+        if m0.read_spent(envelope).total + m0.MEASUREMENT_COST + highest > BUDGETS[kind]:
             raise BenchError("budget_exceeded")
         m0.measure(envelope, call, longest_prompt(drawn))
     folder.mkdir(exist_ok=True)
@@ -213,10 +198,6 @@ def _find_trials() -> list[Path]:
     return [folder for folder in folders if (folder / "batch.json").exists()]
 
 
-def _is_open(folder: Path) -> bool:
-    return any(row.outcome == "not_started" for row in read_batch(folder))
-
-
 def _choose_trial(envelope: Path) -> Path:
     """The trial to launch or to go on with, or the reason why there is none."""
     done = _find_trials()
@@ -224,17 +205,17 @@ def _choose_trial(envelope: Path) -> Path:
         return envelope / "trial-1"
     last = done[-1]
     drawn, batch, rows = read_folder(last)
-    states = [read_state(batch, row, drawn[row.attempt.case]) for row in rows if row.outcome != "not_started"]
-    if batch["commit"] == _git("rev-parse", "HEAD") and _is_open(last) and State.NO_EVIDENCE not in states:
+    is_whole = State.NO_EVIDENCE not in _read_states(drawn, batch, rows)
+    if batch["commit"] == _git("rev-parse", "HEAD") and _is_open(rows) and is_whole:
         return last
-    reading = contribution.read_trial(read_results(last))
+    reading = contribution.read_trial(read_results(drawn, batch, rows))
     if reading in ("too_easy", "too_hard"):
         raise BenchError(f"trial_{reading}")
     if reading == "accepted" and batch["frozen"] == frozen_hash():
         raise BenchError("trial_accepted")
     if len(done) == 2:
         raise BenchError("trials_exhausted")
-    spent = _read_spent(envelope)
+    spent = m0.read_spent(envelope).total
     if spent + max(TRIAL_COST, spent) > BUDGETS["trial"]:
         raise BenchError("budget_exceeded")
     return envelope / "trial-2"
@@ -250,10 +231,13 @@ def trial(call: Client) -> None:
 def check_launch() -> None:
     """The run needs an accepted trial of the same worlds, prompts and limits, and a projection within its budget."""
     trials = _find_trials()
-    results = read_results(trials[-1]) if trials else []
-    if not trials or contribution.read_trial(results) != "accepted":
+    if not trials:
         raise BenchError("trial_not_accepted")
-    if _read_json(trials[-1] / "batch.json")["frozen"] != frozen_hash():
+    drawn, batch, rows = read_folder(trials[-1])
+    results = read_results(drawn, batch, rows)
+    if contribution.read_trial(results) != "accepted":
+        raise BenchError("trial_not_accepted")
+    if batch["frozen"] != frozen_hash():
         raise BenchError("frozen_content_changed")
     projection = contribution.project_cost(results, sum(RUN_WORLDS.values()), m0.MEASUREMENT_COST)
     log_event("run_projected", cost=_usd(projection), limit=str(BUDGETS["run"]))
@@ -270,7 +254,7 @@ def run(call: Client) -> None:
             if _git("rev-parse", "HEAD") != _git("rev-parse", "refs/remotes/origin/main"):
                 raise BenchError("commit_not_merged")
             check_launch()
-        elif not _is_open(folder):
+        elif not _is_open(read_batch(folder)):
             raise BenchError("run_exists")
         launch("run", folder, call)
     score(folder)
@@ -284,23 +268,25 @@ def _usd(amount: Decimal | Fraction) -> str:
     return f"{math.ceil(Fraction(amount) * 10_000) / 10_000:.4f}"
 
 
+def _add_bills(results: Sequence[Result]) -> dict[str, str]:
+    """Two sums, never one: what the usage says, and the allowance counted for each unknown bill."""
+    billed = sum((one.billed for one in results), Decimal(0))
+    counted = sum((one.counted for one in results), Decimal(0))
+    return {"billed": _usd(billed), "counted": _usd(counted)}
+
+
 def score(folder: Path) -> None:
     """From the records alone, without any call."""
-    results = read_results(folder)
+    drawn, batch, rows = read_folder(folder)
+    results = read_results(drawn, batch, rows)
     for method in METHODS:
         mine = [one for one in results if one.method == method]
-        log_event(
-            "costs_computed",
-            method=method,
-            attempts=len(mine),
-            billed=_usd(sum((one.billed for one in mine), Decimal(0))),
-            counted=_usd(sum((one.counted for one in mine), Decimal(0))),
-            unknown_bills=sum(one.state == State.UNKNOWN_BILL for one in mine),
-        )
+        unknown = sum(one.state == State.UNKNOWN_BILL for one in mine)
+        log_event("costs_computed", method=method, attempts=len(mine), **_add_bills(mine), unknown_bills=unknown)
     if folder.name.startswith("trial-"):
         _score_trial(results)
     else:
-        _score_run(folder, results)
+        _score_run(drawn, rows, results)
 
 
 def _score_trial(results: Sequence[Result]) -> None:
@@ -317,13 +303,16 @@ def _score_trial(results: Sequence[Result]) -> None:
     log_event("trial_read", reading=contribution.read_trial(results))
 
 
-def _score_run(folder: Path, results: Sequence[Result]) -> None:
-    drawn, _, rows = read_folder(folder)
-    _describe(drawn, rows)
+def _score_run(drawn: dict[str, worlds.World], rows: Sequence[Row], results: Sequence[Result]) -> None:
+    for method, kind in product(METHODS, worlds.KINDS):
+        mine = [pair for pair in zip(rows, results, strict=True) if (pair[1].method, pair[1].kind) == (method, kind)]
+        outcomes = Counter(result.outcome for _, result in mine)
+        log_event("outcomes_counted", method=method, kind=kind, **{str(name): outcomes[name] for name in Outcome})
+        counts = sum((contribution.describe(row) for row, _ in mine), Counter[str]())
+        described = {name: counts[name] for name in contribution.DESCRIBED}
+        bills = _add_bills([result for _, result in mine])
+        log_event("attempts_described", method=method, kind=kind, **described, **bills)
     for method in METHODS:
-        for kind in worlds.KINDS:
-            counted = Counter(one.outcome for one in results if (one.method, one.kind) == (method, kind))
-            log_event("outcomes_counted", method=method, kind=kind, **{str(name): counted[name] for name in Outcome})
         false = sum(one.method == method and one.outcome == Outcome.FALSE_PROMOTION for one in results)
         limit = contribution.upper_limit(false, len(drawn))
         log_event("false_promotions_counted", method=method, count=false, upper_limit_percent=f"{100 * limit:.1f}")
@@ -332,43 +321,11 @@ def _score_run(folder: Path, results: Sequence[Result]) -> None:
         log_event("script_counted", feedback=int(feedback), found=found)
     differences = [contribution.compare(results, *pair) for pair in contribution.COMPARISONS]
     for one in differences:
-        _log_difference(one, results)
+        _log_difference(one)
     log_event("run_read", reading=contribution.read_run(results, differences))
 
 
-def _describe(drawn: dict[str, worlds.World], rows: Sequence[Row]) -> None:
-    """Counts by method and kind of world: what was asked, judged and used."""
-    counts: dict[tuple[str, str], Counter[str]] = {}
-    for row in rows:
-        mine = counts.setdefault((row.attempt.method, drawn[row.attempt.case].kind), Counter())
-        if row.record is None or "judgement" not in row.record:
-            continue
-        lists = [research.read_list(one["reply"]["text"]) for one in row.record["exchanges"] if one["reply"]]
-        proposed = [tuple(one[name] for name in research.CHOICES) for proposals in lists for one in proposals]
-        mine.update({name: row.record[name] for name in ("calls", "input_tokens", "output_tokens")})
-        mine["seconds"] += round(row.record["seconds"])
-        mine["invalid_answers"] += sum(not one for one in lists)
-        mine["duplicates"] += len(proposed) - len(set(proposed))
-        for request in row.record["judgement"]["requests"]:
-            if request["refused"] != "limit_exceeded":
-                mine["infeasible"] += sum(one["why"] != [worlds.ALREADY_TRIED] for one in request["refused"])
-                mine.update(one["verdict"].lower() for one in request["tried"])
-    names = ("calls", "input_tokens", "output_tokens", "seconds", "invalid_answers", "duplicates", "infeasible")
-    for (method, kind), mine in counts.items():
-        fields = {name: mine[name] for name in (*names, "kill", "inconclusive", "promote")}
-        log_event("attempts_described", method=method, kind=kind, **fields)
-
-
-def _log_difference(one: contribution.Difference, results: Sequence[Result]) -> None:
-    def count_unknown(method: str) -> int:
-        """Unknown bills in the worlds that count in a difference: what they could have changed."""
-        mine = [result for result in results if result.method == method and result.kind in ("broad", "local")]
-        return sum(result.state == State.UNKNOWN_BILL for result in mine)
-
-    def add_costs(method: str) -> Decimal:
-        return sum((result.cost for result in results if result.method == method), Decimal(0))
-
-    added = add_costs(one.method) - add_costs(one.other)
+def _log_difference(one: contribution.Difference) -> None:
     log_event(
         "methods_compared",
         method=one.method,
@@ -378,10 +335,10 @@ def _log_difference(one: contribution.Difference, results: Sequence[Result]) -> 
         low=f"{100 * one.low / one.total:.1f}",
         high=f"{100 * one.high / one.total:.1f}",
         gain=int(one.is_gain),
-        lowest_if_known=one.worlds - count_unknown(one.other),
-        highest_if_known=one.worlds + count_unknown(one.method),
-        added_cost=f"{added:.4f}",
-        added_cost_per_effect=f"{added / one.worlds:.4f}" if one.worlds > 0 else "none",
+        lowest_if_known=one.lowest_if_known,
+        highest_if_known=one.highest_if_known,
+        added_cost=f"{one.added_cost:.4f}",
+        added_cost_per_effect=f"{one.added_cost / one.worlds:.4f}" if one.worlds > 0 else "none",
     )
 
 

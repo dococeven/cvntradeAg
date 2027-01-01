@@ -20,6 +20,7 @@ from cvntradeag.contribution import (
     Result,
     State,
     compare,
+    describe,
     project_cost,
     read_attempt,
     read_run,
@@ -269,6 +270,26 @@ def test_the_run_is_unusable_before_anything_else() -> None:
         run = change(run, place, state=State.UNKNOWN_BILL)
     assert read_all(run) == "agent"
     assert read_all(change(run, 179, state=State.UNKNOWN_BILL)) == "unusable"
+
+
+def test_what_the_unknown_bills_could_have_changed() -> None:
+    """Only in the 48 worlds that count. The added cost counts every world, at the full allowance if it is unknown."""
+    run = change(make_run(**WINNING), 0, state=State.UNKNOWN_BILL, counted=Decimal("0.88"))
+    for place in (121, 122, 179):  # the agent, twice where an effect exists and once where there is none
+        run = change(run, place, state=State.UNKNOWN_BILL, counted=Decimal("0.88"))
+    one = compare(run, "agent", "single")
+    assert (one.worlds, one.lowest_if_known, one.highest_if_known) == (14, 13, 16)
+    assert one.added_cost == 2 * Decimal("0.88")
+
+
+def test_an_attempt_is_described_by_counts() -> None:
+    refused = json.dumps({"proposals": [json.loads(as_reply(LOST[1]))["proposals"][0] | {"expected_effect": 1}]})
+    row = attempt(BROAD, "agent", scripted("not a list", refused, as_reply(LOST[0]), as_reply(LOST[0])))
+    counts = describe(row)
+    assert [counts[name] for name in ("calls", "input_tokens", "output_tokens", "seconds")] == [4, 400, 200, 1]
+    assert [counts[name] for name in ("invalid_answers", "duplicates", "infeasible")] == [1, 1, 1]
+    assert sum(counts[name] for name in ("kill", "inconclusive", "promote")) == 1
+    assert not describe(Row(row.attempt, "interrupted", None))
 
 
 def test_a_gain_needs_an_interval_above_zero() -> None:

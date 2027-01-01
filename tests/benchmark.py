@@ -2,6 +2,7 @@
 
 import json
 import time
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
@@ -60,8 +61,7 @@ def solve_in_process(code: Path, case: str, broker: Broker, method: str) -> tupl
         return broker.ask(prompt, output_tokens).get("text")
 
     def try_list(proposals: list[dict[str, Any]]) -> Any:
-        assert broker.judge is not None
-        return json.loads(json.dumps(broker.try_proposals(broker.judge, json.loads(json.dumps(proposals)))))
+        return json.loads(json.dumps(broker.try_proposals(json.loads(json.dumps(proposals)))))
 
     outcome = COMPLETED
     try:
@@ -95,11 +95,5 @@ def attempt(world: World, method: str, client: Client) -> Row:
 
 BATCH: dict[str, Any] = {
     "model": {"name": m0.MODEL},
-    "limits": {
-        name: str(getattr(m1b.limits(), name))
-        for name in (
-            *("seconds", "calls", "input_tokens", "output_tokens"),
-            *("tokens_per_byte", "overhead_tokens", "input_price", "output_price"),
-        )
-    },
+    "limits": {name: str(value) for name, value in asdict(m1b.limits()).items()},
 }
