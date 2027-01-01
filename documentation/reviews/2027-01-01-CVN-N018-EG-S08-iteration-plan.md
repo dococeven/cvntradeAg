@@ -369,6 +369,6 @@ Revision 2 had closed B1 (fixed observations, §3.2), B2 (benchmark and campaign
 
 **Blockers**: none
 
-**Owner decision**:
+**Owner decision**: Q1, Q2, Q3, Q4 and D1 accepted as recommended, and the code and offline tests may start. No spending is authorised yet. (2027-01-01: the owner answered "oui" to these questions, put to them one by one.)
 
 **Waiver**:
