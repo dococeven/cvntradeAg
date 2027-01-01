@@ -58,6 +58,13 @@ def test_the_outcomes_of_whole_attempts() -> None:
     assert row.record["judgement"]["requests"][0]["tried"] == []
 
 
+def test_a_true_effect_that_is_not_confirmed_is_not_found() -> None:
+    unlucky = find_hypotheses(BROAD, "PROMOTE", True, False)[0]
+    row = attempt(BROAD, "single", scripted(as_reply(unlucky)))
+    assert row.record is not None and row.record["judgement"]["candidate"] == unlucky._asdict()
+    assert read(row) == ("whole", "not_found")
+
+
 def test_a_false_effect_that_is_confirmed_is_counted_apart(monkeypatch: pytest.MonkeyPatch) -> None:
     """The same lucky observations, in a world where the effect would not be true."""
     world = World("broad", "test/1")

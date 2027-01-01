@@ -83,6 +83,7 @@ def lists(*names: str) -> list[list[dict[str, Any]]]:
         (("cab", "dab"), "abcd", None),  # votes first: `a` and `b` have two
         (("abc", "cd"), "cabd", (0, 0, 0, 1)),
         (("a", "b", "c", "d"), "abcd", (0, 1, 2, 3)),
+        (("ab", "c"), "acb", (0, 1, 0)),  # same votes: the place in a list comes before the order of the calls
         (("aab", "b"), "ba", (0, 0)),  # a repetition in one list is one vote
         (("", ""), "", ()),
     ],
