@@ -1,211 +1,101 @@
 # PR review — `CVN-N018-EG-S08` — PR #35 — Benchmark of an agent that iterates
 
-**Story**: `CVN-N018-EG-S08` · **PR**: #35 · **Plan**: `documentation/reviews/2027-01-01-CVN-N018-EG-S08-iteration-plan.md`, revision 3, `PASSED` by session `cdedec33` · **Date**: 2027-01-01 · **Revision**: 4 (differential), before trial 2 · **Size**: 212 lines, ~3,200 tokens
-**Reviewed base**: `d25d33996c524c6ed612d45b63ca94d6f5dd5ed6` · **Reviewed content**: commit `886079b27ec70dc0dced9086f3f046a15b36e5e0`. The next commit changes this dossier only; it is the evidence block's `reviewed_head_sha` (the PR head commit, not the synthetic merge commit)
+**Story**: `CVN-N018-EG-S08` · **PR**: #35 · **Plan**: `documentation/reviews/2027-01-01-CVN-N018-EG-S08-iteration-plan.md`, revision 3, `PASSED` by session `cdedec33` · **Date**: 2027-01-01 · **Revision**: 5 (differential), after trial 2, before the merge · **Size**: 102 lines, ~2,000 tokens
+**Reviewed base**: `d25d33996c524c6ed612d45b63ca94d6f5dd5ed6` · **Reviewed content**: commit `6d488b647d7d5bc78a41d934ae997dfd3b3cf8fa`. The next commit changes this dossier only; it is the evidence block's `reviewed_head_sha` (the PR head commit, not the synthetic merge commit)
 
 > Self-contained and public (A0012 invariant 4). The text above `## Verdict` is digested into the `committee_review` evidence block (`dossier_sha256`): after the review, only the verdict block may change. Every world, effect and interval is invented.
 
-**What is asked.** Trial 2 is the last one allowed. This review comes before it. A `PASSED` here says that trial 2 may be launched on this content. **It does not allow the merge**: after the trial, a short revision 5 gives its reading, and asks for the merge.
+**What is asked.** Trial 2 was launched once and read `accepted`. A `PASSED` here allows the merge of the whole PR. The merge freezes the experiment; the owner may then launch the run, once, from the merged commit.
 
-**Previous reviews**, all `REJECTED`: revision 1, session `7d715502`, `meeting#335`; revision 2, session `099eaf1c`, `meeting#338`; revision 3, session `c9fc36e1`, `meeting#341`, one blocker; dossier digest `041587eeccb329de0c2d3b1f8a3af51e2aff02efdffe7276caec35064d98af1a`, reviewed head `014b311459f5f5f591877023487da26b7d9683d4`. The last one closed four of the five earlier blockers and asked for no change in the frozen content.
+**Previous reviews**: revision 1, session `7d715502`, `meeting#335`, `REJECTED`; revision 2, session `099eaf1c`, `meeting#338`, `REJECTED`; revision 3, session `c9fc36e1`, `meeting#341`, `REJECTED`; revision 4, session `26a15b90`, `meeting#342`, `PASSED` for trial 2 only, reviewed head `9dd3992ae6eb24b08e13f58bb7848051f11d3e79`, dossier digest `f0684479fd862af63ce407a115464d48e0fd5d7d09b278e5098eb5fb95eff42e`.
 
-| Finding of `c9fc36e1` | Treatment | Test |
-|---|---|---|
-| **B1.** A timeout can combine a call without a reply and a forbidden message | An unknown bill is refused to a record that holds a forbidden message (E1). Each of the two events ends an attempt at once | The six cases of the report, and their effect on the readings of the trial and of the run. Both positive controls are kept |
-| The same family of defects | No other combination was found. One test now compares the reader with a table of what the bench can write, for 11 outcomes × answered or not × forbidden message or not × late or not, 2 codes and 3 methods: 528 records (E3) | `test_every_combination_of_ends_is_read_as_the_bench_can_write_it` |
-| R1. Describe the check of trial 1 exactly | The docstring says that the bills are compared as published, rounded up to four decimals (E2). The budget uses the unrounded records, as before | None: a text |
-
-## 1. What changed since revision 3
+## 1. What changed since revision 4
 
 | File | +/− | Risk | Evidence |
 |---|---|---|---|
-| `documentation/stories/CVN-N018-EG-S08.md` | +1/−0 | low | Record of the third review |
-| `src/cvntradeag/contribution.py` | +6/−1 | critical | E1 |
-| `src/cvntradeag/m1b.py` | +2/−1 | low | E2. A docstring |
-| `tests/test_contribution.py` | +45/−0 | control | E3 |
-| `tests/test_m1b.py` | +6/−2 | control | E3. Trial 1 at equal bills |
+| `documentation/stories/CVN-N018-EG-S08.md` | +4/−0 | low | E1. Record of revision 4, of trial 2, of its cost and of the projection |
 
-This dossier, rewritten, is left out of the inventory. One case of a test is replaced (part 4).
+This dossier, rewritten, is left out of the inventory. **No code, test, prompt or dependency changed**: `git diff 9dd3992ae6eb24b08e13f58bb7848051f11d3e79 6d488b647d7d5bc78a41d934ae997dfd3b3cf8fa -- src tests pyproject.toml uv.lock` is empty.
 
-**Maintenance delta** since revision 3: `production +8/−2 | tests +51/−2 | docs +1/−0 | files +0/−0 | dependencies +0/−0`.
+## 2. Trial 2
 
-**The frozen content is that of revision 3, byte for byte**: worlds, judge, prompt, reading of an answer, limits, model and parameters.
+Launched by the owner on 2027-01-01, from commit `0ece2877da6b4bedaf75c5c8744e026f9cfe799e`: the head of revision 4 plus its verdict block. The figures come from the trace that the owner gave. Nobody but the owner opens the records.
 
-## 2. Trial 1 and trial 2
+| Line of the trace | Value |
+|---|---|
+| Attempts | 27 assigned, started once and `completed`; no refusal, no interruption |
+| `trial_counted`, 18 independent attempts | `found=4`, `not_found=14`; `no_evidence`, `unfinished`, `false_promotion` and `lost_call` at 0 |
+| `trial_others_counted`, 9 attempts | `technical=0`, `no_evidence=0` |
+| `costs_computed` | single 0.2044 for 6; independent 2.8685 for 18; agent 0.1920 for 3; no unknown bill |
+| `measurement_ended` | 0.024604 USD; 18 texts, each below its reservation |
+| `trial_read` | **`accepted`** |
 
-- **Trial 1** has used one of the two trials and 2.77 USD. It proves nothing under the new rules, and is not read again. Its figures in the code come from the trace that the owner gave; if the real folder does not match, the command stops with `first_trial_lost` before any call.
-- **Trial 2** uses the same 18 visible worlds. It may start: 2.77 + 5 is below 10 USD. The budget is checked before each attempt.
+- **The rule** (plan §3.6): accepted from 2 to 10 effects found, with at most 10 found or technical, and at most one technical failure among the nine others. Here: 4, 4 and 0.
+- **The check of trial 1 passed on the real folder**: the command refuses any call otherwise.
+- **Money.** Trial 2 cost 3.29 USD; both trials 6.06, for a ceiling of 10.
+- **Projection of the run** (plan §3.8): `1.25 × [60 × (0.2044/6 + 2.8685/18 + 0.1920/3) + 0.20]` = 19.56 USD, for a ceiling of 50. The command computes it again from the exact records.
+- **Trial 1 had 5 effects found, with the earlier prompt.** With so few worlds, 4 and 5 say nothing of a difference between the prompts.
+- **The effects found by one call and by the agent are not printed**, and no choice rests on them. This trial does not compare the methods.
 
 ## 3. Departures from the plan
 
-None is new since revision 3.
+None is new since revision 4.
 
-## 4. Tests and evidence
+## 4. After the merge
 
-- **Whole suite, locally**: 1,090 tests and 137 tests of the scripts.
-- **Broken rules**: 99 changes made one at a time in a copy, one of them new. All 99 are detected: 97 in a run of the whole list, the two others run again after their test was completed.
-- **A correction of revision 3.** Its dossier said that all 98 were detected. It was wrong: 96 were. I had read the list before its last two lines. Without the check of the records of trial 1, or of its assignment, every test still passed, because each loss that they tried also changed a bill. The code was right and has not changed. Two cases now keep the bills equal: another order of the assignment, and a reservation above the ceiling. The second one replaces a case that another check already refused.
+1. The owner merges this PR, and no other one before the run. The id of the merged commit draws the 60 worlds: nobody knows them before.
+2. On `main`, at this commit and with a clean tree, the owner launches `make m1b ARGS="run --key …"`, once. The command checks the commit, the accepted trial, the frozen content, the projection and the image before the first paid call.
+3. An interruption is continued at the same commit, for the attempts that never started only.
+4. The reading is one of `agent`, `independent_calls`, `single_call`, `unusable`. The owner then decides, and a second PR, documents only, records the result and closes the issue.
+
+## 5. Tests and evidence
+
+- **Whole suite, locally**, on the same code: 1,090 tests and 137 tests of the scripts. 99 broken rules out of 99 detected.
 - **CI** on the reviewed content: `qa` and `repo-hygiene` pass. `guardrails` fails for the missing evidence block (G3, G5).
 - **CodeRabbit**: no remark on the corrections.
+- As session `26a15b90` asks, the table of the ends of an attempt is described as 528 parameter evaluations.
 
 No test reads real market data or sealed data, calls the network or needs a real key.
 
 **Limits.**
-- The table of the new test is a second writing of the same rules, by the same author. It finds a case forgotten in the reader, not a wrong idea of the bench.
-- It covers the end of an attempt. The order of the calls and trials before it is checked by the replay.
+- The result will hold for these invented worlds, this model and these prompts. It will say nothing about real markets.
+- Four effects found in 18 worlds: the methods have room to differ in the run, but the trial does not say if they will.
 
-## 5. Critical excerpts
+## 6. Critical excerpt
 
-**E1** — the evidence.
-
-```diff
-diff --git a/src/cvntradeag/contribution.py b/src/cvntradeag/contribution.py
-index c5f50d0..72c17b4 100644
---- a/src/cvntradeag/contribution.py
-+++ b/src/cvntradeag/contribution.py
-@@ -159,12 +159,17 @@ def _has_known_refusals(row: Row) -> bool:
-
-
- def _has_unknown_bill(batch: Mapping[str, Any], row: Row) -> bool:
--    """The last request has no reply. Everything else, that request included, passes the strict check of M0."""
-+    """The last request has no reply. Everything else, that request included, passes the strict check of M0.
-+
-+    A call without a reply ends its attempt, and so does a forbidden message: no record holds both.
-+    """
-     record = row.record
-     if record is None or record["cost"] is not None or row.outcome not in ("model_error", "timeout"):
-         return False
-     if not record["exchanges"] or record["exchanges"][-1]["reply"] is not None:
-         return False
-+    if any(code in CRITICAL for code in record["refusals"]):
-+        return False
-     *earlier, last = record["exchanges"]
-     empty = {"model": batch["model"]["name"], "text": "", "input_tokens": 0, "output_tokens": 0}
-     known = {
-```
-
-**E2** — the description of the check of trial 1.
+**E1** — the record of the Story.
 
 ```diff
-diff --git a/src/cvntradeag/m1b.py b/src/cvntradeag/m1b.py
-index c358269..807c88e 100644
---- a/src/cvntradeag/m1b.py
-+++ b/src/cvntradeag/m1b.py
-@@ -130,7 +130,8 @@ def _is_continuous(folder: Path, rows: Sequence[Row]) -> bool:
- def check_first_trial() -> None:
-     """Nothing more is paid unless all its files are there: it used one trial of two, and a part of their budget.
-
--    It proves nothing else. Its format is that of its time, without the reason for the end of each reply.
-+    Its bills are compared as they were published: for each method, rounded up to four decimals.
-+    Its format is that of its time, without the reason for the end of each reply. It proves nothing else.
-     """
-     envelope = ROOT / "trial"
-     try:
+diff --git a/documentation/stories/CVN-N018-EG-S08.md b/documentation/stories/CVN-N018-EG-S08.md
+index 27c99a6..cf99fcc 100644
+--- a/documentation/stories/CVN-N018-EG-S08.md
++++ b/documentation/stories/CVN-N018-EG-S08.md
+@@ -42,3 +42,7 @@ Yes: a committee `pr_review` is required at PR time (G5).
+ | PR review, revision 1 | `REJECTED`, session `7d715502`, `meeting#335`, six blockers. Two of them change the prompt and the reading of an answer, which trial 1 had frozen: trial 2, the last one, is needed |
+ | PR review, revision 2, before trial 2 | `REJECTED`, session `099eaf1c`, `meeting#338`, five blockers, all corrected before any new payment. One changes the reading of a number in an answer, which trial 2 will freeze |
+ | PR review, revision 3, before trial 2 | `REJECTED`, session `c9fc36e1`, `meeting#341`, one blocker, in the reader of the evidence only |
++| PR review, revision 4, before trial 2 | `PASSED`, session `26a15b90`, `meeting#342`. It allowed trial 2 only |
++| Trial 2, launched by the owner | 2027-01-01, commit `0ece287`: `accepted`. Independent calls: 4 found, 14 not found, out of 18. 27 attempts completed, no unknown bill, no lost evidence, no technical failure. It is the last trial: what it froze does not change any more |
++| Cost of trial 2 | 3.29 USD, measurement included: 0.2044 for 6 attempts of one call, 2.8685 for 18 of independent calls, 0.1920 for 3 of the agent. Both trials: 6.06 USD, for a ceiling of 10 |
++| Projection of the run | 19.56 USD, safety of 25% included, for a ceiling of 50. The command computes it again before the run |
 ```
 
-**E3** — the tests.
+Diff since revision 4: `git diff --no-ext-diff --no-color --full-index 9dd3992ae6eb24b08e13f58bb7848051f11d3e79 6d488b647d7d5bc78a41d934ae997dfd3b3cf8fa -- . ':(exclude)documentation/reviews/2027-01-01-CVN-N018-EG-S08-pr-review.md'`, SHA-256 of its output `292e7c52b3205dcef70aab9d156d296ea55ddfd3d57386575819bce955624feb`.
+Full diff: `git diff --no-ext-diff --no-color --full-index d25d33996c524c6ed612d45b63ca94d6f5dd5ed6 6d488b647d7d5bc78a41d934ae997dfd3b3cf8fa -- . ':(exclude)documentation/reviews/2027-01-01-CVN-N018-EG-S08-pr-review.md'`, SHA-256 of its output `541ce57a3f728c95ceffd6f0e18ec23a4f1563b7e26a1450b1780bf6ae20f3c2`.
 
-```diff
-diff --git a/tests/test_contribution.py b/tests/test_contribution.py
-index 52cc09e..9a75255 100644
---- a/tests/test_contribution.py
-+++ b/tests/test_contribution.py
-@@ -6,6 +6,7 @@ from collections.abc import Callable, Sequence
- from dataclasses import replace
- from decimal import Decimal
- from fractions import Fraction
-+from itertools import product
- from typing import Any
+## 7. Question for the committee
 
- import pytest
-@@ -213,6 +214,50 @@ def test_an_end_that_its_own_record_contradicts_is_no_evidence(outcome: str) ->
-     assert read(row) == ("no_evidence", "no_evidence")
-
-
-+ENDINGS = ["completed", "timeout", "model_error", "model_mismatch", "usage_over_reservation", "forbidden_request"]
-+ENDINGS += ["invalid_output", "method_error", "container_error", "interrupted", "another"]
-+
-+
-+def expect_state(outcome: str, answered: bool, forbidden: bool, late: bool) -> str:
-+    """What the bench can write: one event ends an attempt, and only a deadline may take its name."""
-+    if late != (outcome == "timeout") or (forbidden and not answered):
-+        return "no_evidence"
-+    if not answered:
-+        return "unknown_bill" if outcome in ("timeout", "model_error") else "no_evidence"
-+    if forbidden:
-+        return "whole" if outcome in ("timeout", "forbidden_request") else "no_evidence"
-+    possible = ("completed", "timeout", "invalid_output", "method_error", "container_error")
-+    return "whole" if outcome in possible else "no_evidence"
-+
-+
-+@pytest.mark.parametrize("method", METHODS)
-+@pytest.mark.parametrize("code", ["order_refused", "type_refused"])
-+def test_every_combination_of_ends_is_read_as_the_bench_can_write_it(method: str, code: str) -> None:
-+    """Session `c9fc36e1`, B1: an unanswered call and a forbidden message were accepted together."""
-+    for outcome, (answered, forbidden, late) in product(ENDINGS, product((True, False), repeat=3)):
-+        row = attempt(BROAD, method, scripted(as_reply(LOST[0]) if answered else None))
-+        ended = {"outcome": outcome, "seconds": 600.1 if late else 1.0, "refusals": [code] if forbidden else []}
-+        result = read_attempt(BATCH, Row(row.attempt, outcome, {**(row.record or {}), **ended}), BROAD)
-+        assert result.state == expect_state(outcome, answered, forbidden, late), (outcome, answered, forbidden, late)
-+        assert (result.outcome == "no_evidence") == (result.state == "no_evidence")
-+
-+
-+@pytest.mark.parametrize("method", METHODS)
-+@pytest.mark.parametrize("code", ["order_refused", "type_refused"])
-+def test_an_unanswered_call_with_a_forbidden_message_decides_nothing(method: str, code: str) -> None:
-+    unanswered = attempt(BROAD, method, scripted(None))
-+    alone = read_attempt(BATCH, spoil(unanswered, lambda record: None, "timeout"), BROAD)
-+    assert (alone.state, alone.outcome, alone.counted) == ("unknown_bill", "unfinished", Decimal("0.88"))
-+    both = read_attempt(BATCH, spoil(unanswered, lambda record: record.update(refusals=[code]), "timeout"), BROAD)
-+    for results, read_results, reading in (
-+        (make_trial(5, 0), read_trial, "undetermined"),
-+        (make_run(**WINNING), read_all, "unusable"),
-+    ):
-+        place = next(n for n, one in enumerate(results) if one.method == method and one.outcome != "false_promotion")
-+        assert read_results(results) != reading
-+        assert read_results(change(results, place, state=both.state, outcome=both.outcome)) == reading
-+
-+
- def test_a_deadline_is_reached_by_every_timeout_and_by_nothing_else() -> None:
-     won = attempt(BROAD, "single", scripted(as_reply(WON)))
-     for outcome, seconds, state in (
-diff --git a/tests/test_m1b.py b/tests/test_m1b.py
-index 1d233c2..57d2cd7 100644
---- a/tests/test_m1b.py
-+++ b/tests/test_m1b.py
-@@ -357,8 +357,12 @@ LOSSES: dict[str, Callable[[Path], object]] = {
-         envelope / "trial-1" / "batch.json", lambda batch: batch.update(commit="0" * 40)
-     ),
-     "another bill": lambda envelope: rewrite(envelope / "trial-1" / f"{LAST}.end.json", lower_bill),
--    "a total that is not that of its calls": lambda envelope: rewrite(
--        envelope / "trial-1" / f"{LAST}.end.json", lambda record: record["exchanges"][0].update(max_output_tokens=1)
-+    "same bills, another order": lambda envelope: rewrite(
-+        envelope / "trial-1" / "batch.json", lambda batch: batch["attempts"].reverse()
-+    ),
-+    "same bills, an impossible reservation": lambda envelope: rewrite(
-+        envelope / "trial-1" / f"{LAST}.end.json",
-+        lambda record: record["exchanges"][0].update(max_output_tokens=99_999),
-     ),
-     "measurement": lambda envelope: shutil.rmtree(envelope / "measurement-1"),
- }
-```
-
-Diff since revision 3: `git diff --no-ext-diff --no-color --full-index 014b311459f5f5f591877023487da26b7d9683d4 886079b27ec70dc0dced9086f3f046a15b36e5e0 -- . ':(exclude)documentation/reviews/2027-01-01-CVN-N018-EG-S08-pr-review.md'`, SHA-256 of its output `d17dd9c16700ef4e31685910fdb5b5a9bf86344b48c0b499f4d0bbc2836da9eb`.
-Full diff: `git diff --no-ext-diff --no-color --full-index d25d33996c524c6ed612d45b63ca94d6f5dd5ed6 886079b27ec70dc0dced9086f3f046a15b36e5e0 -- . ':(exclude)documentation/reviews/2027-01-01-CVN-N018-EG-S08-pr-review.md'`, SHA-256 of its output `34f48d18dae83770b092a7e46a9b64904e3085d229354daf256bf4a32b664cec`.
-
-## 6. Question for the committee
-
-1. Is B1 of session `c9fc36e1` closed? Is the table of E3 that of the bench?
-2. Does the correction weaken anything accepted earlier?
-3. May the owner launch trial 2 on this content?
+1. Does trial 2 satisfy the plan, and is its reading right?
+2. Is the code of the merge the one that revision 4 reviewed and that trial 2 used?
+3. May the owner merge the PR, then launch the run once from the merged commit?
 
 ---
 
 ## Verdict
 
-**Verdict**: `PASSED` · **Date**: 2027-01-01 · **Committee session**: `26a15b90` · **Meeting**: `meeting#342`
+**Verdict**: · **Date**: · **Committee session**: · **Meeting**:
 
-**Blockers**: none. The verdict allows trial 2, once. It allows neither the merge nor the run: revision 5 comes first.
+**Blockers**:
 
 **Owner decision**:
 
