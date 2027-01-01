@@ -261,6 +261,12 @@ def change(results: list[Result], place: int, **fields: Any) -> list[Result]:
     return [replace(one, **fields) if n == place else one for n, one in enumerate(results)]
 
 
+def lose_bill(results: list[Result], place: int) -> list[Result]:
+    """As `read_attempt` gives it: unfinished, nothing billed, the full allowance counted."""
+    lost = {"state": State.UNKNOWN_BILL, "outcome": Outcome.UNFINISHED, "billed": Decimal(0)}
+    return change(results, place, **lost, counted=Decimal("0.88"))
+
+
 def test_false_promotions_and_violations_block_a_gain() -> None:
     run = make_run(**WINNING)
     assert read_all(run) == "agent" and run[178].method == "agent" and run[178].kind == "none"
@@ -274,19 +280,19 @@ def test_the_run_is_unusable_before_anything_else() -> None:
     run = make_run(**WINNING)
     assert read_all(change(run, 0, state=State.NO_EVIDENCE, outcome=Outcome.NO_EVIDENCE)) == "unusable"
     for place in (1, 62, 178):
-        run = change(run, place, state=State.UNKNOWN_BILL)
+        run = lose_bill(run, place)
     assert read_all(run) == "agent"
-    assert read_all(change(run, 179, state=State.UNKNOWN_BILL)) == "unusable"
+    assert read_all(lose_bill(run, 179)) == "unusable"
 
 
 def test_what_the_unknown_bills_could_have_changed() -> None:
     """Only in the 48 worlds that count. The added cost counts every world, at the full allowance if it is unknown."""
-    run = change(make_run(**WINNING), 0, state=State.UNKNOWN_BILL, counted=Decimal("0.88"))
+    run = lose_bill(make_run(**WINNING), 0)
     for place in (121, 122, 179):  # the agent, twice where an effect exists and once where there is none
-        run = change(run, place, state=State.UNKNOWN_BILL, counted=Decimal("0.88"))
+        run = lose_bill(run, place)
     one = compare(run, "agent", "single")
-    assert (one.worlds, one.lowest_if_known, one.highest_if_known) == (14, 13, 16)
-    assert one.added_cost == 2 * Decimal("0.88")
+    assert (one.worlds, one.lowest_if_known, one.highest_if_known) == (13, 12, 15)  # 28 found, less 2; 14, less 1
+    assert one.added_cost == 2 * (Decimal("0.88") - Decimal("0.1"))
 
 
 def test_an_attempt_is_described_by_counts() -> None:
