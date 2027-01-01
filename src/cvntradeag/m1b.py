@@ -40,7 +40,7 @@ RUN_WORLDS = {"broad": 16, "local": 32, "weak": 6, "none": 6}
 SINGLE_ON, AGENT_ON = (1, 2, 7, 8, 9, 10), (3, 11, 12)
 # The first trial, of 2027-01-01, has no journal: what it was and what it cost are written here.
 FIRST_TRIAL = {
-    "commit": "c8be3782688b13e176ff6f372f75a20cd86aa353",
+    "commit": "c8be3782688b13e176ff6f372f75a20cd86aa353",  # pragma: allowlist secret -- a public commit
     "measurement": "0.023632",
     "billed": {"single": "0.2008", "independent": "2.3730", "agent": "0.1721"},
 }
