@@ -32,7 +32,7 @@ One Story in progress at a time (A0010).
 - [ ] Governance and skills cloned and adapted
 - [ ] GitHub settings applied by the owner and the governance wiring checked (`make obs-check`)
 - [ ] Baseline reproduced, or its absence documented with a synthetic replacement
-- [ ] The dry run fails cleanly and a third party reconstructs it from the redacted traces
+- [x] The dry run fails cleanly and a third party reconstructs it from the redacted traces
 - [ ] No market data, registry or access log in the repository
 
 ## ADRs

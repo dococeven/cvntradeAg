@@ -2,3 +2,4 @@
 # One anchor per line, appended, never edited:
 # <UTC date> <campaign id> <charter|registry> sha256:<64 hex>
 2027-01-01 dry-run charter sha256:36e2aff78201d5433f48d53cee9288224869cf2700411d7c481e4cef731dff03
+2027-01-01 dry-run registry sha256:f82d86bd55869849d8fe12df74666b8aea1a44288771b8643a6c442fd08062d7
