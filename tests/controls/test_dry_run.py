@@ -103,6 +103,14 @@ class Clone:
             command, cwd=self.here / "clone", env=environment, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE
         )
 
+    def hold(self, *stop: object) -> subprocess.Popen[str]:
+        """Returns once the command waits at the stop."""
+        process, deadline = self.start(*stop, "hold"), time.monotonic() + 30
+        while not (self.here / "held").exists():
+            assert time.monotonic() < deadline
+            time.sleep(0.01)
+        return process
+
     def end(self, process: subprocess.Popen[str]) -> tuple[int, list[str]]:
         """The exit code and the trace, where nothing else than the listed events and fields may be."""
         printed, trace = process.communicate(timeout=60)
@@ -224,6 +232,28 @@ def test_a_changed_reference_is_refused_before_the_opening_and_after_the_end(clo
     assert clone.files() == before
 
 
+@pytest.mark.parametrize("side", ["before", "after"])
+@pytest.mark.parametrize("change", CHANGES, ids=["a verdict lost", "another interval"])
+def test_a_reference_that_changes_around_the_fetch_costs_no_campaign(clone: Clone, change: Change, side: str) -> None:
+    controls = clone.here / "clone" / "tests" / "controls"
+    reviewed = (controls / "reference_verdicts.json").read_bytes()
+    command = clone.hold("_fetch", 1, side)
+    change_reference(controls, change)
+    (clone.here / "go").touch()
+    assert clone.end(command) == (2, ["event=dry_run_refused code=reference_changed"])
+    assert not (clone.here / "campaigns").exists()
+    (controls / "reference_verdicts.json").write_bytes(reviewed)
+    assert clone.run()[0] == 0
+
+
+def test_a_changed_reference_leaves_an_interrupted_campaign_as_it_is(clone: Clone) -> None:
+    assert clone.run("record_result", 1, "before", "kill")[0] < 0
+    before = clone.files()
+    change_reference(clone.here / "clone" / "tests" / "controls", CHANGES[0])
+    assert clone.run() == (2, ["event=dry_run_refused code=reference_changed"])
+    assert clone.files() == before
+
+
 def test_a_stale_bytecode_does_not_run_under_the_hash_of_the_file(clone: Clone) -> None:
     """Python takes it for that of the file: same size, same date."""
     path = clone.here / "clone" / "src" / "cvntradeag" / "dry_run.py"
@@ -258,11 +288,7 @@ def test_a_command_that_is_killed_is_not_resumed(clone: Clone, stop: Stop, resul
 
 @pytest.mark.parametrize(("stop", "result"), STOPS)
 def test_a_second_command_never_makes_a_false_success(clone: Clone, stop: Stop, result: str) -> None:
-    first = clone.start(*stop, "hold")
-    deadline = time.monotonic() + 30
-    while not (clone.here / "held").exists():
-        assert time.monotonic() < deadline
-        time.sleep(0.01)
+    first = clone.hold(*stop)
     assert_ends(clone, result)
     (clone.here / "go").touch()
     assert clone.end(first)[0] == 2

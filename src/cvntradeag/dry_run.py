@@ -324,10 +324,12 @@ def report() -> int:
 
 
 def run() -> int:
-    _cases()  # a changed reference costs no campaign
+    _cases()  # before any step, the recovery included
     if not (registry.ROOT / ID).exists():
         _fetch()
-        open_campaign((CONTROLS / "dry_run_charter.toml").read_bytes())
+        charter = (CONTROLS / "dry_run_charter.toml").read_bytes()
+        _cases()  # again: the fetch takes time, and the opening cannot be undone
+        open_campaign(charter)
         _research()
         _confirmation()
         close_campaign(ID)
