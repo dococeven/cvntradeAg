@@ -42,3 +42,7 @@ Yes: a committee `pr_review` is required at PR time (G5).
 | PR review, revision 1 | `REJECTED`, session `7d715502`, `meeting#335`, six blockers. Two of them change the prompt and the reading of an answer, which trial 1 had frozen: trial 2, the last one, is needed |
 | PR review, revision 2, before trial 2 | `REJECTED`, session `099eaf1c`, `meeting#338`, five blockers, all corrected before any new payment. One changes the reading of a number in an answer, which trial 2 will freeze |
 | PR review, revision 3, before trial 2 | `REJECTED`, session `c9fc36e1`, `meeting#341`, one blocker, in the reader of the evidence only |
+| PR review, revision 4, before trial 2 | `PASSED`, session `26a15b90`, `meeting#342`. It allowed trial 2 only |
+| Trial 2, launched by the owner | 2027-01-01, commit `0ece287`: `accepted`. Independent calls: 4 found, 14 not found, out of 18. 27 attempts completed, no unknown bill, no lost evidence, no technical failure. It is the last trial: what it froze does not change any more |
+| Cost of trial 2 | 3.29 USD, measurement included: 0.2044 for 6 attempts of one call, 2.8685 for 18 of independent calls, 0.1920 for 3 of the agent. Both trials: 6.06 USD, for a ceiling of 10 |
+| Projection of the run | 19.56 USD, safety of 25% included, for a ceiling of 50. The command computes it again before the run |
