@@ -36,3 +36,4 @@ Yes: a committee `pr_review` is required at PR time (G5).
 | Plan review | Revision 1: `REJECTED`, session `317c7b01`, `meeting#326`: an interrupted command leaves the same counts as the planned interrupted read; four agreements do not show which cases ran. Revision 2: `PASSED`, session `4b273b0b`, `meeting#327` |
 | Owner's decision (Q1) | 2027-01-01: one campaign on dummy data, run by the owner after the merge, closing hash anchored by a second PR; on condition that B1 and B2 are corrected and the revised plan is `PASSED`. Text drafted by the reviewer and sent by the owner |
 | PR | #33 |
+| PR review | Revision 1: `REJECTED`, session `05930833`, `meeting#328`: the command did not check the hash of the reference cases when it ran, so a changed file could give both the results and the expected answers. The run was reconstructed from the trace alone |

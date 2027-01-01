@@ -22,6 +22,7 @@ from typing import Any
 from cvntradeag import registry
 from cvntradeag.admission import Reason, Screening
 from cvntradeag.anchors import REPOSITORY
+from cvntradeag.charter import CharterError
 from cvntradeag.journal import Line, RegistryError, locked
 from cvntradeag.log import log_event, show_logs
 from cvntradeag.reader import open_once
@@ -44,7 +45,12 @@ from cvntradeag.verdict import Evidence, Interval
 
 CONTROLS = REPOSITORY / "tests" / "controls"
 ID = "dry-run"
-MEASURE = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()  # this file holds the dummy measure
+# The frozen cases give both the results and the expected answers: no other version of them may be used.
+REFERENCE = "fd16505e2d365ecffdaa72f1f87696f6b7d6a211cdf0a37e69468dc62b307eca"  # pragma: allowlist secret
+SOURCE = Path(__file__).read_bytes()
+if sys._getframe().f_code != compile(SOURCE, __file__, "exec"):  # a stale bytecode of this file
+    raise ImportError("code=command_stale")
+MEASURE = hashlib.sha256(SOURCE).hexdigest()  # this file holds the dummy measure
 PROCESSES = multiprocessing.get_context("spawn")
 WAIT_SECONDS = 30.0
 
@@ -80,11 +86,15 @@ def _require(condition: bool, code: str) -> None:
 # --- The dummy cases ---
 
 
+def _cases() -> dict[str, dict[str, Any]]:
+    """As frozen before the judge was written (`CVN-N018-EA-S03`): each time, from the bytes that were checked."""
+    content = (CONTROLS / "reference_verdicts.json").read_bytes()
+    _require(hashlib.sha256(content).hexdigest() == REFERENCE, "reference_changed")
+    return {case["id"]: case for case in loads(content, parse_float=Decimal)["cases"]}
+
+
 def _case(name: str) -> dict[str, Any]:
-    """As frozen before the judge was written (`CVN-N018-EA-S03`)."""
-    text = (CONTROLS / "reference_verdicts.json").read_text(encoding="utf-8")
-    cases: dict[str, dict[str, Any]] = {case["id"]: case for case in loads(text, parse_float=Decimal)["cases"]}
-    return cases[name]
+    return _cases()[name]
 
 
 def _hypothesis(case: str, contender: str) -> Hypothesis:
@@ -114,9 +124,12 @@ def _guarded(action: Callable[..., int | None], *arguments: Any) -> int:
     show_logs()
     try:
         return action(*arguments) or 0
+    except (RegistryError, CharterError) as error:
+        code = error.code
     except Exception as error:  # noqa: BLE001 -- logged, and turned into an error state
-        log_event("dry_run_refused", code=getattr(error, "code", type(error).__name__))
-        return 2
+        code = type(error).__name__
+    log_event("dry_run_refused", code=code)
+    return 2
 
 
 def _child(action: Callable[..., int | None], *arguments: Any) -> None:
@@ -294,6 +307,7 @@ def facts(record: Record, replayed: int) -> dict[str, dict[str, int]]:
 
 def report() -> int:
     """From the two files alone. It writes nothing in them."""
+    _cases()  # before the replay, which hides the error of a measure
     record = _record()
     charter, requests = record.state.rules(), record.of("requested")
     judge = record.lines[0].content["judge"]
@@ -310,6 +324,7 @@ def report() -> int:
 
 
 def run() -> int:
+    _cases()  # a changed reference costs no campaign
     if not (registry.ROOT / ID).exists():
         _fetch()
         open_campaign((CONTROLS / "dry_run_charter.toml").read_bytes())

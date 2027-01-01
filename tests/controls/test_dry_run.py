@@ -1,6 +1,8 @@
 """The dry run, as the owner will launch it, in a temporary clone of a temporary origin; then its report alone."""
 
+import json
 import os
+import py_compile
 import re
 import shutil
 import signal
@@ -16,6 +18,7 @@ from typing import Any
 import pytest
 
 from cvntradeag import dry_run, registry
+from cvntradeag.charter import CharterError
 from cvntradeag.dry_run import COMPLETE, EXPECTED, ID, INTERRUPTED, JUDGED, facts
 from cvntradeag.journal import RegistryError
 from cvntradeag.reader import open_once
@@ -194,6 +197,48 @@ def test_no_campaign_without_the_approval_of_the_remote_branch(clone: Clone) -> 
     refused("fetch_failed")
 
 
+Change = tuple[str, dict[str, Any]]
+CHANGES: list[Change] = [("R06", {"interval": [3, 9], "verdict": "PROMOTE"}), ("R08", {"interval": [2.5, 5]})]
+
+
+def change_reference(folder: Path, change: Change) -> None:
+    """The result and the expected answer change together: the run would agree with itself."""
+    path = folder / "reference_verdicts.json"
+    table = json.loads(path.read_text(encoding="utf-8"))
+    next(case for case in table["cases"] if case["id"] == change[0]).update(change[1])
+    path.write_text(json.dumps(table), encoding="utf-8")
+
+
+@pytest.mark.parametrize("change", CHANGES, ids=["a verdict lost", "another interval"])
+def test_a_changed_reference_is_refused_before_the_opening_and_after_the_end(clone: Clone, change: Change) -> None:
+    controls = clone.here / "clone" / "tests" / "controls"
+    reviewed = (controls / "reference_verdicts.json").read_bytes()
+    change_reference(controls, change)
+    assert clone.run() == (2, ["event=dry_run_refused code=reference_changed"])
+    assert not (clone.here / "campaigns").exists()
+    (controls / "reference_verdicts.json").write_bytes(reviewed)
+    assert clone.run()[0] == 0
+    before = clone.files()
+    change_reference(controls, change)
+    assert clone.run() == (2, ["event=dry_run_refused code=reference_changed"])
+    assert clone.files() == before
+
+
+def test_a_stale_bytecode_does_not_run_under_the_hash_of_the_file(clone: Clone) -> None:
+    """Python takes it for that of the file: same size, same date."""
+    path = clone.here / "clone" / "src" / "cvntradeag" / "dry_run.py"
+    source, date = path.read_bytes(), path.stat().st_mtime_ns
+    other = source.replace(b'REFUSED = "R01"', b'REFUSED = "R04"')
+    for content in (other, source):
+        path.write_bytes(content)
+        os.utime(path, ns=(date, date))
+        if content is other:
+            py_compile.compile(str(path), doraise=True)
+    process = clone.start()
+    assert "ImportError: code=command_stale" in process.communicate(timeout=60)[1]
+    assert process.returncode != 0 and not (clone.here / "campaigns").exists()
+
+
 def assert_ends(clone: Clone, result: str) -> None:
     """A start on a campaign that has begun: no second opening, read, confirmation or trial comes out of it."""
     asked = kinds().count("requested")
@@ -308,14 +353,26 @@ def test_the_proof_needs_every_check(
     assert kinds()[-1] == "opening_authorized"
 
 
-@pytest.mark.parametrize("error", [TypeError("SENTINEL"), ArithmeticError("SENTINEL"), RegistryError("coded")])
-def test_an_error_shows_its_code_or_its_type(error: Exception, caplog: pytest.LogCaptureFixture) -> None:
+class ForeignError(Exception):
+    code = "SENTINEL"
+
+
+@pytest.mark.parametrize(
+    ("error", "shown"),
+    [
+        (TypeError("SENTINEL"), "TypeError"),
+        (ForeignError("SENTINEL"), "ForeignError"),
+        (RegistryError("coded"), "coded"),
+        (CharterError("charter_schema", "SENTINEL"), "charter_schema"),
+    ],
+)
+def test_an_error_shows_our_code_or_its_type(error: Exception, shown: str, caplog: pytest.LogCaptureFixture) -> None:
     def fails() -> None:
         raise error
 
     caplog.set_level("INFO")
     assert dry_run._guarded(fails) == 2
-    assert caplog.messages == [f"event=dry_run_refused code={getattr(error, 'code', type(error).__name__)}"]
+    assert caplog.messages == [f"event=dry_run_refused code={shown}"]
 
 
 # --- The report alone, on campaigns that the test builds ---
@@ -427,6 +484,31 @@ def test_the_report_compares_each_field(approved: Path, monkeypatch: pytest.Monk
     monkeypatch.setattr(dry_run, "measure", lambda _: PROMOTED)
     with pytest.raises(RegistryError, match="verdict_not_reproduced"):
         dry_run.report()
+
+
+def test_each_use_of_the_reference_checks_it(approved: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Also when it changes after the first check: in the exercise, and in the process that reports."""
+    build()
+    hypothesis = dry_run._record().state.trials[1].hypothesis
+    controls = shutil.copytree(dry_run.CONTROLS, tmp_path / "controls")
+    monkeypatch.setattr(dry_run, "CONTROLS", controls)
+    assert dry_run.report() == 0
+    change_reference(controls, CHANGES[1])
+    for use in (dry_run.report, lambda: dry_run._ask("R07"), lambda: dry_run.measure(hypothesis)):
+        with pytest.raises(RegistryError, match="^code=reference_changed$"):
+            use()
+
+
+def test_the_cases_come_from_the_bytes_that_were_checked(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The file changes just after it is read."""
+    reviewed = (dry_run.CONTROLS / "reference_verdicts.json").read_bytes()
+    (tmp_path / "reference_verdicts.json").write_bytes(reviewed)
+    change_reference(tmp_path, CHANGES[1])
+    reads = iter([reviewed, (tmp_path / "reference_verdicts.json").read_bytes()])
+    monkeypatch.setattr(Path, "read_bytes", lambda _: next(reads))
+    assert dry_run._case("R08")["interval"] == [3, 9]
+    with pytest.raises(RegistryError, match="reference_changed"):
+        dry_run._case("R08")
 
 
 def test_another_detectable_effect_does_not_pass(approved: Path, monkeypatch: pytest.MonkeyPatch) -> None:

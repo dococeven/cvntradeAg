@@ -60,7 +60,7 @@ The report is written by another process, from the two files of the campaign. `r
 
 | Question | Answer in the trace |
 |---|---|
-| Which campaign, which rules, which judge? | `campaign_read`. The charter hash is in `anchors/anchors.txt`; the hash of the judge is `cvntradeag.JUDGE`, that of the measure is the SHA-256 of `src/cvntradeag/dry_run.py`, both at the commit that ran |
+| Which campaign, which rules, which judge? | `campaign_read`. The charter hash is in `anchors/anchors.txt`; the hash of the judge is `cvntradeag.JUDGE`, that of the measure is the SHA-256 of `src/cvntradeag/dry_run.py`, which pins the reference cases; both at the commit that ran |
 | Was a refusal free? | `refused=1`, and `reserved=3`: each reservation is one debit, a refusal is none |
 | One debit for two requests at once? | `requests=2 debits=1` in `requests_raced`; `exhausted=1` in the report. That they overlapped is shown by the code and by `tests/test_reader.py`, not by a count; which one won is not shown |
 | What did the interrupted read leave? | `openings=1 reads=0`: the sealed data was opened and never wholly read |
