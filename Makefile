@@ -14,7 +14,7 @@ PYTHON ?= python3
 UV_RUN := uv run --locked
 
 .DEFAULT_GOAL := help
-.PHONY: help hooks obs-check lint typecheck test bench-image m0 policy-render script-tests \
+.PHONY: help hooks obs-check lint typecheck test bench-image m0 dry-run policy-render script-tests \
         committee story-create story-import story-sync story-state meeting
 
 help: ## List the targets
@@ -43,6 +43,9 @@ bench-image: ## Pull the container image of the bench, pinned by digest
 
 m0: ## Commands of M0: run, score, correct (ARGS="..."; run calls the real model and costs money)
 	@PYTHONPATH=src $(UV_RUN) python -m cvntradeag.m0 $(ARGS)
+
+dry-run: ## The dry run of the judge on dummy data, once; only the owner launches it
+	@PYTHONPATH=src $(UV_RUN) python -m cvntradeag.dry_run
 
 script-tests: ## Tests of the repository scripts (standard library only)
 	$(PYTHON) -m unittest discover -s scripts/tests -t .
