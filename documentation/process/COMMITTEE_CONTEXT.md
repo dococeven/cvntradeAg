@@ -1,6 +1,6 @@
 # cvntradeAg — committee review context
 
-**Context**: `cvntradeag` · **Version**: 11 · **Date**: 2026-12-31 · **Source**: Need `CVN-N018`, ADRs A0001–A0013, plans of `CVN-N018-EA-S01`, `CVN-N018-EA-S02`, `CVN-N018-EF-S01`, `CVN-N018-EF-S02`, `CVN-N018-EG-S01`, `CVN-N018-EA-S03`, `CVN-N018-EC-S01`, `CVN-N018-EC-S02` and `CVN-N018-ED-S01`
+**Context**: `cvntradeag` · **Version**: 12 · **Date**: 2026-12-31 · **Source**: Need `CVN-N018`, ADRs A0001–A0013, plans of `CVN-N018-EA-S01`, `CVN-N018-EA-S02`, `CVN-N018-EF-S01`, `CVN-N018-EF-S02`, `CVN-N018-EG-S01`, `CVN-N018-EA-S03`, `CVN-N018-EC-S01`, `CVN-N018-EC-S02`, `CVN-N018-ED-S01` and `CVN-N018-ED-S02`
 
 > **What this file is.** The review context of the cvntradeAg repository: everything a committee expert needs to judge a cvntradeAg dossier, in one self-contained file. It is given to the committee ahead of each dossier and depends on no file of another repository. It is public, like the dossiers (A0012 invariant 4): no market data, no registry content, no result.
 >
@@ -51,7 +51,8 @@ The project follows a pilot of 2026-12-26: twelve pre-registered hypotheses, non
 - Story `CVN-N018-EA-S03` opens M1: the strict reader of a campaign charter (`charter.py`), a dummy charter, and eleven reference verdicts frozen before any judge is written (`tests/controls/`). The pilot is not replayed: its judge, its data and the right to use them could not be established. It is merged. There is no runtime dependency.
 - Story `CVN-N018-EC-S01` brings the first part of the judge: the admission filter (`admission.py`), a pure function that gives every reason to refuse a hypothesis before any trial is spent, on a dummy `MDE`. It is merged.
 - Story `CVN-N018-EC-S02` brings the verdict rule (`verdict.py`), a pure function from registered intervals to one of the four verdicts, and amends A0004, invariant 6, for a required absolute return. It is merged.
-- Story `CVN-N018-ED-S01` brings the registry (`registry.py`, on `journal.py`): one place per campaign, the debit in the same transaction as the admission, refusal of an unanchored charter (`anchors.py`). It simulates the one opening of the sealed data (`reader.py`) and amends A0013, invariant 7. Dummy data only: nothing computes the intervals yet, and no real sealed data is handled.
+- Story `CVN-N018-ED-S01` brings the registry (`registry.py`, on `journal.py`): one place per campaign, the debit in the same transaction as the admission, refusal of an unanchored charter (`anchors.py`). It simulates the one opening of the sealed data (`reader.py`) and amends A0013, invariant 7. Dummy data only: nothing computes the intervals yet, and no real sealed data is handled. It is merged.
+- Story `CVN-N018-ED-S02` brings the replay (`replay.py`): the recorded hypotheses are measured and judged again; the verdict must be the same, each bound within 0.000001 percentage point. Every operation refuses the lines of another version of the judge. The version is the hash of the very bytes that run (`src/cvntradeag/__init__.py`). The measure is still a dummy.
 - All ADRs are `draft`.
 
 ### Roadmap

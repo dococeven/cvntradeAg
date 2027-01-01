@@ -87,3 +87,12 @@ def forge(name: str, kind: str, **fields: Any) -> None:
     """A line with the right hashes, added without the checks of the registry."""
     with locked(file(name)) as journal:
         journal.append(kind, **fields)
+
+
+def assert_silent(errors: list[str], caplog: pytest.LogCaptureFixture, capfd: pytest.CaptureFixture[str]) -> None:
+    """No marked value in an error, a log or the standard output."""
+    # A traceback quotes the lines of the test, where the word is written: only the messages count.
+    messages = [line for text in errors for line in text.splitlines() if not line.startswith(" ")]
+    printed = capfd.readouterr()
+    for text in (*messages, caplog.text, printed.out, printed.err):
+        assert "SENTINEL" not in text and "87.65" not in text

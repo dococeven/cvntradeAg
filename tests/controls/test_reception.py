@@ -24,7 +24,7 @@ from cvntradeag.registry import (
     record_result,
 )
 from cvntradeag.verdict import Evidence, Interval
-from tests.campaigns import ID, PROMOTED, ask, file, kinds, lines
+from tests.campaigns import ID, PROMOTED, ask, assert_silent, file, kinds, lines
 from tests.conftest import CHARTER
 
 
@@ -95,9 +95,5 @@ def test_no_value_leaves_the_judge(
     path.write_bytes(b"SENTINEL 87.654321" * 200)
     fails(lambda: close_campaign(ID))
     assert len(errors) == 10
-    # A traceback quotes the lines of this file, where the word is written: only the messages count.
-    messages = [line for text in errors for line in text.splitlines() if not line.startswith(" ")]
-    printed = capfd.readouterr()
-    for text in (*messages, caplog.text, printed.out, printed.err):
-        assert "SENTINEL" not in text and "87.65" not in text
+    assert_silent(errors, caplog, capfd)
     assert not caplog.records
