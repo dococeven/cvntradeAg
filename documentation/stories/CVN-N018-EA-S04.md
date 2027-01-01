@@ -33,3 +33,5 @@ Yes: a committee `pr_review` is required at PR time (G5).
 |---|---|
 | Branch | `feat/cvn-n018-ea-s04-dry-run` |
 | Plan dossier | `documentation/reviews/2027-01-01-CVN-N018-EA-S04-dry-run-plan.md` |
+| Plan review | Revision 1: `REJECTED`, session `317c7b01`, `meeting#326`: an interrupted command leaves the same counts as the planned interrupted read; four agreements do not show which cases ran |
+| Owner's decision (Q1) | 2027-01-01: one campaign on dummy data, run by the owner after the merge, closing hash anchored by a second PR; on condition that B1 and B2 are corrected and the revised plan is `PASSED`. Text drafted by the reviewer and sent by the owner |
