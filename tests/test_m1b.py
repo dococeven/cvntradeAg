@@ -357,8 +357,12 @@ LOSSES: dict[str, Callable[[Path], object]] = {
         envelope / "trial-1" / "batch.json", lambda batch: batch.update(commit="0" * 40)
     ),
     "another bill": lambda envelope: rewrite(envelope / "trial-1" / f"{LAST}.end.json", lower_bill),
-    "a total that is not that of its calls": lambda envelope: rewrite(
-        envelope / "trial-1" / f"{LAST}.end.json", lambda record: record["exchanges"][0].update(max_output_tokens=1)
+    "same bills, another order": lambda envelope: rewrite(
+        envelope / "trial-1" / "batch.json", lambda batch: batch["attempts"].reverse()
+    ),
+    "same bills, an impossible reservation": lambda envelope: rewrite(
+        envelope / "trial-1" / f"{LAST}.end.json",
+        lambda record: record["exchanges"][0].update(max_output_tokens=99_999),
     ),
     "measurement": lambda envelope: shutil.rmtree(envelope / "measurement-1"),
 }
