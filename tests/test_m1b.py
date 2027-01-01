@@ -9,6 +9,7 @@ from collections.abc import Callable
 from decimal import Decimal
 from fractions import Fraction
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -21,6 +22,7 @@ from tests.benchmark import as_reply, find_hypotheses, solve_in_process
 from tests.conftest import git
 
 TRIAL = m1b.make_worlds("trial", "")
+CHECK_FIRST_TRIAL = m1b.check_first_trial
 SMALL = {"broad": 2, "local": 2, "weak": 1, "none": 1}
 
 
@@ -34,7 +36,7 @@ def refusal(action: Callable[[], object]) -> str | None:
 
 @pytest.fixture
 def repository(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """The code of M1b on a merged commit, with its remote beside it."""
+    """The code of M1b on a merged commit, with its remote beside it. Nothing is asked about the first trial."""
     folder, source = tmp_path / "repository", m0.REPOSITORY / "src" / "cvntradeag"
     for name in m1b.FROZEN:
         (folder / "src" / "cvntradeag" / name).parent.mkdir(parents=True, exist_ok=True)
@@ -46,6 +48,7 @@ def repository(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     git(folder, "remote", "add", "origin", str(tmp_path / "remote"))
     monkeypatch.setattr(m1b, "REPOSITORY", folder)
     monkeypatch.setattr(m1b, "ROOT", tmp_path / "private" / "m1b")
+    monkeypatch.setattr(m1b, "check_first_trial", lambda: None)
     monkeypatch.setattr(m1b, "RUN_WORLDS", SMALL)
     monkeypatch.setattr(shutil, "which", lambda name: None)  # nothing keeps this computer awake
     return folder
@@ -113,6 +116,27 @@ def lose(folder: Path, name: str) -> None:
         (folder / f"{name}.{part}.json").unlink()
 
 
+def make_first_trial(client: Client, monkeypatch: pytest.MonkeyPatch) -> Decimal:
+    """A complete trial under the earlier rules: no reason for the end of a reply, no journal. Gives its cost."""
+    m1b.trial(client)
+    folder, envelope = folder_of("trial-1"), m1b.ROOT / "trial"
+    folder_of("trial-2").rename(folder)
+    m1b._journal(folder_of("trial-2")).unlink()
+    for path in folder.glob("*.end.json"):
+        rewrite(path, lambda record: [one["reply"].pop("stop") for one in record["exchanges"]])
+    rows = read_batch(folder)
+    billed = {
+        method: sum((Decimal((one.record or {})["cost"]) for one in rows if one.attempt.method == method), Decimal(0))
+        for method in METHODS
+    }
+    measured = m0.read_json(envelope / "measurement-1" / "measurement.end.json")["cost"]
+    commit = m0.read_json(folder / "batch.json")["commit"]
+    first = {"commit": commit, "measurement": measured, "billed": {name: m1b._usd(x) for name, x in billed.items()}}
+    monkeypatch.setattr(m1b, "FIRST_TRIAL", first)
+    monkeypatch.setattr(m1b, "check_first_trial", CHECK_FIRST_TRIAL)
+    return sum(billed.values(), Decimal(measured))
+
+
 def merge(repository: Path) -> None:
     git(repository, "commit", "-q", "--allow-empty", "-m", "another")
     git(repository.parent / "remote", "fetch", "-q", str(repository), "main:main")
@@ -175,7 +199,7 @@ def test_the_worlds_of_the_run_come_from_the_merged_commit(repository: Path, goo
 
 @pytest.mark.usefixtures("no_container")
 @pytest.mark.parametrize("name", m1b.FROZEN)
-def test_a_change_of_what_is_frozen_asks_for_another_trial(repository: Path, good: Client, name: str) -> None:
+def test_a_change_of_what_is_frozen_stops_the_run(repository: Path, good: Client, name: str) -> None:
     m1b.trial(good)
     path = repository / "src" / "cvntradeag" / name
     path.write_text(path.read_text(encoding="utf-8") + "\n", encoding="utf-8")
@@ -183,7 +207,7 @@ def test_a_change_of_what_is_frozen_asks_for_another_trial(repository: Path, goo
     git(repository, "add", "-A")
     merge(repository)
     assert refusal(lambda: m1b.run(no_call)) == "frozen_content_changed"
-    assert m1b._choose_trial(m1b.ROOT / "trial").name == "trial-2"
+    assert refusal(lambda: m1b.trial(no_call)) == "trial_accepted"  # there is no third one
 
 
 @pytest.mark.usefixtures("repository", "no_container")
@@ -208,18 +232,20 @@ def failing(client: Client, times: int) -> Client:
 
 
 @pytest.mark.usefixtures("repository", "no_container")
-def test_two_trials_at_most_and_the_second_must_fit(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Four unknown bills: each trial is undetermined, and costs about 4 USD."""
-    m1b.trial(failing(answering(CONFIRMED, 1), 4))
-    spent = m1b._read_spent(m1b.ROOT / "trial")
-    assert Decimal("3.6") < spent < 5
+def test_the_second_trial_must_fit_and_is_the_last(good: Client, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Four unknown bills: this trial is undetermined, and nothing follows it."""
+    spent = make_first_trial(good, monkeypatch)
     monkeypatch.setitem(m1b.BUDGETS, "trial", spent + Decimal("4.99"))
     assert refusal(lambda: m1b.trial(no_call)) == "budget_exceeded"
+    monkeypatch.setattr(m1b, "TRIAL_COST", spent / 2)  # at least as much as the first one
+    monkeypatch.setitem(m1b.BUDGETS, "trial", spent * Decimal("1.99"))
+    assert refusal(lambda: m1b.trial(no_call)) == "budget_exceeded"
+    monkeypatch.setattr(m1b, "TRIAL_COST", Decimal(5))
     monkeypatch.setitem(m1b.BUDGETS, "trial", spent + 5)
     m1b.trial(failing(answering(CONFIRMED, 1), 4))
-    assert (folder_of("trial-2") / "batch.json").exists()
+    assert m1b._read_spent(m1b.ROOT / "trial") > spent + Decimal("3.52")
     monkeypatch.setitem(m1b.BUDGETS, "trial", Decimal(1000))
-    assert refusal(lambda: m1b.trial(no_call)) == "trials_exhausted"
+    assert refusal(lambda: m1b.trial(no_call)) == "trial_undetermined"
 
 
 @pytest.mark.usefixtures("repository", "no_container")
@@ -235,7 +261,7 @@ def test_a_stop_waits_for_the_attempt_then_the_batch_goes_on(good: Client, caplo
         return good(request)
 
     assert refusal(lambda: m1b.trial(stopping)) == "stop_requested"
-    folder = folder_of("trial-1")
+    folder = folder_of("trial-2")
     before = {path.name: path.read_bytes() for path in folder.iterdir()}
     done = [row.attempt.id for row in read_batch(folder) if row.outcome == "completed"]
     assert len(done) == 2 and not any(row.outcome == "interrupted" for row in read_batch(folder))
@@ -252,7 +278,7 @@ def test_a_stop_waits_for_the_attempt_then_the_batch_goes_on(good: Client, caplo
 @pytest.mark.usefixtures("no_container")
 def test_a_stopped_batch_goes_on_from_its_own_commit_only(repository: Path, good: Client) -> None:
     m1b.trial(good)
-    batch = folder_of("trial-1")
+    batch = folder_of("trial-2")
     forget(batch, "world-18.independent.1")
     git(repository, "commit", "-q", "--allow-empty", "-m", "another")
     assert refusal(lambda: m1b.launch("trial", batch, no_call)) == "batch_changed"
@@ -265,9 +291,9 @@ def test_nothing_more_is_paid_once_the_evidence_is_lost(good: Client) -> None:
     forget(folder_of("run-1"), "world-06.agent.1")
     (folder_of("run-1") / "world-01.single.1.end.json").unlink()  # interrupted
     assert refusal(lambda: m1b.run(no_call)) == "evidence_lost"
-    forget(folder_of("trial-1"), "world-18.independent.1")
-    (folder_of("trial-1") / "world-02.independent.1.end.json").write_text("{", encoding="utf-8")
-    assert refusal(lambda: m1b.launch("trial", folder_of("trial-1"), no_call)) == "evidence_lost"
+    forget(folder_of("trial-2"), "world-18.independent.1")
+    (folder_of("trial-2") / "world-02.independent.1.end.json").write_text("{", encoding="utf-8")
+    assert refusal(lambda: m1b.launch("trial", folder_of("trial-2"), no_call)) == "evidence_lost"
 
 
 @pytest.mark.usefixtures("repository", "no_container")
@@ -275,37 +301,100 @@ def test_nothing_more_is_paid_once_the_evidence_is_lost(good: Client) -> None:
 def test_an_attempt_whose_files_are_lost_is_never_paid_again(good: Client, name: str) -> None:
     """The first one, one in the middle, and the last one of a batch that was complete."""
     m1b.trial(good)
-    folder, before = folder_of("trial-1"), m1b._read_spent(m1b.ROOT / "trial")
+    folder, before = folder_of("trial-2"), m1b._read_spent(m1b.ROOT / "trial")
     lose(folder, name)
     assert refusal(lambda: m1b.launch("trial", folder, no_call)) == "evidence_lost"
     spent = m1b._read_spent(m1b.ROOT / "trial")
     assert before + Decimal("0.8") < spent <= before + Decimal("0.88")  # its bill is lost with it
-    assert m1b._choose_trial(m1b.ROOT / "trial").name == "trial-2"  # undetermined: never the same batch again
+    assert refusal(lambda: m1b.trial(no_call)) == "trial_undetermined"  # never the same batch again
     shutil.rmtree(folder)
-    assert refusal(lambda: m1b.trial(no_call)) == "evidence_lost"
+    assert refusal(lambda: m1b.launch("trial", folder, no_call)) == "evidence_lost"
+    assert refusal(lambda: m1b.trial(no_call)) == "budget_exceeded"  # 27 lost attempts, at their full allowance
     assert m1b._read_spent(m1b.ROOT / "trial") > 27 * Decimal("0.88")
 
 
-@pytest.mark.usefixtures("repository", "no_container")
-def test_the_trial_of_the_earlier_rules_still_counts_in_the_budget(good: Client, repository: Path) -> None:
-    """Its replies have no reason for their end, and nothing beside its folder says what started."""
-    m1b.trial(good)
-    folder, before = folder_of("trial-1"), m1b._read_spent(m1b.ROOT / "trial")
-    for path in folder.glob("*.end.json"):
-        record = json.loads(path.read_text(encoding="utf-8"))
-        for exchange in record["exchanges"]:
-            del exchange["reply"]["stop"]
-        path.write_text(json.dumps(record), encoding="utf-8")
-    m1b._journal(folder).unlink()
+@pytest.mark.usefixtures("no_container")
+def test_the_first_trial_counts_in_the_budget_and_proves_nothing(
+    good: Client, repository: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    before = make_first_trial(good, monkeypatch)
     source = repository / "src" / "cvntradeag" / "research" / "main.py"
     source.write_text(source.read_text(encoding="utf-8") + "\n", encoding="utf-8")
     git(repository, "commit", "-q", "-a", "-m", "corrected")
     merge(repository)
-    assert refusal(lambda: m1b.score(folder)) == "reader_changed"
     assert refusal(lambda: m1b.run(no_call)) == "trial_not_accepted"
-    assert m1b._read_spent(m1b.ROOT / "trial") == before < 1
+    assert refusal(lambda: m1b.score(folder_of("trial-1"))) == "reader_changed"
+    assert 0 < m1b._read_spent(m1b.ROOT / "trial") == before < 1
     m1b.trial(good)
     assert (folder_of("trial-2") / "batch.json").exists() and refusal(m1b.check_launch) is None
+    assert before < m1b._read_spent(m1b.ROOT / "trial") < 2 * before + Decimal("0.01")
+
+
+def rewrite(path: Path, change: Callable[[Any], object]) -> None:
+    content = json.loads(path.read_text(encoding="utf-8"))
+    change(content)
+    path.write_text(json.dumps(content), encoding="utf-8")
+
+
+def lower_bill(record: dict[str, Any]) -> None:
+    """Consistent in itself, and not what was paid."""
+    record["exchanges"][0]["reply"]["input_tokens"] -= 500
+    record["input_tokens"] -= 500
+    record["cost"] = str(m1b.limits().price(record["input_tokens"], record["output_tokens"]))
+
+
+LAST = "world-18.independent.1"
+LOSSES: dict[str, Callable[[Path], object]] = {
+    "last pair": lambda envelope: lose(envelope / "trial-1", LAST),
+    "first pair": lambda envelope: lose(envelope / "trial-1", "world-01.single.1"),
+    "one end": lambda envelope: (envelope / "trial-1" / f"{LAST}.end.json").unlink(),
+    "folder": lambda envelope: shutil.rmtree(envelope / "trial-1"),
+    "assignment": lambda envelope: (envelope / "trial-1" / "batch.json").unlink(),
+    "shorter assignment": lambda envelope: rewrite(
+        envelope / "trial-1" / "batch.json", lambda batch: batch["attempts"].pop()
+    ),
+    "another commit": lambda envelope: rewrite(
+        envelope / "trial-1" / "batch.json", lambda batch: batch.update(commit="0" * 40)
+    ),
+    "another bill": lambda envelope: rewrite(envelope / "trial-1" / f"{LAST}.end.json", lower_bill),
+    "a total that is not that of its calls": lambda envelope: rewrite(
+        envelope / "trial-1" / f"{LAST}.end.json", lambda record: record["exchanges"][0].update(max_output_tokens=1)
+    ),
+    "measurement": lambda envelope: shutil.rmtree(envelope / "measurement-1"),
+}
+
+
+@pytest.mark.usefixtures("repository", "no_container")
+def test_nothing_is_paid_once_the_first_trial_is_not_whole(good: Client, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Session `099eaf1c`, B2. It has no journal: only what is known of it tells that something is missing."""
+    make_first_trial(good, monkeypatch)
+    envelope = m1b.ROOT / "trial"
+    kept = shutil.copytree(envelope, m1b.ROOT.parent / "kept")
+    for name, change in LOSSES.items():
+        change(envelope)
+        before = sorted(envelope.iterdir())
+        assert refusal(lambda: m1b.trial(no_call)) == "first_trial_lost", name
+        assert refusal(lambda: m1b.launch("run", m1b.ROOT / "run" / "run-1", no_call)) == "first_trial_lost", name
+        assert sorted(envelope.iterdir()) == before
+        shutil.rmtree(envelope)
+        shutil.copytree(kept, envelope)
+    calls: list[ModelRequest] = []
+
+    def losing(request: ModelRequest) -> ModelReply:
+        calls.append(request)
+        if request.max_output_tokens != 16 and (envelope / "trial-1").exists():
+            shutil.rmtree(envelope / "trial-1")
+        return good(request)
+
+    assert refusal(lambda: m1b.trial(losing)) == "first_trial_lost"
+    assert sum(one.max_output_tokens != 16 for one in calls) == 1  # lost during the second trial, which stops
+
+
+def test_the_first_trial_is_the_published_one() -> None:
+    """As the Story records it: 2.77 USD, measurement included."""
+    known = m1b.FIRST_TRIAL
+    assert isinstance(known["billed"], dict) and isinstance(known["measurement"], str)
+    assert f"{sum(map(Decimal, known['billed'].values())) + Decimal(known['measurement']):.2f}" == "2.77"
 
 
 @pytest.mark.usefixtures("repository", "no_container")
@@ -359,7 +448,7 @@ def test_the_projection_may_equal_the_budget(
     good: Client, monkeypatch: pytest.MonkeyPatch, limit: str, code: str | None
 ) -> None:
     m1b.trial(good)
-    results = m1b.read_results(*m1b.read_folder(folder_of("trial-1")))
+    results = m1b.read_results(*m1b.read_folder(folder_of("trial-2")))
     cost = project_cost(results, 6, m0.MEASUREMENT_COST)
     monkeypatch.setitem(m1b.BUDGETS, "run", cost if limit == "equal" else cost - Fraction(1, 100))
     assert refusal(m1b.check_launch) == code
@@ -370,13 +459,13 @@ def test_a_record_of_other_worlds_is_refused(
 ) -> None:
     m1b.trial(good)
     monkeypatch.setattr(m1b, "TRIAL_WORLDS", {"broad": 12, "local": 6})
-    assert refusal(lambda: m1b.score(folder_of("trial-1"))) == "batch_changed"
+    assert refusal(lambda: m1b.score(folder_of("trial-2"))) == "batch_changed"
 
 
 def test_the_command_says_no_path(repository: Path, tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
     with caplog.at_level(logging.INFO):
         assert m1b.main(["trial", "--key", str(tmp_path / "SENTINEL")]) == 2
-        assert m1b.main(["score", "trial-1"]) == 2
+        assert m1b.main(["score", "trial-2"]) == 2
     assert caplog.messages == ["event=m1b_refused code=FileNotFoundError"] * 2
     assert repository.exists() and not m1b.ROOT.exists()
 
@@ -407,12 +496,12 @@ def test_the_three_methods_in_their_containers(
     client = answering(drawn, 0)
     with caplog.at_level(logging.INFO):
         m1b.trial(client)
-    rows = {row.attempt.id: row for row in read_batch(folder_of("trial-1"))}
+    rows = {row.attempt.id: row for row in read_batch(folder_of("trial-2"))}
     assert {row.outcome for row in rows.values()} == {"completed"}
     monkeypatch.setattr(bench, "_run", solve_in_process)
     monkeypatch.setattr(m1b, "ROOT", m1b.ROOT.parent / "again")
     m1b.trial(client)
-    for row in read_batch(folder_of("trial-1")):
+    for row in read_batch(folder_of("trial-2")):
         again, real = dict(row.record or {}), dict(rows[row.attempt.id].record or {})
         assert real and again | {"seconds": 0} == real | {"seconds": 0}
     assert "older_sample" not in caplog.text and "PROMOTE" not in caplog.text

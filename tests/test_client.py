@@ -122,6 +122,8 @@ def test_usage_is_never_invented(serve: Any, changes: dict[str, Any], tokens: tu
         (message(model=m0.MODEL, usage=None), "no_evidence"),
         (message(model=m0.MODEL, usage={}), "no_evidence"),
         (message(model=m0.MODEL, stop_reason=None), "no_evidence"),
+        (message(model=m0.MODEL, stop_reason="SENTINEL-KEY"), "no_evidence"),
+        (message(model=m0.MODEL, stop_reason=""), "no_evidence"),
         (message(model=m0.MODEL, content=[{"type": "text", "text": "SENTINEL-KEY"}]), "no_evidence"),
         (once(response(529, b"{}")), "unknown_bill"),
         (once(b""), "unknown_bill"),
@@ -148,6 +150,9 @@ def test_a_reply_that_came_is_not_a_missing_answer(serve: Any, handler: Handler,
         (message(usage=USAGE | {"input_tokens": "5"}), "unreadable"),
         (message(model=None), "unreadable"),
         (message(stop_reason=None), "unreadable"),
+        (message(stop_reason="x SENTINEL-KEY x"), "unreadable"),
+        (message(stop_reason="another"), "unreadable"),
+        (message(stop_reason=["end_turn"]), "unreadable"),
         (message(content=[], usage=None), "unreadable"),
         (message(content=[{"type": "text", "text": "x SENTINEL-KEY x"}]), "key_in_reply"),
         (message(model="SENTINEL-KEY"), "key_in_reply"),
@@ -171,11 +176,26 @@ def test_every_failure_is_a_model_error(
         (message(model="stub-model"), "completed"),
         (once(response(401, b'{"error": "SENTINEL-KEY"}')), "model_error"),
         (message(model="stub-model", content=[{"type": "text", "text": "SENTINEL-KEY"}]), "model_error"),
+        (message(model="stub-model", stop_reason="SENTINEL-KEY"), "model_error"),
     ],
 )
 def test_the_key_stays_out_of_containers_and_records(
-    serve: Any, handler: Handler, outcome: str, laboratory: Laboratory, monkeypatch: pytest.MonkeyPatch
+    serve: Any,
+    handler: Handler,
+    outcome: str,
+    laboratory: Laboratory,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
+    sent: list[Any] = []  # every message of the broker to the container
+    ask = bench.Broker.ask
+
+    def recorded(self: bench.Broker, *arguments: Any) -> dict[str, Any]:
+        sent.append(ask(self, *arguments))
+        return dict(sent[-1])
+
+    monkeypatch.setattr(bench.Broker, "ask", recorded)
+    caplog.set_level(logging.INFO)
     commands: list[list[str]] = []
     original = bench._container
 
@@ -188,7 +208,8 @@ def test_the_key_stays_out_of_containers_and_records(
     (row,) = laboratory.run({"single": laboratory.method("single", "honest")}, client.connect(KEY))
     assert row.outcome == outcome and KEY.encode() in received[0]  # the real client was used
     files = [path.read_text(encoding="utf-8") for path in laboratory.private.iterdir()]
-    assert len(files) == 3 and len(commands) == 1 and KEY not in str((files, commands))
+    assert len(files) == 3 and len(commands) == 1 and KEY not in str((files, commands, sent, caplog.messages))
+    assert any(one["type"] == "reply" for one in sent) == (outcome == "completed")  # the others are not passed on
 
 
 def test_a_child_that_cannot_start_is_a_model_error(

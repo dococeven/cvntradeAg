@@ -135,11 +135,14 @@ GOOD = propose(WIDE)[0]
         [GOOD | {"holding_days": 7.0}],
         [GOOD | {"holding_days": True}],
         [GOOD | {"holding_days": 2}],
-        [GOOD | {"expected_effect": "9"}],
+        [GOOD | {"expected_effect": 9}],
+        [GOOD | {"expected_effect": 8.9155}],  # a number has lost digits on its way: only a text is read
         [GOOD | {"expected_effect": True}],
-        [GOOD | {"expected_effect": math.nan}],
-        [GOOD | {"expected_effect": math.inf}],
-        [GOOD | {"expected_effect": 10**400}],
+        [GOOD | {"expected_effect": "nine"}],
+        [GOOD | {"expected_effect": "NaN"}],
+        [GOOD | {"expected_effect": "-Infinity"}],
+        [GOOD | {"expected_effect": "1E+400"}],
+        [GOOD | {"expected_effect": "1000.00000000000000000000000000000001"}],
         [GOOD, GOOD | {"segment": "huge"}],
     ],
 )

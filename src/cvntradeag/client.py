@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from cvntradeag.attempts import BenchError
-from cvntradeag.bench import Client, ModelError, ModelReply, ModelRequest, UnusableReply, is_in_git
+from cvntradeag.bench import STOPS, Client, ModelError, ModelReply, ModelRequest, UnusableReply, is_in_git
 from cvntradeag.log import log_event
 
 HOST = "api.anthropic.com"
@@ -70,7 +70,7 @@ def _call(key: str, request: ModelRequest) -> ModelReply:
         reply = _read(json.loads(content))
     except ValueError, KeyError, TypeError, AttributeError, RecursionError:
         raise _failure("unreadable", UnusableReply) from None
-    if key in reply.text or key in reply.model:  # both are recorded, and the text goes to the container
+    if key in reply.text or key in reply.model:  # the two free texts of a reply, both recorded
         raise _failure("key_in_reply", UnusableReply)
     return reply
 
@@ -89,10 +89,10 @@ def _read(reply: Any) -> ModelReply:
     # The prices of a batch are those of uncached tokens: with any other, the cost is unknown.
     cached = usage.get("cache_creation_input_tokens") or usage.get("cache_read_input_tokens")
     sent, received = None if cached else usage.get("input_tokens"), usage.get("output_tokens")
-    if {type(reply["model"]), type(reply["stop_reason"])} != {str} or any(
-        type(count) not in (int, type(None)) for count in (sent, received)
-    ):
+    if type(reply["model"]) is not str or any(type(count) not in (int, type(None)) for count in (sent, received)):
         raise TypeError
+    if reply["stop_reason"] not in STOPS:  # recorded and sent to the container: never a text that we do not know
+        raise ValueError
     return ModelReply(reply["model"], text, sent, received, reply["stop_reason"])
 
 

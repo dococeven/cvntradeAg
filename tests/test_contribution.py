@@ -93,6 +93,8 @@ def test_an_agent_that_fails_after_a_trial_keeps_its_evidence() -> None:
 def spoil(row: Row, change: Callable[[dict[str, Any]], object], outcome: str | None = None) -> Row:
     record = copy.deepcopy(dict(row.record or {}))
     change(record)
+    if outcome == "timeout":
+        record["seconds"] = 600.1
     return Row(row.attempt, outcome or row.outcome, record | {"outcome": outcome or row.outcome})
 
 
@@ -158,6 +160,69 @@ def test_an_attempt_ended_by_the_bench_is_a_beginning_of_its_protocol() -> None:
     assert read(spoil(unanswered, drop_trials(1)))[0] == "no_evidence"  # the second call came after the trial
     calls = attempt(BROAD, "independent", scripted("not a list"))
     assert read(spoil(calls, drop_last_call, "timeout")) == ("whole", "unfinished")
+
+
+@pytest.mark.parametrize("outcome", ["timeout", "container_error"])
+def test_a_judgement_that_informed_a_later_call_cannot_be_missing(outcome: str) -> None:
+    """Session `099eaf1c`, B1: three reports were read, and the fourth answer made no trial of its own."""
+
+    def drop_trial(record: dict[str, Any]) -> None:
+        record["judgement"]["requests"].pop()
+
+    lost = [as_reply(one) for one in LOST]
+    for last in ("no JSON", Cut(lost[3])):
+        row = attempt(BROAD, "agent", scripted(*lost[:3], last))
+        assert read(spoil(row, lambda record: None, outcome)) == ("whole", "unfinished")
+        assert read(spoil(row, drop_trial, outcome)) == ("no_evidence", "no_evidence")
+    row = attempt(BROAD, "agent", scripted(*lost))  # a fourth list: ended before it was sent, or after
+    assert read(spoil(row, lambda record: None, outcome)) == ("whole", "unfinished")
+    assert read(spoil(row, drop_trial, outcome)) == ("whole", "unfinished")
+    row = attempt(BROAD, "agent", scripted(*lost[:3], None))
+    assert read(row) == ("unknown_bill", "unfinished") and read(spoil(row, drop_trial)) == ("no_evidence",) * 2
+
+
+STOP_REASONS = [None, "", "another", "tool_use", 1, ["end_turn"]]
+
+
+@pytest.mark.parametrize("stop", STOP_REASONS)
+def test_every_reply_says_why_it_ended(stop: Any) -> None:
+    """Session `099eaf1c`, B4: 10 found, 7 not found and a cut answer, whose reason decides the reading."""
+
+    def read_with(reason: Any) -> str:
+        cut = attempt(BROAD, "independent", scripted(Cut(as_reply(WON)), as_reply(*LOST)))
+        row = spoil(cut, lambda record: record["exchanges"][0]["reply"].update(stop=reason))
+        return read_trial([read_attempt(BATCH, row, BROAD), *make_trial(10, 0)[:17], *make_trial(10, 0)[18:]])
+
+    assert read_with("max_tokens") == "undetermined" == read_with(stop)
+    won = attempt(BROAD, "single", scripted(as_reply(WON)))
+    for outcome in ("completed", "timeout"):
+        row = spoil(won, lambda record: record["exchanges"][0]["reply"].update(stop=stop), outcome)
+        assert read(row) == ("no_evidence", "no_evidence")
+    unanswered = attempt(BROAD, "agent", scripted(as_reply(LOST[0]), None))
+    row = spoil(unanswered, lambda record: record["exchanges"][0]["reply"].update(stop=stop))
+    assert read(row) == ("no_evidence", "no_evidence")
+
+
+@pytest.mark.parametrize(
+    "outcome", ["another", "", "model_error", "model_mismatch", "usage_over_reservation", "not_started", "interrupted"]
+)
+def test_an_end_that_its_own_record_contradicts_is_no_evidence(outcome: str) -> None:
+    """Every reply came, at a known price: the attempt cannot have ended so."""
+    won = attempt(BROAD, "single", scripted(as_reply(WON)))
+    row = Row(won.attempt, outcome, {**(won.record or {}), "outcome": outcome})
+    assert read(row) == ("no_evidence", "no_evidence")
+
+
+def test_a_deadline_is_reached_by_every_timeout_and_by_nothing_else() -> None:
+    won = attempt(BROAD, "single", scripted(as_reply(WON)))
+    for outcome, seconds, state in (
+        ("timeout", 599.9, "no_evidence"),
+        ("timeout", 600.0, "whole"),
+        ("completed", 600.1, "no_evidence"),
+    ):
+        assert (
+            read(Row(won.attempt, outcome, {**(won.record or {}), "outcome": outcome, "seconds": seconds}))[0] == state
+        )
 
 
 @pytest.mark.parametrize("code", ["order_refused", "type_refused"])

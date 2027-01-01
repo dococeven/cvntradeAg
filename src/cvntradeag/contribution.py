@@ -19,6 +19,8 @@ from typing import Any
 
 from cvntradeag.attempts import COMPLETED, Row
 from cvntradeag.bench import (
+    CUT,
+    STOPS,
     AttemptEnded,
     Broker,
     Model,
@@ -40,7 +42,8 @@ UNKNOWN_BILLS = 3  # a tolerance declared in advance, for failures of the provid
 DRAWS, SEED, LOW, HIGH = 10_000, "m1b-bootstrap", 500, 9_499  # positions of the 501st and of the 9,500th value
 SAFETY = Fraction(5, 4)
 CRITICAL = ("order_refused", "type_refused")  # a message that the bench forbids: it ends the attempt
-CUT = ("max_tokens", "model_context_window_exceeded")  # why the provider stopped a reply before its end
+# The only ends of an attempt whose cost is known. Any other one says that a reply, or its price, is not.
+ENDS = (COMPLETED, "timeout", "forbidden_request", "invalid_output", "method_error", "container_error")
 
 
 class State(StrEnum):
@@ -96,7 +99,8 @@ def _is_judged(row: Row, world: World) -> bool:
 def _follows_protocol(batch: Mapping[str, Any], row: Row, world: World) -> bool:
     """The method, given the recorded replies again, makes the recorded calls and trials, and ends where it ended.
 
-    An attempt that the bench ended may lack what its method had not yet sent: the last list of proposals.
+    An attempt that the bench ended must be a beginning of this: its calls, trials and refusals are those of one moment.
+    So a trial may be missing after the last call, never before it: the method may have used its report.
     """
     assert row.record is not None
     record, limits, judge = row.record, read_limits(batch), Judge(world, row.attempt.method)
@@ -111,19 +115,38 @@ def _follows_protocol(batch: Mapping[str, Any], row: Row, world: World) -> bool:
 
     calls = allowed_calls(row.attempt.method, limits)
     broker = Broker(Model(batch["model"]["name"], {}, answer), limits, calls, math.inf, judge)
+    moments = [(0, 0, 0)]  # calls, trials and refusals, after each message of the method
+
+    def note(told: dict[str, Any]) -> dict[str, Any]:
+        moments.append((len(broker.exchanges), len(judge.requests), len(broker.refusals)))
+        return told
+
     with suppress(AttemptEnded):  # by a call that has no recorded answer: it stays in `broker.exchanges`
-        solve(row.attempt.method, world.brief(), broker.ask, broker.try_proposals)
-    requests = json.loads(json.dumps(judge.requests))
-    refusals = [code for code in record["refusals"] if code not in CRITICAL]
-    made = (record["judgement"]["requests"], refusals)
-    if row.outcome == COMPLETED:
-        is_same = broker.exchanges == recorded and made == (requests, broker.refusals)
-        return is_same and record["output"] is None
-    if broker.exchanges[: len(recorded)] != recorded:
+        solve(
+            row.attempt.method,
+            world.brief(),
+            lambda prompt, tokens: note(broker.ask(prompt, tokens)),
+            lambda proposals: note(broker.try_proposals(proposals)),
+        )
+    note({})
+    requests, refusals = record["judgement"]["requests"], [one for one in record["refusals"] if one not in CRITICAL]
+    moment = (len(recorded), len(requests), len(refusals))
+    return (
+        moment in (moments[-1:] if row.outcome == COMPLETED else moments)
+        and broker.exchanges[: moment[0]] == recorded
+        and json.loads(json.dumps(judge.requests[: moment[1]])) == requests
+        and broker.refusals[: moment[2]] == refusals
+    )
+
+
+def _has_known_end(batch: Mapping[str, Any], row: Row) -> bool:
+    """Of each reply, in the words of the provider, and of the attempt: the bench can have written this record."""
+    assert row.record is not None
+    replies = [one["reply"] for one in row.record["exchanges"] if one["reply"] is not None]
+    if any(reply.get("stop") not in STOPS for reply in replies) or row.record["output"] is not None:
         return False
-    if recorded and recorded[-1]["reply"] is None:  # everything before this call was done
-        return made == (requests, broker.refusals)
-    return made[0] in (requests, requests[:-1]) and made[1] in (broker.refusals, broker.refusals[:-1])
+    is_late = row.record["seconds"] >= read_limits(batch).seconds
+    return (row.record["cost"] is None or row.outcome in ENDS) and (row.outcome != "timeout" or is_late)
 
 
 def _has_known_refusals(row: Row) -> bool:
@@ -152,7 +175,9 @@ def _has_unknown_bill(batch: Mapping[str, Any], row: Row) -> bool:
 
 
 def read_state(batch: Mapping[str, Any], row: Row, world: World) -> State:
-    if row.record is None or not _is_judged(row, world) or not _has_known_refusals(row):
+    if row.record is None or not _is_judged(row, world):
+        return State.NO_EVIDENCE
+    if not _has_known_end(batch, row) or not _has_known_refusals(row):
         return State.NO_EVIDENCE
     state = State.WHOLE if conforms(batch, row) else State.UNKNOWN_BILL
     if state == State.UNKNOWN_BILL and not _has_unknown_bill(batch, row):

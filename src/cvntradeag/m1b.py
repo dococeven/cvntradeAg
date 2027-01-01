@@ -24,8 +24,8 @@ from pathlib import Path
 from typing import Any
 
 from cvntradeag import client, contribution, m0, references, worlds
-from cvntradeag.attempts import Attempt, BenchError, Row, read_batch
-from cvntradeag.bench import Client, Limits, Model, check_image, run_attempts
+from cvntradeag.attempts import COMPLETED, Attempt, BenchError, Row, read_batch
+from cvntradeag.bench import Client, Limits, Model, check_image, conforms, run_attempts
 from cvntradeag.contribution import METHODS, Outcome, Result, State, read_attempt, read_state
 from cvntradeag.log import log_event, show_logs
 from cvntradeag.research import main as research
@@ -38,6 +38,12 @@ TRIAL_WORLDS = {"broad": 6, "local": 12}
 RUN_WORLDS = {"broad": 16, "local": 32, "weak": 6, "none": 6}
 # The worlds of the trial where each other method runs once, only to show that it works and what it costs.
 SINGLE_ON, AGENT_ON = (1, 2, 7, 8, 9, 10), (3, 11, 12)
+# The first trial, of 2027-01-01, has no journal: what it was and what it cost are written here.
+FIRST_TRIAL = {
+    "commit": "c8be3782688b13e176ff6f372f75a20cd86aa353",
+    "measurement": "0.023632",
+    "billed": {"single": "0.2008", "independent": "2.3730", "agent": "0.1721"},
+}
 # What may not change between the accepted trial and the run, with the limits and the model.
 FROZEN = ("worlds.py", "admission.py", "verdict.py", "charter.py", "research/main.py", "research/instructions.md")
 
@@ -121,8 +127,41 @@ def _is_continuous(folder: Path, rows: Sequence[Row]) -> bool:
     return [row.attempt.id for row in rows if row.outcome != "not_started"] == _read_journal(folder)
 
 
+def check_first_trial() -> None:
+    """Nothing more is paid unless all its files are there: it used one trial of two, and a part of their budget.
+
+    It proves nothing else. Its format is that of its time, without the reason for the end of each reply.
+    """
+    envelope = ROOT / "trial"
+    try:
+        batch, rows = m0.read_json(envelope / "trial-1" / "batch.json"), read_batch(envelope / "trial-1")
+        found = {
+            "commit": batch["commit"],
+            "measurement": m0.read_json(envelope / "measurement-1" / "measurement.end.json")["cost"],
+            "billed": {
+                method: _usd(
+                    sum(
+                        (Decimal(one.record["cost"]) for one in rows if one.attempt.method == method and one.record),
+                        Decimal(0),
+                    )
+                )
+                for method in METHODS
+            },
+        }
+        is_whole = all(row.outcome == COMPLETED and conforms(batch, row) for row in rows)
+    except OSError, ValueError, KeyError, TypeError, ArithmeticError:
+        raise BenchError("first_trial_lost") from None
+    if (
+        not is_whole
+        or found != FIRST_TRIAL
+        or [row.attempt for row in rows] != assign("trial", list(make_worlds("trial", "")))
+    ):
+        raise BenchError("first_trial_lost")
+
+
 def _read_spent(envelope: Path) -> Decimal:
     """From the records, with the full allowance of each attempt whose files are lost."""
+    check_first_trial()
     lost = 0
     for path in envelope.glob("*.started"):
         folder = path.with_suffix("")
@@ -234,33 +273,19 @@ def _open_envelope(kind: str) -> Iterator[Path]:
         yield envelope
 
 
-def _find_trials() -> list[Path]:
-    """Those that were assigned."""
-    folders = (ROOT / "trial" / name for name in ("trial-1", "trial-2"))
-    return [folder for folder in folders if (folder / "batch.json").exists()]
-
-
 def _choose_trial(envelope: Path) -> Path:
-    """The trial to launch or to go on with, or the reason why there is none."""
-    done = _find_trials()
-    if not done:
-        return envelope / "trial-1"
-    last = done[-1]
-    drawn, batch, rows = read_folder(last)
-    is_whole = _is_continuous(last, rows) and State.NO_EVIDENCE not in _read_states(drawn, batch, rows)
+    """The second trial, which is the last one: to launch or to go on with. Otherwise, the reason why it cannot be."""
+    folder = envelope / "trial-2"
+    if not (folder / "batch.json").exists():
+        spent = _read_spent(envelope)
+        if spent + max(TRIAL_COST, spent) > BUDGETS["trial"]:
+            raise BenchError("budget_exceeded")
+        return folder
+    drawn, batch, rows = read_folder(folder)
+    is_whole = _is_continuous(folder, rows) and State.NO_EVIDENCE not in _read_states(drawn, batch, rows)
     if batch["commit"] == _git("rev-parse", "HEAD") and _is_open(rows) and is_whole:
-        return last
-    reading = contribution.read_trial(read_results(drawn, batch, rows))
-    if reading in ("too_easy", "too_hard"):
-        raise BenchError(f"trial_{reading}")
-    if reading == "accepted" and batch["frozen"] == frozen_hash():
-        raise BenchError("trial_accepted")
-    if len(done) == 2:
-        raise BenchError("trials_exhausted")
-    spent = _read_spent(envelope)
-    if spent + max(TRIAL_COST, spent) > BUDGETS["trial"]:
-        raise BenchError("budget_exceeded")
-    return envelope / "trial-2"
+        return folder
+    raise BenchError(f"trial_{contribution.read_trial(read_results(drawn, batch, rows))}")
 
 
 def trial(call: Client) -> None:
@@ -272,10 +297,10 @@ def trial(call: Client) -> None:
 
 def check_launch() -> None:
     """The run needs an accepted trial of the same worlds, prompts and limits, and a projection within its budget."""
-    trials = _find_trials()
-    if not trials:
+    folder = ROOT / "trial" / "trial-2"
+    if not (folder / "batch.json").exists():
         raise BenchError("trial_not_accepted")
-    drawn, batch, rows = read_folder(trials[-1])
+    drawn, batch, rows = read_folder(folder)
     results = read_results(drawn, batch, rows)
     if contribution.read_trial(results) != "accepted":
         raise BenchError("trial_not_accepted")
@@ -393,7 +418,7 @@ def main(arguments: list[str]) -> int:
         command = commands.add_parser(name, help=f"{text}; calls the real model and costs money")
         command.add_argument("--key", type=Path, required=True, help="private file that holds the key")
     command = commands.add_parser("score", help="read the records again, without any call")
-    command.add_argument("name", choices=("trial-1", "trial-2", "run-1"))
+    command.add_argument("name", choices=("trial-2", "run-1"))
     options = parser.parse_args(arguments)
     show_logs()
     try:

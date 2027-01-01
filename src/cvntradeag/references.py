@@ -110,7 +110,7 @@ def play(world: World, feedback: bool) -> Judge:
             if SCOPES[number]._replace(signal=signal) not in judge.trials
         )
         choice = SCOPES[number]._replace(signal=signal)
-        judge.answer([{**choice._asdict(), "expected_effect": float(threshold(choice))}])
+        judge.answer([{**choice._asdict(), "expected_effect": str(threshold(choice))}])
         if feedback:
             shown = [value for values in world.gross_table(signal).values() for value in values]
             nothing = _misfit(shown, [0.0] * len(shown))

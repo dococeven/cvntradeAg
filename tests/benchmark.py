@@ -15,14 +15,21 @@ from cvntradeag.worlds import HYPOTHESES, Hypothesis, Judge, World, confirm, thr
 BROAD, LOCAL = World("broad", "test/1"), World("local", "test/2")
 
 
-def propose(*hypotheses: Hypothesis, effect: float | None = None) -> list[dict[str, Any]]:
+def propose(*hypotheses: Hypothesis, effect: float | str | None = None) -> list[dict[str, Any]]:
+    """As a method sends them to the judge. By default, each effect is exactly at its threshold."""
     return [
-        {**one._asdict(), "expected_effect": float(threshold(one)) if effect is None else effect} for one in hypotheses
+        {**one._asdict(), "expected_effect": str(threshold(one) if effect is None else effect)} for one in hypotheses
     ]
 
 
-def as_reply(*hypotheses: Hypothesis) -> str:
-    return json.dumps({"proposals": [one | {"reason": "r"} for one in propose(*hypotheses)]})
+def as_reply(*hypotheses: Hypothesis, effect: str | None = None) -> str:
+    """As the model writes them: `effect` is the text of a JSON number."""
+    items = [json.dumps({**one, "expected_effect": 0, "reason": "r"}) for one in propose(*hypotheses)]
+    effects = [one["expected_effect"] for one in propose(*hypotheses, effect=effect)]
+    written = [
+        i.replace('"expected_effect": 0', f'"expected_effect": {e}') for i, e in zip(items, effects, strict=True)
+    ]
+    return f'{{"proposals": [{", ".join(written)}]}}'
 
 
 def verdict_of(world: World, hypothesis: Hypothesis) -> str:

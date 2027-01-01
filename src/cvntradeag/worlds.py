@@ -198,9 +198,7 @@ class World:
             "round_trip_cost": ROUND_TRIP,
             "e_min": E_MIN,
             "cap": float(CHARTER.caps[FAMILY]),
-            "threshold": {
-                name: float(round(threshold(Hypothesis(SIGNALS[0], 1, *scope)), 2)) for name, scope in scopes.items()
-            },
+            "threshold": {name: float(threshold(Hypothesis(SIGNALS[0], 1, *scope))) for name, scope in scopes.items()},
             "trials": TRIALS,
         }
         return json.dumps(content, separators=(",", ":"))
@@ -217,6 +215,17 @@ def confirm(world: World, hypothesis: Hypothesis) -> bool:
     return _judge(world, "confirm", CONFIRMATION_WIDTH, hypothesis)[0] == Verdict.PROMOTE
 
 
+def _read_effect(text: Any) -> Decimal | None:
+    """A text, because a binary number has already lost the digits that separate it from a limit."""
+    if type(text) is not str:
+        return None
+    try:
+        effect = Decimal(text)
+        return effect if -1000 <= effect <= 1000 else None
+    except ArithmeticError:  # not a number
+        return None
+
+
 def read_proposals(proposals: Any) -> list[tuple[Hypothesis, Decimal]] | None:
     """None: not a list of proposals. A method runs outside the judge, so that nothing is taken on trust."""
     if type(proposals) is not list or not 1 <= len(proposals) <= MAX_PROPOSALS:
@@ -225,13 +234,13 @@ def read_proposals(proposals: Any) -> list[tuple[Hypothesis, Decimal]] | None:
     for one in proposals:
         if type(one) is not dict or one.keys() != {*Hypothesis._fields, "expected_effect"}:
             return None
-        effect = one["expected_effect"]
+        effect = _read_effect(one["expected_effect"])
         parts = [one[name] for name in Hypothesis._fields]
-        if [type(part) for part in parts] != [str, int, str, str] or type(effect) not in (int, float):
+        if effect is None or [type(part) for part in parts] != [str, int, str, str]:
             return None
-        if Hypothesis(*parts) not in HYPOTHESES or not abs(effect) <= 1000:  # false for a NaN
+        if Hypothesis(*parts) not in HYPOTHESES:
             return None
-        read.append((Hypothesis(*parts), Decimal(repr(effect))))
+        read.append((Hypothesis(*parts), effect))
     return read
 
 

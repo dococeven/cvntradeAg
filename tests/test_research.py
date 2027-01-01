@@ -2,19 +2,21 @@
 
 import json
 import re
+from decimal import Decimal
 from statistics import NormalDist
 from typing import Any
 
 import pytest
 
 from cvntradeag import m1b, worlds
-from cvntradeag.contribution import METHODS
+from cvntradeag.contribution import METHODS, Outcome, read_attempt
 from cvntradeag.research import main as research
-from cvntradeag.worlds import HYPOTHESES, Hypothesis
-from tests.benchmark import BROAD, Cut, as_reply, attempt, find_hypotheses, propose, scripted
+from cvntradeag.worlds import HYPOTHESES, Hypothesis, threshold
+from tests.benchmark import BATCH, BROAD, Cut, as_reply, attempt, find_hypotheses, propose, scripted
 
 LOST = [one for one in HYPOTHESES if one.signal != BROAD.signal][:12]  # the judge promotes none of these
 WON = find_hypotheses(BROAD, "PROMOTE", True, True)[0]
+WIDE = Hypothesis("S4", 3, worlds.ALL, worlds.ALL)  # found in this world, when it is admitted
 
 
 def prompts(row: Any) -> list[str]:
@@ -117,7 +119,7 @@ def test_the_merging_rule(given: tuple[str, ...], merged: str, effects: tuple[in
     order = "".join("abcdefgh"[LOST.index(Hypothesis(*(one[n] for n in Hypothesis._fields)))] for one in result)
     assert order == merged
     if effects is not None:
-        assert tuple(one["expected_effect"] for one in result) == effects
+        assert tuple(one["expected_effect"] for one in result) == tuple(map(str, effects))
 
 
 def test_the_agent_reads_each_report_and_stops_at_its_first_promotion() -> None:
@@ -130,8 +132,7 @@ def test_the_agent_reads_each_report_and_stops_at_its_first_promotion() -> None:
 
 
 def test_the_agent_is_told_why_nothing_was_tried() -> None:
-    low = json.dumps({"proposals": [propose(LOST[0], effect=3)[0] | {"reason": "r"}]})
-    row = attempt(BROAD, "agent", scripted(low, as_reply(LOST[0])))
+    row = attempt(BROAD, "agent", scripted(as_reply(LOST[0], effect="3"), as_reply(LOST[0])))
     assert "effect_below_mde" in prompts(row)[1] and tried(row) == [LOST[0]]  # then the same one, already tried
 
 
@@ -160,6 +161,11 @@ VALID: dict[str, Any] = json.loads(as_reply(WON))["proposals"][0]
         json.dumps({"proposals": [VALID | {"reason": " "}]}),
         json.dumps({"proposals": [VALID | {"expected_effect": None}]}),
         json.dumps({"proposals": [VALID | {"expected_effect": float("nan")}]}),
+        json.dumps({"proposals": [VALID | {"expected_effect": "9.5"}]}),
+        as_reply(WON, effect="1000.00000000000000000000000000000001"),
+        as_reply(WON, effect="-Infinity"),
+        as_reply(WON, effect="1e400"),
+        as_reply(WON, effect="1e99999999999999999999"),
         json.dumps({"proposals": [VALID | {"holding_days": True}]}),
         json.dumps({"proposals": [VALID | {"segment": ["all"]}]}),
         json.dumps({"proposals": [VALID, VALID | {"signal": "S9"}]}),
@@ -175,6 +181,44 @@ VALID: dict[str, Any] = json.loads(as_reply(WON))["proposals"][0]
 def test_an_answer_not_as_asked_proposes_nothing(text: str) -> None:
     assert research.read_list(text) == []
     assert research.read_list(f"\n {as_reply(WON)}\n") == propose(WON)
+
+
+CAP, THRESHOLD = worlds.CHARTER.caps[worlds.FAMILY], threshold(WIDE)
+
+
+@pytest.mark.parametrize("method", METHODS)
+@pytest.mark.parametrize(
+    ("effect", "why"),
+    [
+        ("25.000000000000001", "effect_above_cap"),
+        ("250.00000000000001e-1", "effect_above_cap"),
+        ("8.9154999999999999", "effect_below_mde"),
+        ("89154999999999999E-16", "effect_below_mde"),
+        ("25", None),
+        ("2.5E1", None),
+        ("25.000", None),
+        ("8.9155", None),
+        ("0.89155e+1", None),
+    ],
+)
+def test_an_effect_is_judged_with_every_digit_of_the_answer(method: str, effect: str, why: str | None) -> None:
+    """Session `099eaf1c`, B5: a binary number would take the first and the third ones to the limit itself."""
+    row = attempt(BROAD, method, scripted(as_reply(WIDE, effect=effect)))
+    assert row.record is not None
+    first = row.record["judgement"]["requests"][0]
+    assert [one["why"] for one in first["refused"]] == ([] if why is None else [[why]])
+    assert len(tried(row)) == (why is None)
+    assert read_attempt(BATCH, row, BROAD).outcome == (Outcome.FOUND if why is None else Outcome.NOT_FOUND)
+
+
+def test_the_brief_gives_the_thresholds_of_the_judge() -> None:
+    """All their digits: a rounded one would be refused, or would ask for more than the judge."""
+    shown = json.loads(BROAD.brief(), parse_float=Decimal)
+    assert list(shown["threshold"].values()) == [
+        threshold(Hypothesis("S1", 1, *scope))
+        for scope in ((worlds.ALL, worlds.ALL), (worlds.ALL, "calm"), ("large", worlds.ALL), ("large", "calm"))
+    ]
+    assert shown["cap"] == CAP == 25 and THRESHOLD == Decimal("8.9155")
 
 
 @pytest.mark.parametrize("stop", ["max_tokens", "refusal", "model_context_window_exceeded", None])

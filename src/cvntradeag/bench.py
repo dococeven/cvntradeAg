@@ -86,6 +86,10 @@ class ModelRequest:
     timeout: float  # seconds left; the client must respect it
 
 
+CUT = ("max_tokens", "model_context_window_exceeded")  # the provider stopped the reply before its end
+STOPS = ("end_turn", "refusal", *CUT)  # every reason that a request without a tool or a stop sequence can receive
+
+
 @dataclass(frozen=True)
 class ModelReply:
     model: str

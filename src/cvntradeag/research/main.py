@@ -8,6 +8,7 @@ import json
 import re
 import sys
 from collections.abc import Callable
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -49,7 +50,7 @@ def _is_proposal(one: Any) -> bool:
     if any(type(one[name]) is not type(known[0]) or one[name] not in known for name, known in CHOICES.items()):
         return False
     effect, reason = one["expected_effect"], one["reason"]
-    if type(effect) not in (int, float) or not abs(effect) <= 1000:  # false for a NaN
+    if type(effect) not in (int, Decimal) or not -1000 <= effect <= 1000:  # a NaN or an infinity is a `float`
         return False
     return isinstance(reason, str) and bool(reason.strip())
 
@@ -61,17 +62,22 @@ def _unique(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
 
 
 def read_list(text: str) -> list[Proposal]:
-    """The proposals of a whole answer, without their reasons. Empty if anything in it is not as asked."""
+    """The proposals of a whole answer, without their reasons. Empty if anything in it is not as asked.
+
+    An expected effect goes on as a text, with every digit of the answer: rounded, it could cross a limit of the judge.
+    """
     try:
-        answer = json.loads(text, object_pairs_hook=_unique)
-    except ValueError, RecursionError:
+        answer = json.loads(text, object_pairs_hook=_unique, parse_float=Decimal)
+    except ValueError, ArithmeticError, RecursionError:  # the second one: an exponent beyond any decimal
         return []
     if not isinstance(answer, dict) or answer.keys() != {"proposals"} or not isinstance(answer["proposals"], list):
         return []
     proposals = answer["proposals"]
     if not 1 <= len(proposals) <= MAX_PROPOSALS or not all(map(_is_proposal, proposals)):
         return []
-    return [{name: value for name, value in one.items() if name != "reason"} for one in proposals]
+    return [
+        {**{name: one[name] for name in CHOICES}, "expected_effect": str(one["expected_effect"])} for one in proposals
+    ]
 
 
 def read_reply(reply: dict[str, Any]) -> list[Proposal]:
