@@ -130,7 +130,8 @@ def _is_continuous(folder: Path, rows: Sequence[Row]) -> bool:
 def check_first_trial() -> None:
     """Nothing more is paid unless all its files are there: it used one trial of two, and a part of their budget.
 
-    It proves nothing else. Its format is that of its time, without the reason for the end of each reply.
+    Its bills are compared as they were published: for each method, rounded up to four decimals.
+    Its format is that of its time, without the reason for the end of each reply. It proves nothing else.
     """
     envelope = ROOT / "trial"
     try:

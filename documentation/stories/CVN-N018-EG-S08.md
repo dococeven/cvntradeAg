@@ -41,3 +41,4 @@ Yes: a committee `pr_review` is required at PR time (G5).
 | Cost of trial 1 | 2.77 USD, measurement included: 0.2008 for 6 attempts of one call, 2.3730 for 18 of independent calls, 0.1721 for 3 of the agent |
 | PR review, revision 1 | `REJECTED`, session `7d715502`, `meeting#335`, six blockers. Two of them change the prompt and the reading of an answer, which trial 1 had frozen: trial 2, the last one, is needed |
 | PR review, revision 2, before trial 2 | `REJECTED`, session `099eaf1c`, `meeting#338`, five blockers, all corrected before any new payment. One changes the reading of a number in an answer, which trial 2 will freeze |
+| PR review, revision 3, before trial 2 | `REJECTED`, session `c9fc36e1`, `meeting#341`, one blocker, in the reader of the evidence only |

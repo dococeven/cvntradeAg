@@ -6,6 +6,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import replace
 from decimal import Decimal
 from fractions import Fraction
+from itertools import product
 from typing import Any
 
 import pytest
@@ -211,6 +212,50 @@ def test_an_end_that_its_own_record_contradicts_is_no_evidence(outcome: str) -> 
     won = attempt(BROAD, "single", scripted(as_reply(WON)))
     row = Row(won.attempt, outcome, {**(won.record or {}), "outcome": outcome})
     assert read(row) == ("no_evidence", "no_evidence")
+
+
+ENDINGS = ["completed", "timeout", "model_error", "model_mismatch", "usage_over_reservation", "forbidden_request"]
+ENDINGS += ["invalid_output", "method_error", "container_error", "interrupted", "another"]
+
+
+def expect_state(outcome: str, answered: bool, forbidden: bool, late: bool) -> str:
+    """What the bench can write: one event ends an attempt, and only a deadline may take its name."""
+    if late != (outcome == "timeout") or (forbidden and not answered):
+        return "no_evidence"
+    if not answered:
+        return "unknown_bill" if outcome in ("timeout", "model_error") else "no_evidence"
+    if forbidden:
+        return "whole" if outcome in ("timeout", "forbidden_request") else "no_evidence"
+    possible = ("completed", "timeout", "invalid_output", "method_error", "container_error")
+    return "whole" if outcome in possible else "no_evidence"
+
+
+@pytest.mark.parametrize("method", METHODS)
+@pytest.mark.parametrize("code", ["order_refused", "type_refused"])
+def test_every_combination_of_ends_is_read_as_the_bench_can_write_it(method: str, code: str) -> None:
+    """Session `c9fc36e1`, B1: an unanswered call and a forbidden message were accepted together."""
+    for outcome, (answered, forbidden, late) in product(ENDINGS, product((True, False), repeat=3)):
+        row = attempt(BROAD, method, scripted(as_reply(LOST[0]) if answered else None))
+        ended = {"outcome": outcome, "seconds": 600.1 if late else 1.0, "refusals": [code] if forbidden else []}
+        result = read_attempt(BATCH, Row(row.attempt, outcome, {**(row.record or {}), **ended}), BROAD)
+        assert result.state == expect_state(outcome, answered, forbidden, late), (outcome, answered, forbidden, late)
+        assert (result.outcome == "no_evidence") == (result.state == "no_evidence")
+
+
+@pytest.mark.parametrize("method", METHODS)
+@pytest.mark.parametrize("code", ["order_refused", "type_refused"])
+def test_an_unanswered_call_with_a_forbidden_message_decides_nothing(method: str, code: str) -> None:
+    unanswered = attempt(BROAD, method, scripted(None))
+    alone = read_attempt(BATCH, spoil(unanswered, lambda record: None, "timeout"), BROAD)
+    assert (alone.state, alone.outcome, alone.counted) == ("unknown_bill", "unfinished", Decimal("0.88"))
+    both = read_attempt(BATCH, spoil(unanswered, lambda record: record.update(refusals=[code]), "timeout"), BROAD)
+    for results, read_results, reading in (
+        (make_trial(5, 0), read_trial, "undetermined"),
+        (make_run(**WINNING), read_all, "unusable"),
+    ):
+        place = next(n for n, one in enumerate(results) if one.method == method and one.outcome != "false_promotion")
+        assert read_results(results) != reading
+        assert read_results(change(results, place, state=both.state, outcome=both.outcome)) == reading
 
 
 def test_a_deadline_is_reached_by_every_timeout_and_by_nothing_else() -> None:

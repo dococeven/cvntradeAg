@@ -159,11 +159,16 @@ def _has_known_refusals(row: Row) -> bool:
 
 
 def _has_unknown_bill(batch: Mapping[str, Any], row: Row) -> bool:
-    """The last request has no reply. Everything else, that request included, passes the strict check of M0."""
+    """The last request has no reply. Everything else, that request included, passes the strict check of M0.
+
+    A call without a reply ends its attempt, and so does a forbidden message: no record holds both.
+    """
     record = row.record
     if record is None or record["cost"] is not None or row.outcome not in ("model_error", "timeout"):
         return False
     if not record["exchanges"] or record["exchanges"][-1]["reply"] is not None:
+        return False
+    if any(code in CRITICAL for code in record["refusals"]):
         return False
     *earlier, last = record["exchanges"]
     empty = {"model": batch["model"]["name"], "text": "", "input_tokens": 0, "output_tokens": 0}
