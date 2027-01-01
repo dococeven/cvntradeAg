@@ -1,6 +1,6 @@
 # Story `CVN-N018-EG-S08` — Contribution of an agent that iterates
 
-**Epic**: `CVN-N018-EG` — First economic research · **wp**: `wp#318` · **Issue**: #28 · **State**: In specification
+**Epic**: `CVN-N018-EG` — First economic research · **wp**: `wp#318` · **Issue**: #28 · **State**: In progress
 
 > Identifiers only (A0011): no tracker address or link. States and their criteria: `documentation/process/STORY_WORKFLOW.md`.
 

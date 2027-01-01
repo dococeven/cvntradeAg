@@ -1,6 +1,6 @@
 # Observability — cvntradeAg
 
-Status: **first code**, the bench and the agent of M0, the registry of the judge, its dry run. Decisions: A0008 (structured logging, no market data or result in logs) and A0013 (governance probe, fail-closed; judge runs export no telemetry).
+Status: **first code**, the bench and the agent of M0, the benchmark of M1b, the registry of the judge, its dry run. Decisions: A0008 (structured logging, no market data or result in logs) and A0013 (governance probe, fail-closed; judge runs export no telemetry).
 
 ## What exists today
 
@@ -28,6 +28,12 @@ Each Story that adds an event lists it here, with its fields and the invariant i
 | `class_graded`, `class_outcome`, `rates_computed`, `loop_described`, `result_read` | A batch of synthetic M0 files is scored. By class only: no line says whether one attempt is right | `kind`, counts, rates in percent, `cost_known`, `cost_unknown`; `outcome`; `made_right`, `made_wrong`; `reading` | A0013 invariant 8 |
 | `answer_corrected` | A human correction is recorded | `attempt` | A0002 |
 | `m0_refused` | A command of M0 is refused, or stops | `code`, or the type of a file error | A0007 |
+| `sleep_prevented` | M1b: a launch keeps the computer awake, or cannot | `active` | A0013 invariant 8 |
+| `costs_computed` | M1b: a trial or a run is scored | `method`, `attempts`, `billed`, `counted` (unknown bills at the full allowance), `unknown_bills` | A0013 invariant 8 |
+| `trial_counted`, `trial_others_counted`, `trial_read` | M1b: the trial of the difficulty. The effects found by one call and by the agent are not given | counts by outcome, for the independent calls only; `attempts`, `technical`, `no_evidence`; `reading` | A0013 invariant 8 |
+| `run_projected` | M1b: before the run is assigned | `cost`, `limit`, in USD | A0013 invariant 8 |
+| `attempts_described`, `outcomes_counted`, `false_promotions_counted`, `script_counted`, `methods_compared`, `run_read` | M1b: the run on invented worlds, by method and kind of world. No line names a world or a hypothesis | counts; `upper_limit_percent`; `worlds`, `points`, `low`, `high`, `gain`, `added_cost`; `reading` | A0013 invariant 8 |
+| `m1b_refused` | A command of M1b is refused, or stops (`stop_requested` included) | `code`, or the type of a file error | A0007 |
 | `requests_raced` | Dry run: two processes asked at once for the last trial | `requests`, `debits` | A0002 invariant 6 |
 | `reader_stopped` | Dry run: the reader was killed while it read | `openings`, `reads` | A0002 invariant 7 |
 | `second_chance_refused` | Dry run: a second opening, then a confirmation, were refused | `code` | A0002 invariant 7 |

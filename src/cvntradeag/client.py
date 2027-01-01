@@ -49,7 +49,13 @@ def _call(key: str, request: ModelRequest) -> ModelReply:
     order = json.dumps({"key": key, "body": json.dumps(body)}).encode()
     try:
         done = subprocess.run(
-            _command(), input=order, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env={}, timeout=request.timeout
+            _command(),
+            input=order,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            env={},
+            timeout=request.timeout,
+            start_new_session=True,  # a stop asked in the terminal is for the command, not for the call
         )
     except subprocess.TimeoutExpired:
         raise _failure("timeout") from None

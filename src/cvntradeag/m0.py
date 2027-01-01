@@ -177,10 +177,11 @@ def check_budget(root: Path, highest: Decimal) -> None:
 # --- Measurement ---
 
 
-def measure(root: Path, call: Client) -> None:
+def measure(root: Path, call: Client, longest: str | None = None) -> None:
     """Real calls on texts that hide nothing: key, network, model and token reservation hold, or no batch starts."""
-    briefs = [path.read_text(encoding="utf-8") for path in EXAMPLES.glob("example-*.json")]
-    longest = max((agent.compose("Verification", brief, ("Answer", brief)) for brief in briefs), key=len)
+    if longest is None:
+        briefs = [path.read_text(encoding="utf-8") for path in EXAMPLES.glob("example-*.json")]
+        longest = max((agent.compose("Verification", brief, ("Answer", brief)) for brief in briefs), key=len)
     number = 1
     while (root / f"measurement-{number}").exists():
         number += 1

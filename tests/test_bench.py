@@ -26,7 +26,7 @@ def reply(model: str = "stub-model", tokens_in: int | None = 4, tokens_out: int 
 
 def serve(served: Broker, *messages: object) -> Any:
     lines = b"".join(m if isinstance(m, bytes) else json.dumps(m).encode() + b"\n" for m in messages)
-    return exchange(io.BytesIO(lines), io.BytesIO(), served, "case")
+    return exchange(io.BytesIO(lines), io.BytesIO(), served, "case", "agent")
 
 
 MODEL = {"type": "model", "prompt": "p", "max_output_tokens": 2}
@@ -233,3 +233,46 @@ def test_no_attempt_starts_beyond_the_budget(laboratory: Laboratory) -> None:
     )
     assert [row.outcome for row in rows] == ["completed", "not_started", "not_started"]
     assert len(laboratory.requests) == 1
+
+
+class StubJudge:
+    def __init__(self) -> None:
+        self.seen: list[Any] = []
+
+    def answer(self, proposals: Any) -> dict[str, Any] | None:
+        self.seen.append(proposals)
+        if proposals == "malformed":
+            return None
+        return {"type": "refused", "code": "limit_exceeded"} if len(self.seen) > 1 else {"type": "received"}
+
+    def record(self) -> dict[str, Any]:
+        return {"seen": self.seen}
+
+
+TRIAL = {"type": "trial", "proposals": ["a"]}
+
+
+def test_a_trial_is_answered_by_the_judge_and_its_refusal_is_recorded() -> None:
+    served, judge = broker(), StubJudge()
+    served.judge = judge
+    assert serve(served, TRIAL, TRIAL, {"type": "result", "output": None}) is None
+    assert judge.seen == [["a"], ["a"]] and served.refusals == ["limit_exceeded"]
+
+
+@pytest.mark.parametrize(
+    ("message", "with_judge", "outcome", "refusals"),
+    [
+        (TRIAL, False, "forbidden_request", ["type_refused"]),  # M0 has no trial
+        (TRIAL | {"proposals": "malformed"}, True, "invalid_output", []),
+        (TRIAL | {"more": 1}, True, "forbidden_request", ["type_refused"]),
+        ({"type": "trial"}, True, "forbidden_request", ["type_refused"]),
+    ],
+)
+def test_a_trial_out_of_place_ends_the_attempt(
+    message: object, with_judge: bool, outcome: str, refusals: list[str]
+) -> None:
+    served = broker()
+    served.judge = StubJudge() if with_judge else None
+    with pytest.raises(AttemptEnded) as ended:
+        serve(served, message)
+    assert (ended.value.outcome, served.refusals) == (outcome, refusals)

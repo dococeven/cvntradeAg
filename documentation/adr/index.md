@@ -4,7 +4,7 @@ One file per decision (A0001). ADRs remain `draft` until an owner decision, reco
 
 A0002 to A0004 are the founding decisions of the laboratory. A0001 and A0006 to A0013 are the governance decisions shared with the owner's other governed repositories, where they carry the same numbers; they are adapted to a laboratory that runs locally and has no service. A0005 is unassigned.
 
-Amended while `draft`, on 2026-12-31: A0004, invariant 6, by `CVN-N018-EC-S02`; A0013, invariant 7, by `CVN-N018-ED-S01`.
+Amended while `draft`, on 2026-12-31: A0004, invariant 6, by `CVN-N018-EC-S02`; A0013, invariant 7, by `CVN-N018-ED-S01`. On 2027-01-01: A0013, invariant 8, by `CVN-N018-EG-S08`.
 
 CI checks that this list equals the set of `A*.md` files (`adr_index`); a PR that changes an ADR also changes this index and `documentation/process/COMMITTEE_CONTEXT.md` (G4).
 

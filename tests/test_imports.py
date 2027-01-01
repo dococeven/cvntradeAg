@@ -89,6 +89,13 @@ def test_agents_and_judge_do_not_meet() -> None:
     command = source / "dry_run.py"  # it runs the judge and logs its own trace: it meets no agent, and no one uses it
     outside = [path for path in source.rglob("*.py") if path.parent != source or path.stem not in MODULES]
     outside.remove(command)
+    # The one exception of M1b: its invented worlds call the two pure functions of the judge, and no campaign.
+    benchmark = source / "worlds.py"
+    outside.remove(benchmark)
+    assert modules(benchmark) == {"admission", "charter", "verdict"}
+    readers = {path.relative_to(source).as_posix() for path in outside if "worlds" in modules(path)}
+    assert readers == {"references.py", "contribution.py", "m1b.py"}  # neither the bench, nor a method, nor the client
+    assert not any(modules(path) for folder in ("agent", "research") for path in (source / folder).rglob("*.py"))
     assert outside and not any(modules(path) & {*MODULES, "dry_run"} for path in outside)
     assert modules(command) <= {*MODULES, "log"}
     assert all(modules(source / f"{name}.py") <= set(MODULES) for name in MODULES)
