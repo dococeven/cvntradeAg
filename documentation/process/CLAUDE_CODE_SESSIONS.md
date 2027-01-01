@@ -175,6 +175,10 @@ The Story ended before the comparison (its record, "Outcome"). The obligations o
 - [x] `CVN-N018-EA-S04` says how many trials were measured again, and fails if there is none. The replay runs in another process than the campaign.
 - [ ] `CVN-N018-ED-S05` records the commit of an approved judge beside its version, so that an old campaign can be replayed.
 
+### From the run of `CVN-N018-EA-S04`
+
+- [ ] `CVN-N018-ED-S05`, before the first real campaign: every step that precedes the opening is checked on the owner's machine without opening, the folder above the campaigns included. The dry run was first refused there with `root_in_git`.
+
 ### Epic D, first Story
 
 - [x] A0013 amended with the rule for the telemetry of the laboratory's runs, before any judge run (A0013 invariant 7).
