@@ -150,7 +150,7 @@ def test_an_attempt_ended_by_the_bench_is_a_beginning_of_its_protocol() -> None:
         assert read(spoil(row, drop_trials(1), outcome)) == ("whole", "unfinished")
         assert read(spoil(row, drop_trials(2), outcome))[0] == "no_evidence"
     for change in (
-        lambda record: record["exchanges"][0].update(prompt="another"),
+        lambda record: record["exchanges"][0].update(prompt=record["exchanges"][0]["prompt"] + " "),
         lambda record: record["exchanges"][-1]["reply"].update(text=as_reply(WON)),
     ):
         assert read(spoil(row, change, "timeout"))[0] == "no_evidence"
