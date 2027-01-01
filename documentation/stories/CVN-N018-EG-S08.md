@@ -37,3 +37,5 @@ Yes: a committee `pr_review` is required at PR time (G5).
 | Plan review, revision 1 | `REJECTED`, session `ca44af87`, `meeting#332` |
 | Plan review, revision 2 | `REJECTED`, session `14bc48fd`, `meeting#333` |
 | Plan review, revision 3 | `PASSED`, session `cdedec33`, `meeting#334` |
+| Trial 1, launched by the owner | 2027-01-01, commit `c8be378`: `accepted`. Independent calls: 5 found, 13 not found, out of 18. 27 attempts completed, no unknown bill, no lost evidence |
+| Cost of trial 1 | 2.77 USD, measurement included: 0.2008 for 6 attempts of one call, 2.3730 for 18 of independent calls, 0.1721 for 3 of the agent |
