@@ -32,7 +32,7 @@ Each Story that adds an event lists it here, with its fields and the invariant i
 | `costs_computed` | M1b: a trial or a run is scored | `method`, `attempts`, `billed`, `counted` (unknown bills at the full allowance), `unknown_bills` | A0013 invariant 8 |
 | `trial_counted`, `trial_others_counted`, `trial_read` | M1b: the trial of the difficulty. The effects found by one call and by the agent are not given | counts by outcome, for the independent calls only; `attempts`, `technical`, `no_evidence`; `reading` | A0013 invariant 8 |
 | `run_projected` | M1b: before the run is assigned | `cost`, `limit`, in USD | A0013 invariant 8 |
-| `attempts_described`, `outcomes_counted`, `false_promotions_counted`, `script_counted`, `methods_compared`, `run_read` | M1b: the run on invented worlds, by method and kind of world. No line names a world or a hypothesis | counts; `upper_limit_percent`; `worlds`, `points`, `low`, `high`, `gain`, `added_cost`; `reading` | A0013 invariant 8 |
+| `attempts_described`, `outcomes_counted`, `false_promotions_counted`, `script_counted`, `methods_compared`, `run_read` | M1b: the run on invented worlds, by method and kind of world. No line names a world or a hypothesis | counts; `billed`, `counted`; `upper_limit_percent`; `worlds`, `points`, `low`, `high`, `gain`, `added_cost`; `reading` | A0013 invariant 8 |
 | `m1b_refused` | A command of M1b is refused, or stops (`stop_requested` included) | `code`, or the type of a file error | A0007 |
 | `requests_raced` | Dry run: two processes asked at once for the last trial | `requests`, `debits` | A0002 invariant 6 |
 | `reader_stopped` | Dry run: the reader was killed while it read | `openings`, `reads` | A0002 invariant 7 |
