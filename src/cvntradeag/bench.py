@@ -1,7 +1,7 @@
-"""Isolated bench of M0: runs a method in a container without network, under common ceilings.
+"""Isolated bench of M0 and M1b: runs a method in a container without network, under common ceilings.
 
-A method sees one case, on its standard input, and its own committed code. Its only way out is a
-line of JSON to this module, which accepts two kinds of message: `model` and `result`.
+A method sees its name and one case, on its standard input, and its own committed code. Its only way out is a
+line of JSON to this module, which accepts `model` and `result`, and `trial` when the attempt has a judge.
 """
 
 import hashlib
@@ -16,31 +16,33 @@ import tempfile
 import threading
 import time
 import uuid
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from contextlib import suppress
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from decimal import Decimal
 from itertools import product
 from pathlib import Path
-from typing import IO, Any
+from typing import IO, Any, Protocol
 
 from cvntradeag.attempts import (
     COMPLETED,
     Attempt,
     BenchError,
     Row,
+    check_same_batch,
     create_batch,
     end_attempt,
     is_booked,
+    read_batch,
     start_attempt,
 )
 from cvntradeag.log import log_event
 
 IMAGE = "python:3.14.11-slim-trixie@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0"
 MAX_LINE = 1024 * 1024
-# Calls that define a method; the agent has the ceiling of the batch.
-METHOD_CALLS = {"script": 0, "single": 1, "agent": None}
+# Calls that define a method; the last two have the ceiling of the batch.
+METHOD_CALLS = {"script": 0, "single": 1, "independent": None, "agent": None}
 OVER_RESERVATION = "usage_over_reservation"
 CASE_ID = re.compile(r"[a-z0-9][a-z0-9-]*")
 
@@ -84,16 +86,25 @@ class ModelRequest:
     timeout: float  # seconds left; the client must respect it
 
 
+CUT = ("max_tokens", "model_context_window_exceeded")  # the provider stopped the reply before its end
+STOPS = ("end_turn", "refusal", *CUT)  # every reason that a request without a tool or a stop sequence can receive
+
+
 @dataclass(frozen=True)
 class ModelReply:
     model: str
     text: str
     input_tokens: int | None  # None: the provider reported no usage
     output_tokens: int | None
+    stop: str | None = None  # why the reply ended, in the words of the provider
 
 
 class ModelError(Exception):
     """The only failure a client may raise for a call that did not succeed."""
+
+
+class UnusableReply(ModelError):
+    """A whole reply came, and nothing in it can be used: it is not a request without an answer."""
 
 
 Client = Callable[[ModelRequest], ModelReply]
@@ -116,6 +127,14 @@ def reserve(prompt: str, limits: Limits) -> int:
     return len(prompt.encode(errors="surrogatepass")) * limits.tokens_per_byte + limits.overhead_tokens
 
 
+class Judge(Protocol):
+    """Answers the trials of one attempt, outside its container (M1b). The bench knows nothing of what it judges."""
+
+    def answer(self, proposals: Any) -> dict[str, Any] | None: ...  # None: malformed
+
+    def record(self) -> dict[str, Any]: ...
+
+
 class AttemptEnded(Exception):
     def __init__(self, outcome: str) -> None:
         super().__init__(outcome)
@@ -130,6 +149,7 @@ class Broker:
     limits: Limits
     max_calls: int
     deadline: float  # time.monotonic()
+    judge: Judge | None = None
     input_tokens: int = 0
     output_tokens: int = 0
     cost_known: bool = True
@@ -140,7 +160,7 @@ class Broker:
     def calls(self) -> int:
         return len(self.exchanges)
 
-    def ask(self, prompt: str, max_output_tokens: int) -> dict[str, str]:
+    def ask(self, prompt: str, max_output_tokens: int) -> dict[str, Any]:
         reserved = reserve(prompt, self.limits)
         if (
             self.calls >= self.max_calls
@@ -157,12 +177,23 @@ class Broker:
         request = ModelRequest(self.model.name, self.model.parameters, prompt, max_output_tokens, left)
         try:
             reply = self.model.client(request)
+        except UnusableReply:
+            reply = ModelReply("", "", None, None)  # recorded as received, without its content
         except ModelError:
             self.cost_known = False
             raise AttemptEnded("model_error") from None
         exchange["reply"] = asdict(reply)
         self._book(reply, reserved, max_output_tokens)
-        return {"type": "reply", "text": reply.text}
+        return {"type": "reply", "text": reply.text, "stop": reply.stop}
+
+    def try_proposals(self, proposals: Any) -> dict[str, Any]:
+        assert self.judge is not None
+        answer = self.judge.answer(proposals)
+        if answer is None:
+            raise AttemptEnded("invalid_output")
+        if answer["type"] == "refused":
+            self.refusals.append(answer["code"])
+        return answer
 
     def _book(self, reply: ModelReply, reserved: int, max_output_tokens: int) -> None:
         if (
@@ -187,15 +218,15 @@ class Broker:
         return str(self.limits.price(self.input_tokens, self.output_tokens))
 
 
-def exchange(source: IO[bytes], sink: IO[bytes], broker: Broker, case: str) -> Any:
+def exchange(source: IO[bytes], sink: IO[bytes], broker: Broker, case: str, method: str) -> Any:
     """Serve one method until its result, which is returned. Any other end raises AttemptEnded."""
 
-    def send(message: Mapping[str, str]) -> None:
+    def send(message: Mapping[str, Any]) -> None:
         sink.write(json.dumps(message).encode() + b"\n")
         sink.flush()
 
     try:
-        send({"type": "case", "content": case})
+        send({"type": "case", "content": case, "method": method})
         while line := source.readline(MAX_LINE + 1):
             if len(line) > MAX_LINE:
                 raise AttemptEnded("invalid_output")
@@ -206,6 +237,8 @@ def exchange(source: IO[bytes], sink: IO[bytes], broker: Broker, case: str) -> A
                     not rest and tokens > 0 and tokens is not True
                 ):
                     send(broker.ask(prompt, tokens))
+                case {"type": "trial", "proposals": proposals, **rest} if broker.judge and not rest:
+                    send(broker.try_proposals(proposals))
                 case {"type": "model" | "result"}:
                     raise AttemptEnded("invalid_output")
                 case {"type": str(kind)}:
@@ -253,6 +286,11 @@ def export_method(repository: Path, commit: str, method: Path, target: Path) -> 
     return tree
 
 
+def check_image() -> None:
+    if subprocess.run(["docker", "image", "inspect", IMAGE], capture_output=True).returncode != 0:
+        raise BenchError("image_unavailable")
+
+
 def _container(name: str, code: Path, seconds: float) -> list[str]:
     return [
         *("docker", "run", "--rm", "--interactive", "--pull", "never", "--name", name),
@@ -264,7 +302,7 @@ def _container(name: str, code: Path, seconds: float) -> list[str]:
     ]
 
 
-def _run(code: Path, case: str, broker: Broker) -> tuple[str, Any, float]:
+def _run(code: Path, case: str, broker: Broker, method: str) -> tuple[str, Any, float]:
     """The outcome, the output, and the moment of the end on the clock of the deadline."""
     name = f"cvntradeag-{uuid.uuid4().hex}"
     expired = threading.Event()
@@ -282,6 +320,7 @@ def _run(code: Path, case: str, broker: Broker) -> tuple[str, Any, float]:
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL,
+        start_new_session=True,  # a stop asked in the terminal is for the command, not for the container
     )
     assert process.stdin is not None and process.stdout is not None
     timer = threading.Timer(broker.deadline - time.monotonic(), expire)
@@ -289,7 +328,7 @@ def _run(code: Path, case: str, broker: Broker) -> tuple[str, Any, float]:
     outcome, output = COMPLETED, None
     with process:
         try:
-            output = exchange(process.stdout, process.stdin, broker, case)
+            output = exchange(process.stdout, process.stdin, broker, case, method)
         except AttemptEnded as ended:
             outcome = ended.outcome
             if outcome == "method_error" and process.wait() == 125:  # docker's own failure, not the method's
@@ -306,12 +345,14 @@ def _run(code: Path, case: str, broker: Broker) -> tuple[str, Any, float]:
     return outcome, output, end
 
 
-def _attempt(folder: Path, attempt: Attempt, code: Path, case: str, model: Model, limits: Limits) -> str:
+def _attempt(
+    folder: Path, attempt: Attempt, code: Path, case: str, model: Model, limits: Limits, judge: Judge | None
+) -> str:
     start_attempt(folder, attempt, datetime.now(UTC).isoformat())
     log_event("attempt_started", attempt=attempt.id)
     begin = time.monotonic()
-    broker = Broker(model, limits, allowed_calls(attempt.method, limits), begin + limits.seconds)
-    outcome, output, end = _run(code, case, broker)
+    broker = Broker(model, limits, allowed_calls(attempt.method, limits), begin + limits.seconds, judge)
+    outcome, output, end = _run(code, case, broker, attempt.method)
     seconds = round(end - begin, 3)
     record = {
         "outcome": outcome,
@@ -324,10 +365,14 @@ def _attempt(folder: Path, attempt: Attempt, code: Path, case: str, model: Model
         "exchanges": broker.exchanges,
         "output": output,
     }
+    if judge is not None:
+        record["judgement"] = judge.record()
     end_attempt(folder, attempt, record)
     for code_ in broker.refusals:
         log_event("attempt_refused", attempt=attempt.id, code=code_)
-    log_event("attempt_ended", attempt=attempt.id, outcome=outcome, seconds=seconds, calls=broker.calls)
+    # With a judge, the calls and the duration would tell who found something: they stay in the record.
+    spent = {"seconds": seconds, "calls": broker.calls} if judge is None else {}
+    log_event("attempt_ended", attempt=attempt.id, outcome=outcome, **spent)
     return outcome
 
 
@@ -341,28 +386,41 @@ def run_batch(
     folder: Path,
     fits_budget: Callable[[], bool],
 ) -> None:
-    """Assign every case x repetition x method, then run each once. `folder` is private and holds the record.
+    """Assign every case x repetition x method, then run each once. `folder` is private and holds the record."""
+    attempts = [Attempt(c, m, n) for c, n, m in product(cases, range(1, repetitions + 1), methods)]
+    run_attempts(repository, methods, cases, attempts, model, limits, folder, fits_budget)
+
+
+def run_attempts(
+    repository: Path,
+    methods: Mapping[str, Path],
+    cases: Mapping[str, str],
+    attempts: Sequence[Attempt],
+    model: Model,
+    limits: Limits,
+    folder: Path,
+    fits_budget: Callable[[], bool],
+    judge: Callable[[Attempt], Judge] | None = None,
+    frozen: Mapping[str, str] | None = None,
+) -> None:
+    """Assign these attempts, then run each once.
 
     `cases` gives the text of each case, so that what runs is what the caller has checked.
     `fits_budget` is asked before each attempt, once the records of the earlier ones are written.
+    `frozen` is written with the conditions of the batch.
+    With a judge (M1b), a batch already assigned under the same conditions goes on: only what never started is run.
     """
     repository, folder = repository.resolve(), folder.resolve()
     methods = {name: path.resolve() for name, path in methods.items()}
-    if (
-        not methods.keys() <= METHOD_CALLS.keys()
-        or not all(CASE_ID.fullmatch(case) for case in cases)
-        or repetitions < 1
-    ):
+    if not methods.keys() <= METHOD_CALLS.keys() or not all(CASE_ID.fullmatch(case) for case in cases) or not attempts:
         raise BenchError("assignment_invalid")
     for path in methods.values():
         check_folders(repository, path, folder)
-    if subprocess.run(["docker", "image", "inspect", IMAGE], capture_output=True).returncode != 0:
-        raise BenchError("image_unavailable")
+    check_image()
     commit = _git(repository, "rev-parse", "HEAD").decode().strip()
     with tempfile.TemporaryDirectory() as temporary:
         exports = {name: Path(temporary).resolve() / name for name in methods}
         trees = {name: export_method(repository, commit, methods[name], exports[name]) for name in methods}
-        attempts = [Attempt(c, m, n) for c, n, m in product(cases, range(1, repetitions + 1), methods)]
         conditions = {
             "commit": commit,
             "image": IMAGE,
@@ -371,13 +429,21 @@ def run_batch(
             "briefs": dict(cases),
             "model": {"name": model.name, "parameters": dict(model.parameters)},
             "limits": {key: str(value) for key, value in asdict(limits).items()},
+            **(frozen or {}),
         }
-        create_batch(folder, attempts, conditions)
-        for attempt in attempts:
+        if judge is not None and (folder / "batch.json").exists():
+            check_same_batch(folder, attempts, conditions)
+            started = [row.outcome != "not_started" for row in read_batch(folder)]
+            if started != sorted(started, reverse=True):  # they run in order: the files of one of them are lost
+                raise BenchError("evidence_lost")
+        else:
+            create_batch(folder, attempts, conditions)
+        for attempt in [row.attempt for row in read_batch(folder) if row.outcome == "not_started"]:
             if not fits_budget():  # the rest stays `not_started`
                 log_event("batch_stopped", code="budget_exhausted")
                 break
-            outcome = _attempt(folder, attempt, exports[attempt.method], cases[attempt.case], model, limits)
+            case, answers = cases[attempt.case], judge and judge(attempt)
+            outcome = _attempt(folder, attempt, exports[attempt.method], case, model, limits, answers)
             if outcome == OVER_RESERVATION:  # the ceilings no longer hold: the rest stays `not_started`
                 log_event("batch_stopped", code=outcome)
                 break

@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from cvntradeag.attempts import BenchError
-from cvntradeag.bench import Client, ModelError, ModelReply, ModelRequest, is_in_git
+from cvntradeag.bench import STOPS, Client, ModelError, ModelReply, ModelRequest, UnusableReply, is_in_git
 from cvntradeag.log import log_event
 
 HOST = "api.anthropic.com"
@@ -49,7 +49,13 @@ def _call(key: str, request: ModelRequest) -> ModelReply:
     order = json.dumps({"key": key, "body": json.dumps(body)}).encode()
     try:
         done = subprocess.run(
-            _command(), input=order, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env={}, timeout=request.timeout
+            _command(),
+            input=order,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            env={},
+            timeout=request.timeout,
+            start_new_session=True,  # a stop asked in the terminal is for the command, not for the call
         )
     except subprocess.TimeoutExpired:
         raise _failure("timeout") from None
@@ -63,15 +69,15 @@ def _call(key: str, request: ModelRequest) -> ModelReply:
     try:
         reply = _read(json.loads(content))
     except ValueError, KeyError, TypeError, AttributeError, RecursionError:
-        raise _failure("unreadable") from None
-    if key in reply.text or key in reply.model:  # both are recorded, and the text goes to the container
-        raise _failure("key_in_reply")
+        raise _failure("unreadable", UnusableReply) from None
+    if key in reply.text or key in reply.model:  # the two free texts of a reply, both recorded
+        raise _failure("key_in_reply", UnusableReply)
     return reply
 
 
-def _failure(code: str) -> ModelError:
+def _failure(code: str, kind: type[ModelError] = ModelError) -> ModelError:
     log_event("model_call_failed", code=code)
-    return ModelError(code)
+    return kind(code)
 
 
 def _read(reply: Any) -> ModelReply:
@@ -82,10 +88,12 @@ def _read(reply: Any) -> ModelReply:
     usage = reply["usage"]
     # The prices of a batch are those of uncached tokens: with any other, the cost is unknown.
     cached = usage.get("cache_creation_input_tokens") or usage.get("cache_read_input_tokens")
-    tokens = [None if cached else usage.get("input_tokens"), usage.get("output_tokens")]
-    if type(reply["model"]) is not str or any(type(count) not in (int, type(None)) for count in tokens):
+    sent, received = None if cached else usage.get("input_tokens"), usage.get("output_tokens")
+    if type(reply["model"]) is not str or any(type(count) not in (int, type(None)) for count in (sent, received)):
         raise TypeError
-    return ModelReply(reply["model"], text, *tokens)
+    if reply["stop_reason"] not in STOPS:  # recorded and sent to the container: never a text that we do not know
+        raise ValueError
+    return ModelReply(reply["model"], text, sent, received, reply["stop_reason"])
 
 
 def reach() -> http.client.HTTPConnection:

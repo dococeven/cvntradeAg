@@ -465,7 +465,7 @@ def test_the_measurement_sends_visible_texts_within_its_cost(root: Path) -> None
         sent.append(request)
         return GOOD_CLIENT(request)
 
-    m0.measure(root, call)
+    m0.measure(root, call, m0.longest_prompt())
     assert all(request.prompt.strip() for request in sent)  # the provider refuses spaces alone
     assert len({request.prompt for request in sent}) == 18 and {request.max_output_tokens for request in sent} == {16}
     highest = sum(2 * len(r.prompt.encode()) + 60 for r in sent) * m0.INPUT_PRICE + 18 * 16 * m0.OUTPUT_PRICE

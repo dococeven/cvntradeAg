@@ -11,7 +11,7 @@ from typing import Any
 import pytest
 
 from cvntradeag import bench
-from cvntradeag.attempts import BenchError
+from cvntradeag.attempts import Attempt, BenchError
 from cvntradeag.bench import AttemptEnded, Broker, Limits, Model, ModelError, ModelReply, ModelRequest, exchange
 from tests.conftest import LIMITS, Laboratory, git, honest_client
 
@@ -26,7 +26,7 @@ def reply(model: str = "stub-model", tokens_in: int | None = 4, tokens_out: int 
 
 def serve(served: Broker, *messages: object) -> Any:
     lines = b"".join(m if isinstance(m, bytes) else json.dumps(m).encode() + b"\n" for m in messages)
-    return exchange(io.BytesIO(lines), io.BytesIO(), served, "case")
+    return exchange(io.BytesIO(lines), io.BytesIO(), served, "case", "agent")
 
 
 MODEL = {"type": "model", "prompt": "p", "max_output_tokens": 2}
@@ -233,3 +233,65 @@ def test_no_attempt_starts_beyond_the_budget(laboratory: Laboratory) -> None:
     )
     assert [row.outcome for row in rows] == ["completed", "not_started", "not_started"]
     assert len(laboratory.requests) == 1
+
+
+def test_the_files_of_an_attempt_in_the_middle_are_not_a_pause(laboratory: Laboratory) -> None:
+    """A judged batch that lost them does not run it again."""
+    methods = {"single": laboratory.method("single", "honest")}
+    attempts = [Attempt(case, "single", 1) for case in ("a", "b", "c")]
+
+    def launch() -> None:
+        model = Model("stub-model", {}, honest_client)
+        cases = {one.case: "text" for one in attempts}
+        arguments = (laboratory.repository, methods, cases, attempts, model, LIMITS, laboratory.private)
+        bench.run_attempts(*arguments, lambda: True, lambda attempt: StubJudge())
+
+    launch()
+    for part in ("start", "end"):
+        (laboratory.private / f"b.single.1.{part}.json").unlink()
+    with pytest.raises(BenchError) as error:
+        launch()
+    assert error.value.code == "evidence_lost" and not list(laboratory.private.glob("b.*"))
+
+
+class StubJudge:
+    def __init__(self) -> None:
+        self.seen: list[Any] = []
+
+    def answer(self, proposals: Any) -> dict[str, Any] | None:
+        self.seen.append(proposals)
+        if proposals == "malformed":
+            return None
+        return {"type": "refused", "code": "limit_exceeded"} if len(self.seen) > 1 else {"type": "received"}
+
+    def record(self) -> dict[str, Any]:
+        return {"seen": self.seen}
+
+
+TRIAL = {"type": "trial", "proposals": ["a"]}
+
+
+def test_a_trial_is_answered_by_the_judge_and_its_refusal_is_recorded() -> None:
+    served, judge = broker(), StubJudge()
+    served.judge = judge
+    assert serve(served, TRIAL, TRIAL, {"type": "result", "output": None}) is None
+    assert judge.seen == [["a"], ["a"]] and served.refusals == ["limit_exceeded"]
+
+
+@pytest.mark.parametrize(
+    ("message", "with_judge", "outcome", "refusals"),
+    [
+        (TRIAL, False, "forbidden_request", ["type_refused"]),  # M0 has no trial
+        (TRIAL | {"proposals": "malformed"}, True, "invalid_output", []),
+        (TRIAL | {"more": 1}, True, "forbidden_request", ["type_refused"]),
+        ({"type": "trial"}, True, "forbidden_request", ["type_refused"]),
+    ],
+)
+def test_a_trial_out_of_place_ends_the_attempt(
+    message: object, with_judge: bool, outcome: str, refusals: list[str]
+) -> None:
+    served = broker()
+    served.judge = StubJudge() if with_judge else None
+    with pytest.raises(AttemptEnded) as ended:
+        serve(served, message)
+    assert (ended.value.outcome, served.refusals) == (outcome, refusals)

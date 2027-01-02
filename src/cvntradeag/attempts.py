@@ -2,7 +2,7 @@
 
 `batch.json` lists the assignments before any launch. Each attempt then has a start file, written
 before its container, and an end file. Files are created exclusively and flushed to disk: nothing
-is replaced, resumed or relaunched.
+is replaced or relaunched. In M1b alone, attempts that never started may still start.
 A human correction is a file of its own, which holds the hash of the version it corrects.
 """
 
@@ -31,8 +31,10 @@ END = {
     "exchanges": (list,),
     "output": (dict, list, str, int, float, bool, type(None)),
 }
+JUDGED = END | {"judgement": (dict,)}  # M1b: what the judge answered during the attempt, and its candidate
 EXCHANGE = {"prompt": (str,), "max_output_tokens": (int,), "reply": (dict, type(None))}
 REPLY = {"model": (str,), "text": (str,), "input_tokens": (int,), "output_tokens": (int,)}  # of a completed attempt
+STOPPED = REPLY | {"stop": (str, type(None))}  # since M1b, with the reason of its end; the older records have none
 
 
 class BenchError(Exception):
@@ -76,9 +78,18 @@ def write_once(path: Path, content: Mapping[str, Any], code: str) -> None:
         os.close(folder)
 
 
+def _assignment(attempts: Sequence[Attempt], conditions: Mapping[str, Any]) -> dict[str, Any]:
+    return {**conditions, "attempts": [[a.case, a.method, a.repetition] for a in attempts]}
+
+
 def create_batch(folder: Path, attempts: Sequence[Attempt], conditions: Mapping[str, Any]) -> None:
-    assigned = [[a.case, a.method, a.repetition] for a in attempts]
-    write_once(folder / "batch.json", {**conditions, "attempts": assigned}, "batch_exists")
+    write_once(folder / "batch.json", _assignment(attempts, conditions), "batch_exists")
+
+
+def check_same_batch(folder: Path, attempts: Sequence[Attempt], conditions: Mapping[str, Any]) -> None:
+    """M1b: a stopped batch goes on only as it was assigned, from the same commit."""
+    if json.loads((folder / "batch.json").read_text(encoding="utf-8")) != _assignment(attempts, conditions):
+        raise BenchError("batch_changed")
 
 
 def start_attempt(folder: Path, attempt: Attempt, started_at: str) -> None:
@@ -97,7 +108,7 @@ def is_booked(exchange: Mapping[str, Any]) -> bool:
     """The bench accepts this reply for this reservation; otherwise it would have ended the attempt."""
     reply, reserved = exchange["reply"], exchange["max_output_tokens"]
     return (
-        _has_shape(reply, REPLY)
+        (_has_shape(reply, REPLY) or _has_shape(reply, STOPPED))
         and reserved > 0
         and reply["input_tokens"] >= 0
         and 0 <= reply["output_tokens"] <= reserved
@@ -106,7 +117,9 @@ def is_booked(exchange: Mapping[str, Any]) -> bool:
 
 def _is_whole(attempt: Attempt, start: Any, end: Any) -> bool:
     """Both files are those of this attempt, and hold all that judging it needs."""
-    if not (_has_shape(start, START) and _has_shape(end, END) and start["attempt"] == end["attempt"] == attempt.id):
+    if not (_has_shape(start, START) and (_has_shape(end, END) or _has_shape(end, JUDGED))):
+        return False
+    if not start["attempt"] == end["attempt"] == attempt.id:
         return False
     exchanges = end["exchanges"]
     if len(exchanges) != end["calls"] or not all(_has_shape(exchange, EXCHANGE) for exchange in exchanges):
