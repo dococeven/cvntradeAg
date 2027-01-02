@@ -93,9 +93,9 @@ Full diff: `git diff --no-ext-diff --no-color --full-index d25d33996c524c6ed612d
 
 ## Verdict
 
-**Verdict**: · **Date**: · **Committee session**: · **Meeting**:
+**Verdict**: `PASSED` · **Date**: 2027-01-02 · **Committee session**: `41985128` · **Meeting**: `meeting#344`
 
-**Blockers**:
+**Blockers**: none. The owner may merge, then launch the run once from the merged commit, before any other merge.
 
 **Owner decision**:
 
